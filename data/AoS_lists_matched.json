@@ -1,0 +1,5963 @@
+[
+  {
+    "game_no": 1,
+    "date": "2025-11-22",
+    "board_points": "1000 Points",
+    "winner": "Matt",
+    "first_player": "Thom",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": null,
+      "match_confidence": "None",
+      "notes": "Not found. Roiling Roots was proposed on 21 Nov (after Surge of Slaughter and Linked Ley Lines were floated), but Jonty's 29 Nov 'like I'd planned last time' suggests it wasn't used. No plan screenshot"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Gloomspite Gitz",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Gsg",
+          "points": 1000,
+          "posted": "2025-11-21 13:20",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Warhammer Age of Sigmar: The App",
+          "faction": "Gloomspite Gitz",
+          "battle_formation": "Gitmob Pack",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": null,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Restless Energy",
+            "Attuned to Ghyran"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Droggz Da Sunchompa",
+                  "points": 170,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Rockgut Troggoths",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Snarlpack Cavalry",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Snarlpack Cavalry",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Sunsteala Wheelas",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Loonboss",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Leering Gitshield",
+                      "points": null
+                    },
+                    {
+                      "name": "Loontouched - (20) Points",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Boingrot Bounderz",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Moonclan Stabbas",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "Chat, 21 Nov 2025: Jonty picked tactics for both sides the night before ('GSG: Restless Energy, Attuned to Ghyran')"
+        }
+      },
+      {
+        "player": "Matt",
+        "recorded_faction": "Soulblight Gravelords",
+        "match_confidence": "High",
+        "notes": "Final version posted the night before; earlier draft (msg 200) swapped Wight King for Deathrattle Skeletons",
+        "list": {
+          "name": "Random Bullshit Go",
+          "points": 1000,
+          "posted": "2025-11-21 22:24",
+          "posted_by": "Matt",
+          "source": "Warhammer Age of Sigmar: The App",
+          "faction": "Soulblight Gravelords",
+          "battle_formation": "Bacchanal of Blood",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": null,
+          "spell_lore": "Lore of Undeath",
+          "prayer_lore": null,
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept",
+            "Recover",
+            "Master The Paths"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Vampire Lord on Nightmare Steed",
+                  "points": 190,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Terminus Clock",
+                      "points": null
+                    },
+                    {
+                      "name": "Immortal Ego",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Blood Knights",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vargheists",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Necromancer",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Barrow Guard",
+                  "points": 150,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathrattle Skeletons",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Wight King",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2025-11-22 23:00",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 18,
+              "objectives": 8,
+              "battle_tactics": 10
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 3,
+              "objectives": 3,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 61,
+          "objective_total": 41,
+          "battle_tactic_total": 20
+        },
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 16,
+              "objectives": 6,
+              "battle_tactics": 10
+            },
+            {
+              "round": 2,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 13,
+              "objectives": 8,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 74,
+          "objective_total": 44,
+          "battle_tactic_total": 30
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 2,
+    "date": "2025-11-30",
+    "board_points": "1000 Points",
+    "winner": "Jonty",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Roiling Roots",
+      "match_confidence": "Medium",
+      "notes": "Text only: Jonty on 29 Nov 'I suggest we actually do Roiling Roots'. No plan screenshot or post-game confirmation"
+    },
+    "players": [
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "Posted as one of \"the lists for tomorrow\"; earlier draft on 24 Nov",
+        "list": {
+          "name": "Very dangerous over short distances",
+          "points": 990,
+          "posted": "2025-11-29 19:44",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": "Castigation Battery",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 70,
+          "spell_lore": "Lore of Infernal Power",
+          "prayer_lore": "Prayers of the Scorched Sect",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Master the Paths",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Crucible of Spite",
+                      "points": null
+                    },
+                    {
+                      "name": "Servile Automaton",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Tormentor Bombard",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Daemonsmith",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Cities of Sigmar",
+        "match_confidence": "Medium",
+        "notes": "Posted by Jonty alongside his own as the second list for the game; a re-build of Kurt's 24 Nov list (msg 289)",
+        "list": {
+          "name": "Horses and guns, always funs",
+          "points": 1000,
+          "posted": "2025-11-29 19:43",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Cities of Sigmar",
+          "battle_formation": "Fortress-city Defenders",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 84,
+          "spell_lore": "Spells of the Collegiate Arcane",
+          "prayer_lore": "Scriptures of Sigmar",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Scouting Force",
+            "Master the Paths"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Freeguild Cavalier-Marshal",
+                  "points": 110,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Fusil-Major on Ogor Warhulk",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Glimmering",
+                      "points": null
+                    },
+                    {
+                      "name": "Master of Ballistics",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Freeguild Fusiliers",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Ironweld Great Cannon",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Freeguild Cavaliers",
+                  "points": 150,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Alchemite Warforger",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Freeguild Steelhelms",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Freeguild Steelhelms",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Wildercorps Hunters",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ]
+  },
+  {
+    "game_no": 3,
+    "date": "2025-12-11",
+    "board_points": "1000 Points",
+    "winner": "Thom",
+    "first_player": "Thom",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": null,
+      "match_confidence": "None",
+      "notes": "Not found. No plan screenshot; Matt mentions forgetting the underdog ability afterwards"
+    },
+    "players": [
+      {
+        "player": "Matt",
+        "recorded_faction": "Soulblight Gravelords",
+        "match_confidence": "High",
+        "notes": "Confirmed by Matt as the list he played (a skeleton/hero style list, not the 1 Dec 'DRAGON' list)",
+        "list": {
+          "name": "1000 Infantry",
+          "points": 960,
+          "posted": "2025-12-01 20:27",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Soulblight Gravelords",
+          "battle_formation": "Bacchanal of Blood",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 81,
+          "spell_lore": "Lore of Undeath",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of the Grave",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Master the Paths"
+          ],
+          "faction_terrain": {
+            "name": "Cursed Sepulchre",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Radukar the Beast",
+                  "points": 250,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Askurgan Trueblades",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dire Wolves",
+                  "points": 150,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vargheists",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathrattle Skeletons",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Vengorian Lord",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Terminus Clock",
+                      "points": null
+                    },
+                    {
+                      "name": "Immortal Ego",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "Medium",
+        "notes": "Thom said on the day he would use his \"silly dragons list\"; this is his \"new and improved\" version from 8 Dec",
+        "list": {
+          "name": "Very Silly Very Dragons Very 1k",
+          "points": 1000,
+          "posted": "2025-12-08 15:29",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": null,
+          "battle_formation_points": null,
+          "army_of_renown": "Draconith Skywing",
+          "generals_handbook": "2025-26",
+          "drops": 1,
+          "wounds": 52,
+          "spell_lore": null,
+          "prayer_lore": "Prayer Lore: Draconith Skywing",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Attuned to Ghyran",
+            "Wrathful Cycles"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Ionus Cryptborn, Warden of Lost Souls",
+                  "points": 380,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Stormdrake Guard",
+                  "points": 310,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Drakerider’s Warblade",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Stormdrake Guard",
+                  "points": 310,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Drakerider’s Warblade",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2025-12-11 22:37",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 2,
+              "total": 13,
+              "objectives": 8,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 73,
+          "objective_total": 48,
+          "battle_tactic_total": 25
+        },
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 58,
+          "objective_total": 43,
+          "battle_tactic_total": 15
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 4,
+    "date": "2025-12-23",
+    "board_points": "1250 Points",
+    "winner": "Jonty",
+    "first_player": "Thom",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Passing Seasons",
+      "match_confidence": "Low",
+      "notes": "Text only: Jonty suggested it on 22 Dec ('happy for whatever battle plan you guys would like'); no reply or screenshot"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "Medium",
+        "notes": "Only 1250pt Thom list in the run-up (19 Dec); no list posted on the day itself",
+        "list": {
+          "name": "Ruination crew",
+          "points": 1250,
+          "posted": "2025-12-19 18:07",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": "Thunderhead Host",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 80,
+          "spell_lore": null,
+          "prayer_lore": "Prayers of the Stormhosts",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [],
+          "faction_terrain": {
+            "name": "Stormreach Portal",
+            "points": 20
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Ionus Cryptborn, Warden of Lost Souls",
+                  "points": 380,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vigilors",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanquishers",
+                  "points": 200,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Lord-Terminos",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Quicksilver Draught",
+                      "points": null
+                    },
+                    {
+                      "name": "Legendary Tenacity",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Reclusians",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": null
+        }
+      },
+      {
+        "player": "Jonty",
+        "recorded_faction": "Kruleboyz",
+        "match_confidence": "None",
+        "notes": "No list shared in the chat (Jonty was still building Kruleboyz)"
+      }
+    ]
+  },
+  {
+    "game_no": 5,
+    "date": "2026-01-09",
+    "board_points": "1250 Points",
+    "winner": "Thom",
+    "first_player": "Jonty",
+    "first_player_source": "Chat (inferred): 9 Jan battle report describes T1 for the Helmsmiths before T1 for the Stormcast",
+    "battle_plan": {
+      "name": "Bountiful Equinox",
+      "match_confidence": "Medium",
+      "notes": "Jonty shared the screenshot on 7 Jan ('probably the simplest battleplan, so maybe we run this?'); nobody objected, but there's no explicit confirmation"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Vanguard Liberation Front",
+          "points": 1250,
+          "posted": "2026-01-07 10:52",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": "Vanguard Wing",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 91,
+          "spell_lore": "Lore of the Storm",
+          "prayer_lore": "Prayers of the Stormhosts",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [],
+          "faction_terrain": {
+            "name": "Stormreach Portal",
+            "points": 20
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Lord-Aquilor",
+                  "points": 140,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Legendary Tenacity",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Aetherwings",
+                  "points": 80,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanguard-Palladors with Starstrike Javelins",
+                  "points": 250,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanguard-Raptors with Longstrike Crossbows",
+                  "points": 200,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Lord-Veritant",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Mirrorshield",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Liberators",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": [
+                    {
+                      "name": "2x Grandhammer",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Liberators",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": [
+                    {
+                      "name": "2x Grandhammer",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Vindictors",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": null
+        }
+      },
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "HoH 1250",
+          "points": 1240,
+          "posted": "2026-01-07 11:03",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": "Castigation Battery",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 87,
+          "spell_lore": null,
+          "prayer_lore": "Prayers of the Scorched Sect",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "War Despot (Scourge of Ghyran)",
+                  "points": 140,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Scroll of Petrification",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Bull Centaurs",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Blunderbusses",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Tormentor Bombard",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "An Eye for Weakness",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Immolation Cannons",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Breath of Contempt",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": null
+        }
+      }
+    ]
+  },
+  {
+    "game_no": 6,
+    "date": "2026-01-18",
+    "board_points": "1250 Points",
+    "winner": "Matt",
+    "first_player": "Jonty",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Bountiful Equinox",
+      "match_confidence": "High",
+      "notes": "Shown on Thom's Tabletop Battles app screenshot of the 18 Jan game (also suggested by Jonty for the 9 Jan game)"
+    },
+    "players": [
+      {
+        "player": "Matt",
+        "recorded_faction": "Soulblight Gravelords",
+        "match_confidence": "Medium",
+        "notes": "Same 7 Jan 1250 list; game confirmed as 1250 points (the 1000pts on the screenshot is the app default). Formation matches, but he scored Restless Energy and Master the Paths versus Intercept and Recover on this list, so he probably changed one tactic on the day",
+        "list": {
+          "name": "It’s a kind of magic",
+          "points": 1240,
+          "posted": "2026-01-07 14:21",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Soulblight Gravelords",
+          "battle_formation": "Bacchanal of Blood",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 93,
+          "spell_lore": "Lore of Undeath",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of the Grave",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Restless Energy",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": {
+            "name": "Cursed Sepulchre",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Blades of the Hollow King",
+                  "points": 290,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Askurgan Trueblades",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vargheists",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dire Wolves",
+                  "points": 150,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Vampire Lord on Nightmare Steed",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Shard of Night",
+                      "points": null
+                    },
+                    {
+                      "name": "Immortal Ego",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Blood Knights",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Vampire Lord",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "Medium",
+        "notes": "No list posted on the day: this is the same 7 Jan list used for game 5. Game confirmed as 1250 points and 'Hashutite Host' on the screenshot is the app's default name. Tactics taken from the Tabletop Battles screenshot",
+        "list": {
+          "name": "HoH 1250",
+          "points": 1240,
+          "posted": "2026-01-07 11:03",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": "Castigation Battery",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 87,
+          "spell_lore": null,
+          "prayer_lore": "Prayers of the Scorched Sect",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Master the Paths",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "War Despot (Scourge of Ghyran)",
+                  "points": 140,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Scroll of Petrification",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Bull Centaurs",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Blunderbusses",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Tormentor Bombard",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "An Eye for Weakness",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Immolation Cannons",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Breath of Contempt",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "Tabletop Battles app screenshot of the 18 Jan game"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "Tabletop Battles",
+      "screenshot_posted": "2026-01-18 23:12",
+      "screenshot_posted_by": "Thom",
+      "players": [
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 5,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            }
+          ],
+          "total": 80,
+          "objective_total": 50,
+          "battle_tactic_total": 30
+        },
+        {
+          "player": "Jonty",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 33,
+          "objective_total": 28,
+          "battle_tactic_total": 5
+        }
+      ],
+      "notes": "From a Tabletop Battles app screenshot (Thom, 18 Jan 23:12). It shows Bountiful Equinox, Matt's Bacchanal of Blood and Jonty's formation as Hashutite Host (the points level and formation are app defaults; the game was 1250 points and Jonty's list is Castigation Battery); 'went first' Matt round 2, Jonty rounds 1,3,4,5. CP spent per round: Matt 4,4,5,5,3; Jonty 4,5,4,4,2"
+    }
+  },
+  {
+    "game_no": 7,
+    "date": "2026-01-28",
+    "board_points": "1500 Points",
+    "winner": "Matt",
+    "first_player": "Thom",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "The Liferoots",
+      "match_confidence": "High",
+      "notes": "Jonty's screenshots on the day (28 Jan 12:13); matches the 'liferoot points' he mentions"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "All wings and no dragon",
+          "points": 1500,
+          "posted": "2026-01-28 12:20",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": "Sentinels of the Bleak Citadels",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 73,
+          "spell_lore": null,
+          "prayer_lore": "Prayers of the Stormhosts",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Master the Paths",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Celestant-Prime, Hammer of Sigmar",
+                  "points": 270,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Annihilators",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Yndrasta, the Celestial Spear",
+                  "points": 290,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Lord-Terminos",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Quicksilver Draught",
+                      "points": null
+                    },
+                    {
+                      "name": "Legendary Tenacity",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Prosecutors",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Reclusians",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Matt",
+        "recorded_faction": "Lumineth Realm Lords",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "LRL 1500",
+          "points": 1500,
+          "posted": "2026-01-28 13:32",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Lumineth Realm-lords",
+          "battle_formation": "Scinari Council",
+          "battle_formation_points": 10,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 69,
+          "spell_lore": "Lore of Hysh",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of Hysh",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Wrathful Cycles",
+            "Restless Energy"
+          ],
+          "faction_terrain": {
+            "name": "Shrine Luminor",
+            "points": 20
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Ellania and Ellathor, Eclipsian Warsages",
+                  "points": 300,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "The Light of Eltharion",
+                  "points": 210,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Bladelords",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Auralan Sentinels",
+                  "points": 320,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Auralan Wardens",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Scinari Enlightener",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Silver Wand",
+                      "points": 20
+                    },
+                    {
+                      "name": "Flawless Commander",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-01-28 22:57",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 12,
+              "objectives": 7,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 12,
+              "objectives": 7,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 45,
+          "objective_total": 35,
+          "battle_tactic_total": 10
+        },
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 15,
+              "objectives": 5,
+              "battle_tactics": 10
+            },
+            {
+              "round": 5,
+              "total": 13,
+              "objectives": 8,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 53,
+          "objective_total": 28,
+          "battle_tactic_total": 25
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 8,
+    "date": "2026-02-12",
+    "board_points": "1250 Points",
+    "winner": "Tie",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Passing Seasons",
+      "match_confidence": "High",
+      "notes": "Matt's roll, screenshots 12 Feb 13:56 (Jonty's later Noxious Nexus screenshot was only him recalling a similar plan)"
+    },
+    "players": [
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "Game was 1250 pts; list is 1280 (app limit left at 1000)",
+        "list": {
+          "name": "All I got",
+          "points": 1280,
+          "posted": "2026-02-12 13:51",
+          "posted_by": "Kurt Bell",
+          "source": "Warhammer Age of Sigmar: The App",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Boss Tribe",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 1,
+          "wounds": null,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Master The Paths",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Kraken-eater Mega-Gargant",
+                  "points": 450,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 470,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Extra-calloused Feet - (10) Points",
+                      "points": null
+                    },
+                    {
+                      "name": "Furious Temper",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "High",
+        "notes": "Game was 1250 pts; list is 1290 incl. faction terrain (app limit left at 2000)",
+        "list": {
+          "name": "Manifesting my dreams",
+          "points": 1290,
+          "posted": "2026-02-12 13:53",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": "Thunderhead Host",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 78,
+          "spell_lore": "Lore of the Storm",
+          "prayer_lore": "Prayers of the Stormhosts",
+          "manifestation_lore": "Manifestations of the Storm",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Wrathful Cycles",
+            "Attuned to Ghyran"
+          ],
+          "faction_terrain": {
+            "name": "Stormreach Portal",
+            "points": 20
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Knight-Arcanum",
+                  "points": 120,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vigilors",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Lord-Terminos",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Legendary Tenacity",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Reclusians",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Prosecutors",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Lord-Veritant",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Beacon of Azyr",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-02-12 22:34",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 55,
+          "objective_total": 35,
+          "battle_tactic_total": 20
+        },
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 55,
+          "objective_total": 45,
+          "battle_tactic_total": 10
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 9,
+    "date": "2026-02-19",
+    "board_points": "2000 Points",
+    "winner": "Matt",
+    "first_player": "Matt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Creeping Corruption",
+      "match_confidence": "High",
+      "notes": "Matt's roll, screenshots 19 Feb 15:46; Matt later confirms 'creeping corruption (which we also did last time)'"
+    },
+    "players": [
+      {
+        "player": "Matt",
+        "recorded_faction": "Soulblight Gravelords",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "The Vhrorn Redemption 2K",
+          "points": 1990,
+          "posted": "2026-02-19 15:16",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Soulblight Gravelords",
+          "battle_formation": "Bacchanal of Blood",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 127,
+          "spell_lore": "Lore of Undeath",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of the Grave",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Wrathful Cycles",
+            "Restless Energy"
+          ],
+          "faction_terrain": {
+            "name": "Cursed Sepulchre",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Prince Vhordrai",
+                  "points": 470,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Barrow Guard",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Wight King",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Vampire Lord on Nightmare Steed",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Shard of Night",
+                      "points": null
+                    },
+                    {
+                      "name": "Immortal Ego",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Blood Knights",
+                  "points": 440,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Vampire Lord",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dire Wolves",
+                  "points": 150,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vargheists",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathrattle Skeletons",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Me and Da Boyz",
+          "points": 1950,
+          "posted": "2026-02-19 15:24",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": null,
+          "battle_formation_points": null,
+          "army_of_renown": "King Brodd's Stomp",
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 145,
+          "spell_lore": null,
+          "prayer_lore": "Prayer Lore: King Brodd's Stomp",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Restless Energy"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 540,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Gatebreaker Mega-Gargant",
+                  "points": 500,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Lucky Shiny Hat",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 460,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "I Can Do That Better",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Kraken-eater Mega-Gargant",
+                  "points": 450,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-02-19 22:21",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 2,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 12,
+              "objectives": 7,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 67,
+          "objective_total": 47,
+          "battle_tactic_total": 20
+        },
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 5,
+              "objectives": 0,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 28,
+          "objective_total": 18,
+          "battle_tactic_total": 10
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 10,
+    "date": "2026-03-01",
+    "board_points": "2000 Points",
+    "winner": "Jonty",
+    "first_player": "Jonty",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Cyclic Shifts",
+      "match_confidence": "High",
+      "notes": "Matt's random roll, screenshot 28 Feb 21:39, the evening before"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Hexadrake",
+          "points": 2000,
+          "posted": "2026-02-27 09:55",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": "Lightning Echelon",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 120,
+          "spell_lore": "Lore of the Storm",
+          "prayer_lore": "Prayers of the Stormhosts",
+          "manifestation_lore": "Manifestations of the Storm",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Master the Paths"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Ionus Cryptborn, Warden of Lost Souls",
+                  "points": 380,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Stormdrake Guard",
+                  "points": 310,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "2x Drakerider’s Warblade",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Stormdrake Guard",
+                  "points": 310,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "2x Drakerider’s Warblade",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Lord-Celestant on Stardrake",
+                  "points": 480,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Quicksilver Draught",
+                      "points": null
+                    },
+                    {
+                      "name": "Hour of Glory",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Vigilors",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanquishers",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanquishers",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "Chat, 28 Feb 2026: Thom said 'I'll go for Intercept and Recover and Master the Paths'"
+        }
+      },
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "The <Manifest> Stocky Market Crashers (2k)",
+          "points": 1990,
+          "posted": "2026-02-27 09:54",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": "Industrial Polluters",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 128,
+          "spell_lore": "Lore of Infernal Power",
+          "prayer_lore": "Prayers of the Scorched Sect",
+          "manifestation_lore": "Forbidden Power",
+          "manifestation_lore_points": 20,
+          "battle_tactics": [
+            "Master the Paths",
+            "Restless Energy"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Urak Taar, the First Daemonsmith",
+                  "points": 350,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Bull Centaurs",
+                  "points": 380,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Blunderbusses",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Scroll of Petrification",
+                      "points": null
+                    },
+                    {
+                      "name": "An Eye for Weakness",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Greed Pistons",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Tormentor Bombard",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Daemonsmith",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-03-01 23:11",
+      "screenshot_posted_by": "Matt",
+      "players": [
+        {
+          "player": "Jonty",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            }
+          ],
+          "total": 63,
+          "objective_total": 38,
+          "battle_tactic_total": 25
+        },
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 38,
+          "objective_total": 38,
+          "battle_tactic_total": 0
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 11,
+    "date": "2026-03-12",
+    "board_points": "2000 Points",
+    "winner": "Kurt",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Surge of Slaughter",
+      "match_confidence": "High",
+      "notes": "Rolled on 11 Mar, the day before. Passing Seasons and Creeping Corruption were rolled first but rejected as already played; Surge of Slaughter was accepted ('+1 rend, nice and simple')"
+    },
+    "players": [
+      {
+        "player": "Matt",
+        "recorded_faction": "Lumineth Realm Lords",
+        "match_confidence": "High",
+        "notes": "Corrected version sent on the day (Acolyte of the Runes instead of Flawless Commander)",
+        "list": {
+          "name": "Enlightener? I barely know her",
+          "points": 2000,
+          "posted": "2026-03-12 16:03",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Lumineth Realm-lords",
+          "battle_formation": "Warhost of Duality",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 102,
+          "spell_lore": "Lore of the Awakened Realms",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of Hysh",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Wrathful Cycles",
+            "Restless Energy"
+          ],
+          "faction_terrain": {
+            "name": "Shrine Luminor",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Scinari Enlightener",
+                  "points": 180,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Silver Wand",
+                      "points": null
+                    },
+                    {
+                      "name": "Acolyte of the Runes",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "The Light of Eltharion",
+                  "points": 290,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Dawnriders",
+                  "points": 360,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hurakan Spirit of the Wind",
+                  "points": 270,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Lyrior Uthralle, Warden of Ymetrica",
+                  "points": 250,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Lord Regent",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Auralan Wardens",
+                  "points": 240,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Bladelords",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "Medium",
+        "notes": "Kurt mentioned swapping Brodd for a Gatebreaker on the day, so the final list may differ slightly",
+        "list": {
+          "name": "Takin' the kids to da pool",
+          "points": 1940,
+          "posted": "2026-03-11 16:26",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Taker Tribe",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 158,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": "Aetherwrought Machineries",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Restless Energy"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 540,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Kraken-eater Mega-Gargant",
+                  "points": 450,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 460,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Extra-Calloused Feet",
+                      "points": 10
+                    },
+                    {
+                      "name": "Furious Temper",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-03-12 22:36",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 5,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            }
+          ],
+          "total": 75,
+          "objective_total": 50,
+          "battle_tactic_total": 25
+        },
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 18,
+              "objectives": 8,
+              "battle_tactics": 10
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 43,
+          "objective_total": 23,
+          "battle_tactic_total": 20
+        }
+      ],
+      "notes": "BG Stats export had Kurt 70 v Matt 48; scores updated to match the screenshot (Kurt 75 v Matt 43)"
+    }
+  },
+  {
+    "game_no": 12,
+    "date": "2026-03-20",
+    "board_points": "2000 Points",
+    "winner": "Matt",
+    "first_player": "Matt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Roiling Roots",
+      "match_confidence": "High",
+      "notes": "Matt's roll, screenshot 20 Mar 18:07 (rolled for the planned Matt v Jonty game, played with Kurt)"
+    },
+    "players": [
+      {
+        "player": "Matt",
+        "recorded_faction": "Lumineth Realm Lords",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Enlightener? I barely know her",
+          "points": 2000,
+          "posted": "2026-03-20 12:21",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Lumineth Realm-lords",
+          "battle_formation": "Warhost of Duality",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 102,
+          "spell_lore": "Lore of the Awakened Realms",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of Hysh",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Restless Energy"
+          ],
+          "faction_terrain": {
+            "name": "Shrine Luminor",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Scinari Enlightener",
+                  "points": 180,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Silver Wand",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "The Light of Eltharion",
+                  "points": 290,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Dawnriders",
+                  "points": 360,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hurakan Spirit of the Wind",
+                  "points": 270,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Lyrior Uthralle, Warden of Ymetrica",
+                  "points": 250,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Lord Regent",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Flawless Commander",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Vanari Auralan Wardens",
+                  "points": 240,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Bladelords",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "Rebuilt list posted just before the game",
+        "list": {
+          "name": "Takin' da kids fightin",
+          "points": 1990,
+          "posted": "2026-03-20 18:48",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Boss Tribe",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 158,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Restless Energy",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 540,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Gatebreaker Mega-Gargant",
+                  "points": 500,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Monstrously Tough",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 460,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Extra-Calloused Feet",
+                      "points": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-03-20 22:29",
+      "screenshot_posted_by": "Matt",
+      "players": [
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 12,
+              "objectives": 7,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            }
+          ],
+          "total": 64,
+          "objective_total": 44,
+          "battle_tactic_total": 20
+        },
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 5,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 40,
+          "objective_total": 30,
+          "battle_tactic_total": 10
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 13,
+    "date": "2026-03-24",
+    "board_points": "2000 Points",
+    "winner": "Matt",
+    "first_player": "Jonty",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": null,
+      "match_confidence": "None",
+      "notes": "Not confirmed. Roiling Roots was rolled on 20 Mar for the originally planned Matt v Jonty game; the 23 Mar rematch may have reused it, but nothing in the chat says so"
+    },
+    "players": [
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "Game was postponed from 20 Mar to the evening of 23 Mar with the same lists",
+        "list": {
+          "name": "The <Manifest> Stocky Market Crashers (2k)",
+          "points": 1990,
+          "posted": "2026-03-20 12:32",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": "Daemonsmith Cabal",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 128,
+          "spell_lore": "Lore of Infernal Power",
+          "prayer_lore": "Prayers of the Scorched Sect",
+          "manifestation_lore": "Forbidden Power",
+          "manifestation_lore_points": 20,
+          "battle_tactics": [
+            "Master the Paths",
+            "Restless Energy"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Urak Taar, the First Daemonsmith",
+                  "points": 350,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Bull Centaurs",
+                  "points": 380,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Blunderbusses",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Scroll of Petrification",
+                      "points": null
+                    },
+                    {
+                      "name": "An Eye for Weakness",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Greed Pistons",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Tormentor Bombard",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Daemonsmith",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hobgrot Vandalz",
+                  "points": 70,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Matt",
+        "recorded_faction": "Lumineth Realm Lords",
+        "match_confidence": "High",
+        "notes": "Game was postponed from 20 Mar to the evening of 23 Mar with the same lists",
+        "list": {
+          "name": "Enlightener? I barely know her",
+          "points": 2000,
+          "posted": "2026-03-20 12:21",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Lumineth Realm-lords",
+          "battle_formation": "Warhost of Duality",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 102,
+          "spell_lore": "Lore of the Awakened Realms",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of Hysh",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Restless Energy"
+          ],
+          "faction_terrain": {
+            "name": "Shrine Luminor",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Scinari Enlightener",
+                  "points": 180,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Silver Wand",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "The Light of Eltharion",
+                  "points": 290,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Dawnriders",
+                  "points": 360,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Hurakan Spirit of the Wind",
+                  "points": 270,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Lyrior Uthralle, Warden of Ymetrica",
+                  "points": 250,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Lord Regent",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Flawless Commander",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Vanari Auralan Wardens",
+                  "points": 240,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vanari Bladelords",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ]
+  },
+  {
+    "game_no": 14,
+    "date": "2026-04-27",
+    "board_points": "2000 Points",
+    "winner": "Kurt",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Surge of Slaughter",
+      "match_confidence": "High",
+      "notes": "Matt's first roll, screenshot 27 Apr 16:40; Jonty: 'yeah that's a simple one'"
+    },
+    "players": [
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Beastie Besties",
+          "points": 1940,
+          "posted": "2026-04-27 16:33",
+          "posted_by": "Kurt Bell",
+          "source": "Warhammer Age of Sigmar: The App",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Taker Tribe",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": null,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": "Primal Energy",
+          "manifestation_lore_points": 10,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Restless Energy"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 520,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Beast-smasher Mega-Gargant",
+                  "points": 470,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Monstrously Tough",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 460,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Extra-calloused Feet - (10) Points",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Stout-standing Citizens",
+          "points": 1980,
+          "posted": "2026-04-27 16:31",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": "Daemonsmith Cabal",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 122,
+          "spell_lore": "Lore of Infernal Power",
+          "prayer_lore": "Prayers of the Scorched Sect",
+          "manifestation_lore": "Forbidden Power",
+          "manifestation_lore_points": 20,
+          "battle_tactics": [
+            "Master the Paths",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Urak Taar, the First Daemonsmith",
+                  "points": 340,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 200,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Blunderbusses",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Bull Centaurs",
+                  "points": 380,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Anointed Sentinels",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "An Eye for Weakness",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Greed Pistons",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Dominator Engine with Immolation Cannons",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Daemonsmith",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Crucible of Spite",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-04-27 23:32",
+      "screenshot_posted_by": "Matt",
+      "players": [
+        {
+          "player": "Jonty",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 17,
+              "objectives": 7,
+              "battle_tactics": 10
+            },
+            {
+              "round": 4,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 44,
+          "objective_total": 34,
+          "battle_tactic_total": 10
+        },
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 12,
+              "objectives": 7,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 57,
+          "objective_total": 42,
+          "battle_tactic_total": 15
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 15,
+    "date": "2026-05-10",
+    "board_points": "2000 Points",
+    "winner": "Thom",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Cyclic Shifts",
+      "match_confidence": "High",
+      "notes": "Matt's roll after Kurt picked a number, screenshot 10 May 14:14"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Stormcast Eternals",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Something funny about giants",
+          "points": 1980,
+          "posted": "2026-05-10 15:50",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Stormcast Eternals",
+          "battle_formation": "Sentinels of the Bleak Citadels",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 103,
+          "spell_lore": "Lore of the Storm",
+          "prayer_lore": "Prayers of the Stormhosts",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [],
+          "faction_terrain": {
+            "name": "Stormreach Portal",
+            "points": 20
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Yndrasta, the Celestial Spear",
+                  "points": 270,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vigilors",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Vigilors",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Prosecutors",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Annihilators",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Tornus the Redeemed",
+                  "points": 150,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Lord-Terminos",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Quicksilver Draught",
+                      "points": null
+                    },
+                    {
+                      "name": "Legendary Tenacity",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Reclusians",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Liberators",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Grandhammer",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Iridan the Witness (Scourge of Ghyran)",
+                  "points": 320,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": null
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Daddies not ere",
+          "points": 1970,
+          "posted": "2026-05-10 17:12",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Breaker Tribe",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 152,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Restless Energy",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Beast-smasher Mega-Gargant",
+                  "points": 470,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Monstrously Tough",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Gatebreaker Mega-Gargant",
+                  "points": 490,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 450,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Extra-Calloused Feet",
+                      "points": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Kraken-eater Mega-Gargant",
+                  "points": 430,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-05-10 22:15",
+      "screenshot_posted_by": "Matt",
+      "players": [
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 3,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 5,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 68,
+          "objective_total": 48,
+          "battle_tactic_total": 20
+        },
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 18,
+              "objectives": 8,
+              "battle_tactics": 10
+            },
+            {
+              "round": 3,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 13,
+              "objectives": 8,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 52,
+          "objective_total": 37,
+          "battle_tactic_total": 15
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 16,
+    "date": "2026-05-20",
+    "board_points": "2000 Points",
+    "winner": "Matt",
+    "first_player": "Matt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Linked Ley Lines",
+      "match_confidence": "High",
+      "notes": "Matt's roll after Kurt picked a number, screenshot 20 May 18:27"
+    },
+    "players": [
+      {
+        "player": "Matt",
+        "recorded_faction": "Maggotkin of Nurgle",
+        "match_confidence": "High",
+        "notes": "Matt also posted an LRL list (msg 2874) the same evening; the game record is Nurgle",
+        "list": {
+          "name": "Rotbringers",
+          "points": 1950,
+          "posted": "2026-05-20 18:18",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Maggotkin of Nurgle",
+          "battle_formation": "Tallyband of Nurgle",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 178,
+          "spell_lore": "Lore of Malignance",
+          "prayer_lore": "Benedictions of Sickness",
+          "manifestation_lore": "Aetherwrought Machineries",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Restless Energy",
+            "Wrathful Cycles"
+          ],
+          "faction_terrain": {
+            "name": "Feculent Gnarlmaw",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Rotigus",
+                  "points": 420,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Plaguebearers",
+                  "points": 260,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Poxbringer, Herald of Nurgle",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Belga the Cystwitch",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Rotswords",
+                  "points": 400,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Sloven Knights",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Lord of Plagues",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "The Witherstave",
+                      "points": null
+                    },
+                    {
+                      "name": "Gift of Febrile Frenzy",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Shaman Foulhoof",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Pestigors",
+                  "points": 260,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "AoR but with 3 Dominators as I don't have enough Cohorts",
+          "points": 1980,
+          "posted": "2026-05-20 18:10",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": null,
+          "battle_formation_points": null,
+          "army_of_renown": "Taar's Grand Forgehost",
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 124,
+          "spell_lore": "Spell Lore: Taar's Grand Forgehost",
+          "prayer_lore": "Prayer Lore: Taar's Grand Forgehost",
+          "manifestation_lore": "Forbidden Power",
+          "manifestation_lore_points": 20,
+          "battle_tactics": [
+            "Master the Paths",
+            "Restless Energy"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Urak Taar, the First Daemonsmith",
+                  "points": 340,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Blunderbusses",
+                  "points": 220,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Blades",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "War Despot (Scourge of Ghyran)",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Talisman of Obsidian",
+                      "points": null
+                    },
+                    {
+                      "name": "Ruthless Overseer",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Immolation Cannons",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "Other app (round totals only)",
+      "screenshot_posted": "2026-05-21 00:25",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Jonty",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 16
+            },
+            {
+              "round": 2,
+              "total": 8
+            },
+            {
+              "round": 3,
+              "total": 8
+            },
+            {
+              "round": 4,
+              "total": 11
+            },
+            {
+              "round": 5,
+              "total": 6
+            }
+          ],
+          "total": 49
+        },
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15
+            },
+            {
+              "round": 2,
+              "total": 15
+            },
+            {
+              "round": 3,
+              "total": 16
+            },
+            {
+              "round": 4,
+              "total": 8
+            },
+            {
+              "round": 5,
+              "total": 8
+            }
+          ],
+          "total": 62
+        }
+      ],
+      "notes": "Round totals only; the screenshot (Jonty's app, dated 21 May) doesn't split objectives and tactics"
+    }
+  },
+  {
+    "game_no": 17,
+    "date": "2026-06-22",
+    "board_points": "2000 Points",
+    "winner": "Jonty",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": null,
+      "match_confidence": "None",
+      "notes": "Not found. No plan screenshot or discussion"
+    },
+    "players": [
+      {
+        "player": "Jonty",
+        "recorded_faction": "Helmsmiths of Hashut",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Forgehost v2",
+          "points": 2000,
+          "posted": "2026-06-22 19:38",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Helsmiths of Hashut",
+          "battle_formation": null,
+          "battle_formation_points": null,
+          "army_of_renown": "Taar's Grand Forgehost",
+          "generals_handbook": "2025-26",
+          "drops": 3,
+          "wounds": 132,
+          "spell_lore": "Spell Lore: Taar's Grand Forgehost",
+          "prayer_lore": "Prayer Lore: Taar's Grand Forgehost",
+          "manifestation_lore": "Forbidden Power",
+          "manifestation_lore_points": 20,
+          "battle_tactics": [
+            "Master the Paths",
+            "Intercept and Recover"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Urak Taar, the First Daemonsmith",
+                  "points": 340,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Bane Maces",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Dominator Engine with Immolation Cannons",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Razers with Flamehurlers",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Blades",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "War Despot (Scourge of Ghyran)",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Blades",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Infernal Cohort with Hashutite Spears",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Ashen Elder",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Talisman of Obsidian",
+                      "points": null
+                    },
+                    {
+                      "name": "Ruthless Overseer",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathshrieker Rocket Battery",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Tormentor Bombard",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Even I don't know what I'm planning",
+          "points": 2000,
+          "posted": "2026-06-22 19:35",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Taker Tribe",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2025-26",
+          "drops": 2,
+          "wounds": 157,
+          "spell_lore": null,
+          "prayer_lore": null,
+          "manifestation_lore": "Aetherwrought Machineries",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Intercept and Recover",
+            "Attuned to Ghyran"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 520,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 450,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Extra-Calloused Feet",
+                      "points": 10
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Kraken-eater Mega-Gargant (Scourge of Ghyran)",
+                  "points": 430,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Beast-smasher Mega-Gargant",
+                  "points": 470,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Monstrously Tough",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-06-22 22:52",
+      "screenshot_posted_by": "Matt",
+      "players": [
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 5,
+              "objectives": 5,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 0,
+              "objectives": 0,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 45,
+          "objective_total": 35,
+          "battle_tactic_total": 10
+        },
+        {
+          "player": "Jonty",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 8,
+              "objectives": 8,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 20,
+              "objectives": 10,
+              "battle_tactics": 10
+            },
+            {
+              "round": 4,
+              "total": 18,
+              "objectives": 8,
+              "battle_tactics": 10
+            },
+            {
+              "round": 5,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 64,
+          "objective_total": 44,
+          "battle_tactic_total": 20
+        }
+      ]
+    }
+  },
+  {
+    "game_no": 18,
+    "date": "2026-09-27",
+    "board_points": "2000 Points",
+    "winner": "Thom",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": null,
+      "match_confidence": "None",
+      "notes": "Not found. No plan screenshot or discussion"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Hedonites of Slannesh",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Son of Slaanesh",
+          "points": 1920,
+          "posted": "2026-09-26 17:35",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Hedonites of Slaanesh",
+          "battle_formation": "Artisans Of Torment",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2026-27",
+          "drops": 3,
+          "wounds": 135,
+          "spell_lore": "Lore of Extravagance",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of Depravity",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Blazing Onslaught",
+            "Burning for Vengeance"
+          ],
+          "faction_terrain": {
+            "name": "Fane of Slaanesh",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Sigvald, Prince of Slaanesh",
+                  "points": 240,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Myrmidesh Painbringers",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Daemonettes",
+                  "points": 100,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Slaangor Fiendbloods",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Shardspeaker of Slaanesh",
+                  "points": 120,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "The Rod Of Misrule",
+                      "points": 10
+                    },
+                    {
+                      "name": "Dilettante",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Blissbarb Archers",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Slickblade Seekers",
+                  "points": 340,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": [
+                    {
+                      "name": "Obsession with Pain",
+                      "points": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Blissbarb Archers",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "regiments_of_renown": [
+            {
+              "name": "One-eyed Grunnock",
+              "points": 410,
+              "units": [
+                "Warstomper Mega-Gargant"
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "New Book Who Dis",
+          "points": 1950,
+          "posted": "2026-09-27 17:22",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Looting Leviathans",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2026-27",
+          "drops": 2,
+          "wounds": 127,
+          "spell_lore": null,
+          "prayer_lore": "Prayers of the World Titan",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Blazing Onslaught",
+            "Burning for Vengeance"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 430,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Gatebreaker Mega-Gargant",
+                  "points": 400,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Brute of Brutes",
+                      "points": null
+                    },
+                    {
+                      "name": "Battered Shrimp",
+                      "points": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "That Boy's Not Right",
+                      "points": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 390,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Krakenskin Sandals",
+                      "points": 10
+                    },
+                    {
+                      "name": "Hammer Throw",
+                      "points": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Kraken-eater Mega-Gargant",
+                  "points": 370,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Windmill Walloping",
+                      "points": 20
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ]
+  },
+  {
+    "game_no": 19,
+    "date": "2026-11-05",
+    "board_points": "2000 Points",
+    "winner": "Kurt",
+    "first_player": "Kurt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "What's Yours is Ours",
+      "match_confidence": "High",
+      "notes": "Jonty's screenshots 5 Nov 16:47 (2026-27 Battleplan 5, Table 1; 'coveted pair' rotates between Golden Lions and Sun Seekers)"
+    },
+    "players": [
+      {
+        "player": "Jonty",
+        "recorded_faction": "Kruleboyz",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "The Power of Friendship (and Violence)",
+          "points": 1990,
+          "posted": "2026-11-05 10:11",
+          "posted_by": "Jonty Warren",
+          "source": "Sigdex",
+          "faction": "Kruleboyz",
+          "battle_formation": null,
+          "battle_formation_points": null,
+          "army_of_renown": "Big Waaagh!",
+          "generals_handbook": "2026-27",
+          "drops": 4,
+          "wounds": 164,
+          "spell_lore": null,
+          "prayer_lore": "Prayer Lore: Big Waaagh!",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Legend of the Parch",
+            "Burning for Vengeance"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Snatchaboss on Sludgeraker Beast",
+                  "points": 180,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Man-skewer Boltboyz",
+                  "points": 200,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Tuskboss on Maw-grunta",
+                  "points": 270,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Da Sneaky Stab-slab",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Brute Ragerz",
+                  "points": 200,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Brutes (Scourge of Aqshy)",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Ardboyz",
+                  "points": 160,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Warchanter",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 3",
+              "units": [
+                {
+                  "name": "Killaboss with Stab-grot (Scourge of Aqshy)",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "A Proper Sneak",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Gutrippaz",
+                  "points": 300,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Kruleboyz Monsta-killaz",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Beast-skewer Killbow",
+                  "points": 130,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Kurt",
+        "recorded_faction": "Sons of Behemat",
+        "match_confidence": "High",
+        "notes": "",
+        "list": {
+          "name": "Bew Nook Dho Wis (the remix)",
+          "points": 1950,
+          "posted": "2026-11-05 18:22",
+          "posted_by": "Kurt Bell",
+          "source": "Sigdex",
+          "faction": "Sons of Behemat",
+          "battle_formation": "Eager Louts",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2026-27",
+          "drops": 2,
+          "wounds": 127,
+          "spell_lore": null,
+          "prayer_lore": "Brodd's Bellows (Scourge of Aqshy)",
+          "manifestation_lore": null,
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Blazing Onslaught",
+            "Burning for Vengeance"
+          ],
+          "faction_terrain": null,
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "King Brodd",
+                  "points": 430,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Gatebreaker Mega-Gargant",
+                  "points": 400,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Brute of Brutes",
+                      "points": null
+                    },
+                    {
+                      "name": "Colossal Slam",
+                      "points": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "That Boy's Not Right",
+                      "points": 10
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Warstomper Mega-Gargant",
+                  "points": 390,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Windmill Walloping",
+                      "points": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Kraken-eater Mega-Gargant",
+                  "points": 370,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Krakenskin Sandals",
+                      "points": 10
+                    },
+                    {
+                      "name": "Battered Shrimp",
+                      "points": 20
+                    }
+                  ]
+                },
+                {
+                  "name": "Mancrusher Gargant",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "MathHammer",
+      "screenshot_posted": "2026-11-05 23:51",
+      "screenshot_posted_by": "Matt",
+      "players": [
+        {
+          "player": "Kurt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 12,
+              "objectives": 7,
+              "battle_tactics": 5
+            },
+            {
+              "round": 3,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 43,
+          "objective_total": 38,
+          "battle_tactic_total": 5
+        },
+        {
+          "player": "Jonty",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 3,
+              "objectives": 3,
+              "battle_tactics": 0
+            },
+            {
+              "round": 2,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 3,
+              "objectives": 3,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            }
+          ],
+          "total": 35,
+          "objective_total": 30,
+          "battle_tactic_total": 5
+        }
+      ],
+      "notes": "Round 5 tactic points are inferred as round total minus objectives (partly hidden in the screenshot)"
+    }
+  },
+  {
+    "game_no": 20,
+    "date": "2026-11-18",
+    "board_points": "2000 Points",
+    "winner": "Matt",
+    "first_player": "Matt",
+    "first_player_source": "BG Stats",
+    "battle_plan": {
+      "name": "Seize the Embers",
+      "match_confidence": "High",
+      "notes": "Chosen by Jonty on 18 Nov morning in preference to Into the Ash Cloud; screenshots 09:11"
+    },
+    "players": [
+      {
+        "player": "Thom",
+        "recorded_faction": "Hedonites of Slannesh",
+        "match_confidence": "High",
+        "notes": "Posted 17 Nov as the list for the 18 Nov game",
+        "list": {
+          "name": "Shalaxi",
+          "points": 1980,
+          "posted": "2026-11-17 22:07",
+          "posted_by": "Thom Sutcliffe",
+          "source": "Sigdex",
+          "faction": "Hedonites of Slaanesh",
+          "battle_formation": "Depraved Carnival",
+          "battle_formation_points": 10,
+          "army_of_renown": null,
+          "generals_handbook": "2026-27",
+          "drops": 2,
+          "wounds": 126,
+          "spell_lore": "Lore of Extravagance",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of Depravity",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Smokescreen",
+            "Blazing Onslaught"
+          ],
+          "faction_terrain": {
+            "name": "Fane of Slaanesh",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Sigvald, Prince of Slaanesh",
+                  "points": 240,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Blissbarb Archers",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Slickblade Seekers",
+                  "points": 340,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": [
+                    {
+                      "name": "Obsession with Pain",
+                      "points": 10
+                    }
+                  ]
+                },
+                {
+                  "name": "Lord of Hysteria",
+                  "points": 140,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "The Rod Of Misrule",
+                      "points": 10
+                    },
+                    {
+                      "name": "Agonisingly Elusive",
+                      "points": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Shalaxi Helbane",
+                  "points": 410,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Myrmidesh Painbringers",
+                  "points": 260,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Slaangor Fiendbloods",
+                  "points": 280,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      },
+      {
+        "player": "Matt",
+        "recorded_faction": "Soulblight Gravelords",
+        "match_confidence": "High",
+        "notes": "Posted 17 Nov as the list for the 18 Nov game",
+        "list": {
+          "name": "Q4 Bones",
+          "points": 1990,
+          "posted": "2026-11-17 22:10",
+          "posted_by": "Matt",
+          "source": "Sigdex",
+          "faction": "Soulblight Gravelords",
+          "battle_formation": "Deathmarch",
+          "battle_formation_points": null,
+          "army_of_renown": null,
+          "generals_handbook": "2026-27",
+          "drops": 3,
+          "wounds": 123,
+          "spell_lore": "Lore of Undeath",
+          "prayer_lore": null,
+          "manifestation_lore": "Manifestations of the Grave",
+          "manifestation_lore_points": null,
+          "battle_tactics": [
+            "Siege of Ashes",
+            "Burning for Vengeance"
+          ],
+          "faction_terrain": {
+            "name": "Cursed Sepulchre",
+            "points": null
+          },
+          "regiments": [
+            {
+              "name": "General's Regiment",
+              "units": [
+                {
+                  "name": "Mannfred von Carstein, Mortarch of Night",
+                  "points": 410,
+                  "general": true,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Necromancer",
+                  "points": 110,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Deathrattle Skeletons",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": []
+                },
+                {
+                  "name": "Fell Bats",
+                  "points": 90,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Revenant Draconith",
+                  "points": 170,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            },
+            {
+              "name": "Regiment 1",
+              "units": [
+                {
+                  "name": "Vengorian Lord (Scourge of Aqshy)",
+                  "points": 310,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": [
+                    {
+                      "name": "Shard of Night",
+                      "points": null
+                    },
+                    {
+                      "name": "Immortal Ego",
+                      "points": null
+                    }
+                  ]
+                },
+                {
+                  "name": "Wight King",
+                  "points": 80,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Barrow Guard",
+                  "points": 260,
+                  "general": false,
+                  "reinforced": true,
+                  "enhancements": [
+                    {
+                      "name": "The Incarnadine Killers",
+                      "points": 10
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Regiment 2",
+              "units": [
+                {
+                  "name": "Wight King on Skeletal Steed",
+                  "points": 180,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                },
+                {
+                  "name": "Barrow Knights",
+                  "points": 190,
+                  "general": false,
+                  "reinforced": false,
+                  "enhancements": []
+                }
+              ]
+            }
+          ],
+          "battle_tactics_source": "list"
+        }
+      }
+    ],
+    "round_scores": {
+      "source_app": "Other app (primary + tactic names)",
+      "screenshot_posted": "2026-11-19 00:09",
+      "screenshot_posted_by": "Jonty",
+      "players": [
+        {
+          "player": "Matt",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 17,
+              "objectives": 7,
+              "battle_tactics": 10
+            },
+            {
+              "round": 3,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            },
+            {
+              "round": 4,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 10,
+              "objectives": 10,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 59,
+          "objective_total": 44,
+          "battle_tactic_total": 15,
+          "tactics_scored_by_round": {
+            "Siege of Ashes": [
+              1,
+              2
+            ],
+            "Burning for Vengeance": [
+              2
+            ]
+          }
+        },
+        {
+          "player": "Thom",
+          "rounds": [
+            {
+              "round": 1,
+              "total": 15,
+              "objectives": 10,
+              "battle_tactics": 5
+            },
+            {
+              "round": 2,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 3,
+              "total": 11,
+              "objectives": 6,
+              "battle_tactics": 5
+            },
+            {
+              "round": 4,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            },
+            {
+              "round": 5,
+              "total": 7,
+              "objectives": 7,
+              "battle_tactics": 0
+            }
+          ],
+          "total": 47,
+          "objective_total": 37,
+          "battle_tactic_total": 10,
+          "tactics_scored_by_round": {
+            "Smokescreen": [
+              1
+            ],
+            "Blazing Onslaught": [
+              3
+            ]
+          }
+        }
+      ],
+      "notes": "Screenshot from Jonty's app (dated 19 Nov, after midnight) lists primary and tactic points; tactics scored: Matt Siege of Ashes (R1, R2), Burning for Vengeance (R2); Thom Smokescreen (R1), Blazing Onslaught (R3)"
+    }
+  }
+]
