@@ -30,13 +30,19 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Write tests for all stat calculations and the list parser.
 - Never commit secrets.
 
+## Local database
+- `vercel env pull .env.local --yes` loads the Development variables. They point at the separate Neon database `south-glos-aos-league-dev`, not the live one.
+- The app and `pnpm seed` use the pooled `DATABASE_URL`. Drizzle migrations use the direct `DATABASE_URL_UNPOOLED`.
+- `pnpm test:e2e` uses a throwaway local database and never touches Neon.
+
 ## Commands
 
 - `pnpm dev`: start the development server on http://localhost:3000
 - `pnpm test`: run unit tests once with Vitest
 - `pnpm test:e2e`: run Playwright end-to-end tests against a fresh local database on port 3100 (no Neon needed)
 - `pnpm lint`: run ESLint
-- `pnpm db:push`: push the Drizzle schema to the database in `DATABASE_URL` from `.env.local`
+- `pnpm db:migrate`: apply the SQL migrations in drizzle/ using `DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`
+- `pnpm db:push`: push the Drizzle schema directly, using the same connection as `db:migrate`
 - `pnpm seed`: validate data/ and import it into the database (safe to re-run)
 - `pnpm seed --dry-run`: validate data/ and print the summary without a database
 - `pnpm db:generate`: regenerate the SQL in drizzle/ after a schema change (the importer tests run against it)
