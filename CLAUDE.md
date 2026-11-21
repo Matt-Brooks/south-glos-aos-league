@@ -34,4 +34,6 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - `pnpm test:e2e`: run Playwright end-to-end tests, starting the dev server if needed
 - `pnpm lint`: run ESLint
 - `pnpm db:push`: push the Drizzle schema to the database in `DATABASE_URL` from `.env.local`
-- `pnpm seed`: run the seed script (currently a placeholder)
+- `pnpm seed`: validate data/ and import it into the database (safe to re-run)
+- `pnpm seed --dry-run`: validate data/ and print the summary without a database
+- `pnpm db:generate`: regenerate the SQL in drizzle/ after a schema change (the importer tests run against it)

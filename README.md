@@ -46,7 +46,7 @@ Built with Next.js 15 (App Router), TypeScript, Tailwind CSS, Drizzle ORM and Ne
    pnpm seed
    ```
 
-   The schema has no tables yet and the seed script is a placeholder, so neither changes any data for now.
+   The seed validates everything in `data/`, prints a summary, and writes nothing if validation fails. It is safe to re-run. Use `pnpm seed --dry-run` to validate without a database.
 
 5. Start the development server and open <http://localhost:3000>:
 
@@ -88,6 +88,8 @@ data/          Exported league data
 e2e/           Playwright tests
 scripts/       Project scripts, including the seed
 src/app/       Next.js routes and layout
+drizzle/       Generated SQL migrations
 src/db/        Drizzle client and schema
+src/import/    Data importer and validation
 src/lib/       Shared code
 ```
