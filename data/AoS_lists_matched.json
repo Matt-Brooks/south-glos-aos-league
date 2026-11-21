@@ -5275,7 +5275,7 @@
         },
         "faction_canonical": "Hedonites of Slaanesh",
         "rules_source": "battletome",
-        "rules_source_basis": "date_comparison",
+        "rules_source_basis": "manual",
         "days_from_battletome_release": 85
       },
       {

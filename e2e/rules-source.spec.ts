@@ -30,10 +30,10 @@ test("the rules source filter narrows the games", async ({ page }) => {
   await expect(page.getByTestId("game-2")).toBeVisible();
 });
 
-test("game 18 shows confirmed for Kurt with no warning", async ({ page }) => {
+test("game 18 shows both lists confirmed with no warning", async ({ page }) => {
   await page.goto("/games");
   const game18 = page.getByTestId("game-18");
-  await expect(game18.getByText("✓ confirmed")).toHaveCount(1);
+  await expect(game18.getByText("✓ confirmed")).toHaveCount(2);
   await expect(game18).not.toContainText(/check this/i);
   await expect(game18).toContainText("Hedonites of Slaanesh");
   await expect(page.locator("body")).not.toContainText("Slannesh");

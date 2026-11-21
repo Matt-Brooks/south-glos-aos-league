@@ -76,18 +76,34 @@ describe("setListRulesSource", () => {
     });
   });
 
-  it("does not overwrite any field on a manual row", async () => {
+  it("applies score corrections to a manual row but keeps its rules", async () => {
     const changed = structuredClone(data);
     const game = changed.games.find((g) => g.gameNumber === 1)!;
-    game.players.find((p) => p.player === "Thom")!.score = 1;
-    game.players.find((p) => p.player === "Matt")!.score = 2;
+    const thom = game.players.find((p) => p.player === "Thom")!;
+    thom.score = 1;
+    thom.rulesSource = "battletome";
+    thom.rulesSourceBasis = "date_comparison";
 
     await loadImport(db, changed);
 
-    expect((await seat(1, "Thom")).score).toBe(61);
-    expect((await seat(1, "Matt")).score).toBe(2);
+    expect(await seat(1, "Thom")).toMatchObject({
+      score: 1,
+      rulesSource: "index",
+      rulesSourceBasis: "manual",
+    });
     await loadImport(db, data);
-    expect((await seat(1, "Matt")).score).toBe(74);
+    expect((await seat(1, "Thom")).score).toBe(61);
+  });
+
+  it("still updates rules on a row that is not manual", async () => {
+    const changed = structuredClone(data);
+    const game = changed.games.find((g) => g.gameNumber === 2)!;
+    game.players.find((p) => p.player === "Jonty")!.rulesSource = "index";
+
+    await loadImport(db, changed);
+    expect((await seat(2, "Jonty")).rulesSource).toBe("index");
+    await loadImport(db, data);
+    expect((await seat(2, "Jonty")).rulesSource).toBe("battletome");
   });
 
   it("keeps game 18's manual battletome through a re-import", async () => {

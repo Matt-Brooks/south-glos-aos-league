@@ -298,17 +298,18 @@ describe("buildImport on the real data", () => {
     expect(blank.every((g) => g.players.some((p) => p.isWinner))).toBe(true);
   });
 
-  it("imports rules sources, with game 18 Kurt as manual", () => {
+  it("imports rules sources, with both game 18 lists as manual", () => {
     expect(data.factionReleases).toHaveLength(10);
-    const kurt = league(18).players.find((p) => p.player === "Kurt")!;
-    expect(kurt).toMatchObject({
-      rulesSource: "battletome",
-      rulesSourceBasis: "manual",
-    });
+    for (const seat of league(18).players) {
+      expect(seat).toMatchObject({
+        rulesSource: "battletome",
+        rulesSourceBasis: "manual",
+      });
+    }
     const seats = data.games
       .filter((g) => g.mode === "standard")
       .flatMap((g) => g.players);
-    expect(seats.filter((p) => p.rulesSourceBasis === "manual")).toHaveLength(1);
+    expect(seats.filter((p) => p.rulesSourceBasis === "manual")).toHaveLength(2);
     expect(
       seats.filter((p) => p.listKey && p.rulesSource === "index"),
     ).toHaveLength(9);

@@ -31,6 +31,13 @@ function excluded<T extends Record<string, PgColumn>>(columns: T) {
   ) as { [K in keyof T]: SQL };
 }
 
+/** On conflict, keeps the stored rules field when the row is manual. */
+function keepIfManual(column: "rules_source" | "rules_source_basis"): SQL {
+  return sql.raw(
+    `CASE WHEN "game_players"."rules_source_basis" = 'manual' THEN "game_players"."${column}" ELSE excluded."${column}" END`,
+  );
+}
+
 function chunks<T>(rows: T[], size = 200): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
@@ -46,8 +53,8 @@ function lookup<V>(map: Map<string, V>, key: string, kind: string): V {
 /**
  * Writes the import in one transaction. Imported rows are matched on stable
  * keys, so re-running changes nothing. A game's status, screenshots and the
- * audit log are never touched, and neither is any game_players row whose
- * rules_source_basis is "manual".
+ * audit log are never touched, and neither are the rules source fields of a
+ * game_players row whose rules_source_basis is "manual".
  */
 export async function loadImport<T extends PgQueryResultHKT>(
   db: PgDatabase<T, typeof schema>,
@@ -269,19 +276,21 @@ export async function loadImport<T extends PgQueryResultHKT>(
         .values(batch)
         .onConflictDoUpdate({
           target: [gamePlayers.gameId, gamePlayers.playerId],
-          set: excluded({
-            factionId: gamePlayers.factionId,
-            recordedFaction: gamePlayers.recordedFaction,
-            score: gamePlayers.score,
-            isWinner: gamePlayers.isWinner,
-            isFirst: gamePlayers.isFirst,
-            listId: gamePlayers.listId,
-            listMatchConfidence: gamePlayers.listMatchConfidence,
-            listMatchNotes: gamePlayers.listMatchNotes,
-            rulesSource: gamePlayers.rulesSource,
-            rulesSourceBasis: gamePlayers.rulesSourceBasis,
-          }),
-          setWhere: sql`${gamePlayers.rulesSourceBasis} IS DISTINCT FROM 'manual'`,
+          // A manual decision survives, but other corrections still apply.
+          set: {
+            ...excluded({
+              factionId: gamePlayers.factionId,
+              recordedFaction: gamePlayers.recordedFaction,
+              score: gamePlayers.score,
+              isWinner: gamePlayers.isWinner,
+              isFirst: gamePlayers.isFirst,
+              listId: gamePlayers.listId,
+              listMatchConfidence: gamePlayers.listMatchConfidence,
+              listMatchNotes: gamePlayers.listMatchNotes,
+            }),
+            rulesSource: keepIfManual("rules_source"),
+            rulesSourceBasis: keepIfManual("rules_source_basis"),
+          },
         });
     }
 

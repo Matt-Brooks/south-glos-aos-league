@@ -210,7 +210,7 @@ export const gamePlayers = pgTable(
     listMatchNotes: text("list_match_notes"),
     /** Per game, because one list can be played either side of a release. */
     rulesSource: rulesSource("rules_source"),
-    /** "manual" rows are never overwritten by the importer. */
+    /** When "manual", the importer never changes either rules source field. */
     rulesSourceBasis: rulesSourceBasis("rules_source_basis"),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.playerId] })],

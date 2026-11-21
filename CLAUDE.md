@@ -21,7 +21,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Round scores exist for 15 of 20 games. Game 16 has round totals only (no objective/tactic split).
 - Spearhead games have no lists or round scores. 'Matt (Thom)' is a stand-in profile in some Spearhead games.
 - rules_source (index or battletome) is stored per player per game on game_players. A game on or after the faction's battletome release is battletome, otherwise index.
-- Re-imports must never overwrite a game_players row whose rules_source_basis is manual. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
+- Re-imports must never change rules_source or rules_source_basis on a game_players row whose basis is manual. Other fields, such as scores, still update from data/. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
 - Display and group by the canonical faction name, never the raw recorded_faction.
 
 ## Conventions
