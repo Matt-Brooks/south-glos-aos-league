@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SampleSize } from "@/components/sample-size";
 import { withDb } from "@/db";
 import { formatAverage, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
@@ -14,10 +15,7 @@ function GroupStats({ title, group }: { title: string; group: RulesGroup }) {
       className="rounded-md bg-black/[.04] p-3 dark:bg-white/[.07]"
     >
       <p className="font-semibold">{title}</p>
-      <p className="text-xs text-foreground/70">
-        n={group.n}
-        {group.isLowSample ? " · Low sample" : ""}
-      </p>
+      <SampleSize n={group.n} />
       <dl className="mt-2 space-y-2">
         <div>
           <dt className="text-xs text-foreground/70">Win rate</dt>
@@ -31,7 +29,7 @@ function GroupStats({ title, group }: { title: string; group: RulesGroup }) {
           <dd className="text-xl font-bold">
             {formatAverage(group.averageScore)}
           </dd>
-          <dd className="text-xs text-foreground/70">n={group.scoredN}</dd>
+          <dd><SampleSize n={group.scoredN} /></dd>
         </div>
       </dl>
     </div>

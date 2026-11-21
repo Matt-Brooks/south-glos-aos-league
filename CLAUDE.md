@@ -23,6 +23,8 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - rules_source (index or battletome) is stored per player per game on game_players. A game on or after the faction's battletome release is battletome, otherwise index.
 - Re-imports must never change rules_source or rules_source_basis on a game_players row whose basis is manual. Other fields, such as scores, still update from data/. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
 - Display and group by the canonical faction name, never the raw recorded_faction.
+- Ben and 'Matt (Thom)' are other players. Include them in player lists and stats where they have games.
+- Inferred first players count in first-turn stats. Say how many were inferred.
 
 ## Conventions
 - Every statistic shows its sample size (n). Flag n < 5 as low-sample.

@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { RecordTable } from "@/components/record-table";
+import { StatsFilterBar } from "@/components/stats-filter-bar";
+import { withDb } from "@/db";
+import { FACTIONS } from "@/import/normalise";
+import { fetchGames } from "@/lib/games";
+import { factionProfile } from "@/lib/stats/profiles";
+import {
+  handbookYears,
+  parseStatsFilters,
+  scopeGames,
+  statsHref,
+} from "@/lib/stats/scope";
+
+export const dynamic = "force-dynamic";
+
+type Params = Promise<{ name: string }>;
+
+function decodeName(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: decodeName((await params).name) };
+}
+
+export default async function FactionPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const faction = decodeName((await params).name);
+  if (!FACTIONS.some((item) => item.name === faction)) notFound();
+
+  const filters = parseStatsFilters(await searchParams);
+  const allGames = await withDb((db) => fetchGames(db));
+  const games = scopeGames(allGames, filters);
+  const profile = factionProfile(faction, games);
+  const path = `/factions/${encodeURIComponent(faction)}`;
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+      <div className="space-y-3">
+        <Link href={statsHref("/head-to-head", filters)} className="text-sm underline underline-offset-2">
+          Head to head
+        </Link>
+        <h1 className="text-2xl font-bold">{faction}</h1>
+        <StatsFilterBar path={path} filters={filters} handbooks={handbookYears(allGames)} />
+      </div>
+
+      {profile.overall.n === 0 && profile.mirrorGames === 0 ? (
+        <p className="text-sm text-foreground/70">
+          No games with this faction for these filters.
+        </p>
+      ) : (
+        <>
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">Record</h2>
+            {profile.mirrorGames > 0 && (
+              <p className="text-xs text-foreground/70">
+                {profile.mirrorGames} mirror games are not counted, because they always add one
+                win and one loss.
+              </p>
+            )}
+            <RecordTable heading="Faction" testId="faction-overall" rows={[{ key: faction, tally: profile.overall }]} />
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">Who plays it</h2>
+            <RecordTable
+              heading="Player"
+              testId="faction-players"
+              rows={profile.byPlayer.map((row) => ({
+                key: row.key,
+                tally: row.tally,
+                href: statsHref(`/players/${encodeURIComponent(row.key)}`, filters),
+              }))}
+            />
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">Opponents faced</h2>
+            <RecordTable
+              heading="Opponent faction"
+              testId="faction-opponents"
+              rows={profile.byOpponentFaction.map((row) => ({
+                key: row.key,
+                tally: row.tally,
+                href:
+                  row.key === "Not recorded"
+                    ? undefined
+                    : statsHref(`/factions/${encodeURIComponent(row.key)}`, filters),
+              }))}
+            />
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
