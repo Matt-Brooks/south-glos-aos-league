@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The in-process Postgres used by browser tests loads its own WASM files.
+  serverExternalPackages: ["@electric-sql/pglite"],
 };
 
 export default nextConfig;

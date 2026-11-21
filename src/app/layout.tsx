@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import { SITE_NAME } from "@/lib/site";
 import "./globals.css";
 
@@ -39,8 +40,15 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <header className="border-b border-black/10 dark:border-white/15">
-          <div className="mx-auto max-w-5xl px-4 py-4">
-            <p className="text-lg font-semibold">{SITE_NAME}</p>
+          <div className="mx-auto max-w-5xl space-y-2 px-4 py-4">
+            <Link href="/" className="block text-lg font-semibold">
+              {SITE_NAME}
+            </Link>
+            <nav aria-label="Main" className="flex gap-4 text-sm">
+              <Link href="/games">Games</Link>
+              <Link href="/insights">Insights</Link>
+              <Link href="/admin">Admin</Link>
+            </nav>
           </div>
         </header>
         {children}

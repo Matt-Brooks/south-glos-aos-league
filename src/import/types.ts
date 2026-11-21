@@ -1,4 +1,15 @@
+import type { RulesSource, RulesSourceBasis } from "../lib/rules-source";
+
 export type Confidence = "High" | "Medium" | "Low" | "None";
+
+/* Source shape: data/battletome_releases.json */
+
+export interface RawFactionRelease {
+  faction: string;
+  battletome_release: string;
+  notes: string;
+  edition: number;
+}
 
 /* Source shapes: data/AoS_lists_matched.json */
 
@@ -73,6 +84,10 @@ export interface RawMatchedGame {
     match_confidence: Confidence;
     notes: string;
     list?: RawList;
+    faction_canonical?: string;
+    rules_source?: RulesSource;
+    rules_source_basis?: RulesSourceBasis;
+    days_from_battletome_release?: number;
   }[];
   round_scores?: {
     source_app: string;
@@ -108,6 +123,7 @@ export interface ImportSources {
   csvText: string;
   matched: RawMatchedGame[];
   bgStats: RawBgStats;
+  releases: RawFactionRelease[];
 }
 
 /* Normalised import model */
@@ -164,6 +180,8 @@ export interface ImportGamePlayer {
   listKey: string | null;
   listMatchConfidence: Confidence | null;
   listMatchNotes: string | null;
+  rulesSource: RulesSource | null;
+  rulesSourceBasis: RulesSourceBasis | null;
 }
 
 export interface ImportRound {
@@ -206,6 +224,12 @@ export interface ValidationIssue {
 export interface ImportData {
   players: { name: string; isLeagueMember: boolean; isStandIn: boolean }[];
   factions: { name: string; aliases: string[] }[];
+  factionReleases: {
+    faction: string;
+    battletomeRelease: string;
+    notes: string;
+    edition: number;
+  }[];
   battleplans: { name: string; handbookYear: string }[];
   lists: ImportList[];
   games: ImportGame[];

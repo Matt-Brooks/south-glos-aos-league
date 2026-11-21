@@ -117,7 +117,11 @@
             }
           ],
           "battle_tactics_source": "Chat, 21 Nov 2025: Jonty picked tactics for both sides the night before ('GSG: Restless Energy, Attuned to Ghyran')"
-        }
+        },
+        "faction_canonical": "Gloomspite Gitz",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 245
       },
       {
         "player": "Matt",
@@ -218,7 +222,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Soulblight Gravelords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 182
       }
     ],
     "round_scores": {
@@ -423,7 +431,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 29
       },
       {
         "player": "Kurt",
@@ -537,7 +549,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Cities of Sigmar",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -188
       }
     ]
   },
@@ -648,7 +664,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Soulblight Gravelords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 201
       },
       {
         "player": "Thom",
@@ -716,7 +736,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 345
       }
     ],
     "round_scores": {
@@ -912,13 +936,21 @@
             }
           ],
           "battle_tactics_source": null
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 357
       },
       {
         "player": "Jonty",
         "recorded_faction": "Kruleboyz",
         "match_confidence": "None",
-        "notes": "No list shared in the chat (Jonty was still building Kruleboyz)"
+        "notes": "No list shared in the chat (Jonty was still building Kruleboyz)",
+        "faction_canonical": "Kruleboyz",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 339
       }
     ]
   },
@@ -1051,7 +1083,11 @@
             }
           ],
           "battle_tactics_source": null
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 374
       },
       {
         "player": "Jonty",
@@ -1168,7 +1204,11 @@
             }
           ],
           "battle_tactics_source": null
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 69
       }
     ]
   },
@@ -1291,7 +1331,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Soulblight Gravelords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 239
       },
       {
         "player": "Jonty",
@@ -1411,7 +1455,11 @@
             }
           ],
           "battle_tactics_source": "Tabletop Battles app screenshot of the 18 Jan game"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 78
       }
     ],
     "round_scores": {
@@ -1615,7 +1663,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 393
       },
       {
         "player": "Matt",
@@ -1711,7 +1763,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Lumineth Realm-lords",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -24
       }
     ],
     "round_scores": {
@@ -1890,7 +1946,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -226
       },
       {
         "player": "Thom",
@@ -2016,7 +2076,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 408
       }
     ],
     "round_scores": {
@@ -2236,7 +2300,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Soulblight Gravelords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 271
       },
       {
         "player": "Kurt",
@@ -2316,7 +2384,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -219
       }
     ],
     "round_scores": {
@@ -2548,7 +2620,11 @@
             }
           ],
           "battle_tactics_source": "Chat, 28 Feb 2026: Thom said 'I'll go for Intercept and Recover and Master the Paths'"
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 425
       },
       {
         "player": "Jonty",
@@ -2693,7 +2769,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 120
       }
     ],
     "round_scores": {
@@ -2906,7 +2986,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Lumineth Realm-lords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 19
       },
       {
         "player": "Kurt",
@@ -3006,7 +3090,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -198
       }
     ],
     "round_scores": {
@@ -3221,7 +3309,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Lumineth Realm-lords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 27
       },
       {
         "player": "Kurt",
@@ -3322,7 +3414,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -190
       }
     ],
     "round_scores": {
@@ -3565,7 +3661,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 143
       },
       {
         "player": "Matt",
@@ -3681,7 +3781,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Lumineth Realm-lords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 31
       }
     ]
   },
@@ -3797,7 +3901,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -152
       },
       {
         "player": "Jonty",
@@ -3929,7 +4037,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 177
       }
     ],
     "round_scores": {
@@ -4158,7 +4270,11 @@
             }
           ],
           "battle_tactics_source": null
-        }
+        },
+        "faction_canonical": "Stormcast Eternals",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 495
       },
       {
         "player": "Kurt",
@@ -4245,7 +4361,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -139
       }
     ],
     "round_scores": {
@@ -4465,7 +4585,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Maggotkin of Nurgle",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 123
       },
       {
         "player": "Jonty",
@@ -4605,7 +4729,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 200
       }
     ],
     "round_scores": {
@@ -4827,7 +4955,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Helsmiths of Hashut",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 233
       },
       {
         "player": "Kurt",
@@ -4914,7 +5046,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "index",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": -96
       }
     ],
     "round_scores": {
@@ -5136,7 +5272,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Hedonites of Slaanesh",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 85
       },
       {
         "player": "Kurt",
@@ -5248,7 +5388,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "battletome",
+        "rules_source_basis": "manual",
+        "days_from_battletome_release": 1
       }
     ]
   },
@@ -5402,7 +5546,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Kruleboyz",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 656
       },
       {
         "player": "Kurt",
@@ -5514,7 +5662,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Sons of Behemat",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 40
       }
     ],
     "round_scores": {
@@ -5721,7 +5873,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Hedonites of Slaanesh",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 137
       },
       {
         "player": "Matt",
@@ -5855,7 +6011,11 @@
             }
           ],
           "battle_tactics_source": "list"
-        }
+        },
+        "faction_canonical": "Soulblight Gravelords",
+        "rules_source": "battletome",
+        "rules_source_basis": "date_comparison",
+        "days_from_battletome_release": 543
       }
     ],
     "round_scores": {

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseCsv } from "./csv";
 import {
@@ -10,25 +8,10 @@ import {
   parseScore,
   resolveFaction,
 } from "./normalise";
+import { readImportSources as readSources } from "./read-sources";
 import { formatSummary, hasErrors } from "./report";
 import { buildImport, calculateListPoints } from "./transform";
-import type {
-  ImportList,
-  ImportSources,
-  RawBgStats,
-  RawMatchedGame,
-} from "./types";
-
-const dataDir = join(process.cwd(), "data");
-const readSources = (): ImportSources => ({
-  csvText: readFileSync(join(dataDir, "AoS_plays_with_lists.csv"), "utf8"),
-  matched: JSON.parse(
-    readFileSync(join(dataDir, "AoS_lists_matched.json"), "utf8"),
-  ) as RawMatchedGame[],
-  bgStats: JSON.parse(
-    readFileSync(join(dataDir, "BGStatsExport.json"), "utf8"),
-  ) as RawBgStats,
-});
+import type { ImportList, ImportSources } from "./types";
 
 const data = buildImport(readSources());
 const league = (n: number) => data.games.find((g) => g.gameNumber === n)!;
@@ -315,6 +298,53 @@ describe("buildImport on the real data", () => {
     expect(blank.every((g) => g.players.some((p) => p.isWinner))).toBe(true);
   });
 
+  it("imports rules sources, with game 18 Kurt as manual", () => {
+    expect(data.factionReleases).toHaveLength(10);
+    const kurt = league(18).players.find((p) => p.player === "Kurt")!;
+    expect(kurt).toMatchObject({
+      rulesSource: "battletome",
+      rulesSourceBasis: "manual",
+    });
+    const seats = data.games
+      .filter((g) => g.mode === "standard")
+      .flatMap((g) => g.players);
+    expect(seats.filter((p) => p.rulesSourceBasis === "manual")).toHaveLength(1);
+    expect(
+      seats.filter((p) => p.listKey && p.rulesSource === "index"),
+    ).toHaveLength(9);
+    expect(
+      seats.filter((p) => p.listKey && p.rulesSource === "battletome"),
+    ).toHaveLength(30);
+  });
+
+  it("uses one canonical Hedonites spelling", () => {
+    const thom = league(18).players.find((p) => p.player === "Thom")!;
+    expect(thom.faction).toBe("Hedonites of Slaanesh");
+    const names = data.games.flatMap((g) => g.players.map((p) => p.faction));
+    expect(names).not.toContain("Hedonites of Slannesh");
+    expect(names).not.toContain("Hedonites of Slanesh");
+  });
+
+  it("gives Spearhead games no rules source", () => {
+    expect(
+      spearhead.flatMap((g) => g.players).every((p) => p.rulesSource === null),
+    ).toBe(true);
+  });
+
+  it("computes the rules source when the file has none", () => {
+    const sources = readSources();
+    const seat = sources.matched[1].players.find((p) => p.player === "Kurt")!;
+    delete seat.rules_source;
+    delete seat.rules_source_basis;
+    const kurt = buildImport(sources)
+      .games.find((g) => g.gameNumber === 2)!
+      .players.find((p) => p.player === "Kurt")!;
+    expect(kurt).toMatchObject({
+      rulesSource: "index",
+      rulesSourceBasis: "date_comparison",
+    });
+  });
+
   it("produces the same output every time", () => {
     expect(buildImport(readSources())).toEqual(data);
   });
@@ -360,6 +390,25 @@ describe("validation failures", () => {
         s.matched.pop();
       }),
     ).toContain("join_count");
+  });
+
+  it("flags a date-based rules source that contradicts the release date", () => {
+    expect(
+      codesFor((s) => {
+        s.matched[1].players.find((p) => p.player === "Kurt")!.rules_source =
+          "battletome";
+      }),
+    ).toContain("rules_source_date");
+  });
+
+  it("flags a CSV rules source that differs from the JSON", () => {
+    expect(
+      codesFor((s) => {
+        const seat = s.matched[1].players.find((p) => p.player === "Kurt")!;
+        seat.rules_source = "battletome";
+        seat.rules_source_basis = "manual";
+      }),
+    ).toContain("rules_source_join");
   });
 
   it("includes failures in the printed summary", () => {

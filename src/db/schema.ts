@@ -28,6 +28,12 @@ export const listUnitKind = pgEnum("list_unit_kind", [
   "renown_unit",
 ]);
 
+export const rulesSource = pgEnum("rules_source", ["index", "battletome"]);
+export const rulesSourceBasis = pgEnum("rules_source_basis", [
+  "date_comparison",
+  "manual",
+]);
+
 export const players = pgTable("players", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: text("name").notNull().unique(),
@@ -43,6 +49,25 @@ export const factions = pgTable("factions", {
     .notNull()
     .default(sql`'{}'::text[]`),
 });
+
+export const factionReleases = pgTable(
+  "faction_releases",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    factionId: integer("faction_id")
+      .notNull()
+      .references(() => factions.id),
+    battletomeRelease: date("battletome_release", { mode: "string" }).notNull(),
+    notes: text("notes"),
+    edition: integer("edition").notNull(),
+  },
+  (t) => [
+    unique("faction_releases_faction_edition_unique").on(
+      t.factionId,
+      t.edition,
+    ),
+  ],
+);
 
 export const battleplans = pgTable(
   "battleplans",
@@ -183,6 +208,10 @@ export const gamePlayers = pgTable(
     }),
     listMatchConfidence: matchConfidence("list_match_confidence"),
     listMatchNotes: text("list_match_notes"),
+    /** Per game, because one list can be played either side of a release. */
+    rulesSource: rulesSource("rules_source"),
+    /** "manual" rows are never overwritten by the importer. */
+    rulesSourceBasis: rulesSourceBasis("rules_source_basis"),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.playerId] })],
 );

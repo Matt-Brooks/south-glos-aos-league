@@ -1,3 +1,4 @@
+import { defaultRulesSource, type FactionRelease } from "../lib/rules-source";
 import { parseCsv } from "./csv";
 import {
   FACTIONS,
@@ -289,6 +290,7 @@ function buildLeagueGames(
   csvText: string,
   matched: RawMatchedGame[],
   lists: Map<string, { list: ImportList; fingerprint: string }>,
+  releases: FactionRelease[],
   issues: ValidationIssue[],
 ): ImportGame[] {
   const byDate = <T extends { date: string }>(rows: T[]) =>
@@ -339,7 +341,7 @@ function buildLeagueGames(
       if (score === null) {
         fail("bad_score", `${player} has score "${row[`${seat}_score`]}"`);
       }
-      return { player, recordedFaction, faction, score };
+      return { seat, player, recordedFaction, faction, score };
     });
 
     const jsonNames = json.players.map((p) => normalisePlayerName(p.player));
@@ -360,11 +362,57 @@ function buildLeagueGames(
       fail("first_player", `First player ${firstPlayer} is not in this game`);
     }
 
+    const playedOn = PLAYED_ON_CORRECTIONS[json.game_no] ?? json.date;
     const handbooks = new Set<string>();
     const players: ImportGamePlayer[] = seats.map((seat) => {
       const source = json.players.find(
         (p) => normalisePlayerName(p.player) === seat.player,
       )!;
+
+      const canonical = source.faction_canonical
+        ? resolveFaction(source.faction_canonical)
+        : seat.faction;
+      if (canonical !== seat.faction) {
+        fail(
+          "faction_canonical",
+          `${seat.player}: faction_canonical "${source.faction_canonical}" does not match "${seat.recordedFaction}"`,
+        );
+      }
+
+      const computed = defaultRulesSource(
+        playedOn,
+        canonical ?? seat.recordedFaction,
+        releases,
+        (message) =>
+          issues.push({
+            severity: "warning",
+            code: "no_release_date",
+            where: `${where} (${seat.player})`,
+            message,
+          }),
+      );
+      const rulesSource = source.rules_source ?? computed;
+      const rulesSourceBasis = rulesSource
+        ? (source.rules_source_basis ?? "date_comparison")
+        : null;
+      if (
+        rulesSourceBasis === "date_comparison" &&
+        computed &&
+        rulesSource !== computed
+      ) {
+        fail(
+          "rules_source_date",
+          `${seat.player}: file says ${rulesSource} but the release date gives ${computed}`,
+        );
+      }
+      const csvRulesSource = row[`${seat.seat}_rules_source`];
+      if (csvRulesSource && csvRulesSource !== rulesSource) {
+        fail(
+          "rules_source_join",
+          `${seat.player}: CSV says ${csvRulesSource} but JSON says ${rulesSource}`,
+        );
+      }
+
       let listKey: string | null = null;
       if (source.list) {
         const list = buildList(source.list, `${where} (${seat.player})`, issues);
@@ -382,6 +430,8 @@ function buildLeagueGames(
         listKey,
         listMatchConfidence: source.match_confidence,
         listMatchNotes: source.notes,
+        rulesSource,
+        rulesSourceBasis,
       };
     });
 
@@ -391,13 +441,12 @@ function buildLeagueGames(
 
     const scores = new Map(seats.map((s) => [s.player, s.score]));
     const { rounds, tacticsScored } = buildRounds(json, scores, where, issues);
-    const correction = PLAYED_ON_CORRECTIONS[json.game_no];
 
     games.push({
       sourceKey: `league:${json.game_no}`,
       gameNumber: json.game_no,
-      playedOn: correction ?? json.date,
-      recordedOn: correction ? json.date : null,
+      playedOn,
+      recordedOn: playedOn !== json.date ? json.date : null,
       mode: "standard",
       pointsLevel: parsePointsLevel(row.board_points),
       handbookYear: [...handbooks][0] ?? null,
@@ -478,6 +527,9 @@ function buildSpearheadGames(
           listKey: null,
           listMatchConfidence: null,
           listMatchNotes: null,
+          // Spearhead armies have their own rules, so neither source applies.
+          rulesSource: null,
+          rulesSourceBasis: null,
         };
       });
 
@@ -524,10 +576,32 @@ export function buildImport(sources: ImportSources): ImportData {
   const issues: ValidationIssue[] = [];
   const lists = new Map<string, { list: ImportList; fingerprint: string }>();
 
+  const factionReleases = sources.releases.flatMap((release) => {
+    const faction = resolveFaction(release.faction);
+    if (!faction || !/^\d{4}-\d{2}-\d{2}$/.test(release.battletome_release)) {
+      issues.push({
+        severity: "error",
+        code: "bad_release",
+        where: "battletome_releases.json",
+        message: `Invalid release: ${release.faction} ${release.battletome_release}`,
+      });
+      return [];
+    }
+    return [
+      {
+        faction,
+        battletomeRelease: release.battletome_release,
+        notes: release.notes,
+        edition: release.edition,
+      },
+    ];
+  });
+
   const league = buildLeagueGames(
     sources.csvText,
     sources.matched,
     lists,
+    factionReleases,
     issues,
   );
   const spearhead = buildSpearheadGames(sources.bgStats, issues);
@@ -562,6 +636,7 @@ export function buildImport(sources: ImportSources): ImportData {
       isStandIn: STAND_IN_PLAYERS.includes(name),
     })),
     factions: FACTIONS,
+    factionReleases,
     battleplans: [...plans.values()],
     lists: [...lists.values()].map((entry) => entry.list),
     games,

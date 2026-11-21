@@ -66,7 +66,7 @@ Then run:
 
 ```sh
 pnpm test       # unit tests (Vitest)
-pnpm test:e2e   # end-to-end tests (Playwright), starts the dev server if needed
+pnpm test:e2e   # end-to-end tests (Playwright) on a fresh local database, no Neon needed
 pnpm lint       # ESLint
 pnpm typecheck  # TypeScript
 ```

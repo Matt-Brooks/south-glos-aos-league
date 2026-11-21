@@ -20,6 +20,9 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Game 13 is stored as 24 Mar 2026 but was played on the evening of 23 Mar.
 - Round scores exist for 15 of 20 games. Game 16 has round totals only (no objective/tactic split).
 - Spearhead games have no lists or round scores. 'Matt (Thom)' is a stand-in profile in some Spearhead games.
+- rules_source (index or battletome) is stored per player per game on game_players. A game on or after the faction's battletome release is battletome, otherwise index.
+- Re-imports must never overwrite a game_players row whose rules_source_basis is manual. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
+- Display and group by the canonical faction name, never the raw recorded_faction.
 
 ## Conventions
 - Every statistic shows its sample size (n). Flag n < 5 as low-sample.
@@ -31,7 +34,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 
 - `pnpm dev`: start the development server on http://localhost:3000
 - `pnpm test`: run unit tests once with Vitest
-- `pnpm test:e2e`: run Playwright end-to-end tests, starting the dev server if needed
+- `pnpm test:e2e`: run Playwright end-to-end tests against a fresh local database on port 3100 (no Neon needed)
 - `pnpm lint`: run ESLint
 - `pnpm db:push`: push the Drizzle schema to the database in `DATABASE_URL` from `.env.local`
 - `pnpm seed`: validate data/ and import it into the database (safe to re-run)

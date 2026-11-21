@@ -1,4 +1,4 @@
-import { inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import type {
   PgColumn,
   PgDatabase,
@@ -9,6 +9,7 @@ import type { ImportData } from "./types";
 
 const {
   battleplans,
+  factionReleases,
   factions,
   gamePlayers,
   games,
@@ -45,7 +46,8 @@ function lookup<V>(map: Map<string, V>, key: string, kind: string): V {
 /**
  * Writes the import in one transaction. Imported rows are matched on stable
  * keys, so re-running changes nothing. A game's status, screenshots and the
- * audit log are never touched.
+ * audit log are never touched, and neither is any game_players row whose
+ * rules_source_basis is "manual".
  */
 export async function loadImport<T extends PgQueryResultHKT>(
   db: PgDatabase<T, typeof schema>,
@@ -74,6 +76,24 @@ export async function loadImport<T extends PgQueryResultHKT>(
       })
       .returning({ id: factions.id, name: factions.name });
     const factionIds = new Map(factionRows.map((r) => [r.name, r.id]));
+
+    if (data.factionReleases.length > 0) {
+      await tx
+        .insert(factionReleases)
+        .values(
+          data.factionReleases.map(({ faction, ...release }) => ({
+            ...release,
+            factionId: lookup(factionIds, faction, "faction"),
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [factionReleases.factionId, factionReleases.edition],
+          set: excluded({
+            battletomeRelease: factionReleases.battletomeRelease,
+            notes: factionReleases.notes,
+          }),
+        });
+    }
 
     if (data.battleplans.length > 0) {
       await tx.insert(battleplans).values(data.battleplans).onConflictDoNothing();
@@ -229,7 +249,6 @@ export async function loadImport<T extends PgQueryResultHKT>(
     }
 
     const importedGameIds = [...gameIds.values()];
-    await tx.delete(gamePlayers).where(inArray(gamePlayers.gameId, importedGameIds));
     await tx.delete(rounds).where(inArray(rounds.gameId, importedGameIds));
     await tx
       .delete(tacticsScored)
@@ -245,7 +264,53 @@ export async function loadImport<T extends PgQueryResultHKT>(
       })),
     );
     for (const batch of chunks(seatRows)) {
-      await tx.insert(gamePlayers).values(batch);
+      await tx
+        .insert(gamePlayers)
+        .values(batch)
+        .onConflictDoUpdate({
+          target: [gamePlayers.gameId, gamePlayers.playerId],
+          set: excluded({
+            factionId: gamePlayers.factionId,
+            recordedFaction: gamePlayers.recordedFaction,
+            score: gamePlayers.score,
+            isWinner: gamePlayers.isWinner,
+            isFirst: gamePlayers.isFirst,
+            listId: gamePlayers.listId,
+            listMatchConfidence: gamePlayers.listMatchConfidence,
+            listMatchNotes: gamePlayers.listMatchNotes,
+            rulesSource: gamePlayers.rulesSource,
+            rulesSourceBasis: gamePlayers.rulesSourceBasis,
+          }),
+          setWhere: sql`${gamePlayers.rulesSourceBasis} IS DISTINCT FROM 'manual'`,
+        });
+    }
+
+    // Remove seats no longer in the source, but never a manual row.
+    const wantedSeats = new Set(
+      seatRows.map((seat) => `${seat.gameId}:${seat.playerId}`),
+    );
+    const existingSeats = await tx
+      .select({
+        gameId: gamePlayers.gameId,
+        playerId: gamePlayers.playerId,
+        basis: gamePlayers.rulesSourceBasis,
+      })
+      .from(gamePlayers)
+      .where(inArray(gamePlayers.gameId, importedGameIds));
+    for (const seat of existingSeats) {
+      if (
+        seat.basis !== "manual" &&
+        !wantedSeats.has(`${seat.gameId}:${seat.playerId}`)
+      ) {
+        await tx
+          .delete(gamePlayers)
+          .where(
+            and(
+              eq(gamePlayers.gameId, seat.gameId),
+              eq(gamePlayers.playerId, seat.playerId),
+            ),
+          );
+      }
     }
 
     const roundRows = data.games.flatMap((game) =>

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { asc, eq } from "drizzle-orm";
@@ -7,19 +6,10 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as schema from "../db/schema";
 import { loadImport } from "./load";
+import { readImportSources } from "./read-sources";
 import { buildImport } from "./transform";
-import type { RawBgStats, RawMatchedGame } from "./types";
 
-const dataDir = join(process.cwd(), "data");
-const data = buildImport({
-  csvText: readFileSync(join(dataDir, "AoS_plays_with_lists.csv"), "utf8"),
-  matched: JSON.parse(
-    readFileSync(join(dataDir, "AoS_lists_matched.json"), "utf8"),
-  ) as RawMatchedGame[],
-  bgStats: JSON.parse(
-    readFileSync(join(dataDir, "BGStatsExport.json"), "utf8"),
-  ) as RawBgStats,
-});
+const data = buildImport(readImportSources());
 
 const client = new PGlite();
 const db = drizzle(client, { schema });
@@ -55,6 +45,7 @@ async function snapshot() {
   return {
     players: sortRows(await db.select().from(schema.players)),
     factions: sortRows(await db.select().from(schema.factions)),
+    factionReleases: sortRows(await db.select().from(schema.factionReleases)),
     battleplans: sortRows(await db.select().from(schema.battleplans)),
     lists: sortRows(await db.select().from(schema.lists)),
     games: sortRows(await db.select().from(schema.games)),
