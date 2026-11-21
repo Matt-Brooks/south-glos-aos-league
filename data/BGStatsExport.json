@@ -17048,7 +17048,7 @@
           "playerRefId" : 2,
           "rank" : 0,
           "role" : "Lumineth Realm Lords",
-          "score" : "48",
+          "score" : "43",
           "seatOrder" : 0,
           "startPlayer" : false,
           "winner" : false
@@ -17058,7 +17058,7 @@
           "playerRefId" : 24,
           "rank" : 0,
           "role" : "Sons of Behemat",
-          "score" : "70",
+          "score" : "75",
           "seatOrder" : 0,
           "startPlayer" : true,
           "winner" : true
