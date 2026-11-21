@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { ArmyCard } from "@/components/army-card";
 import { FirstPlayerMatch, PlanMatch } from "@/components/matches";
 import { RoundCharts } from "@/components/round-charts";
+import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { withDb } from "@/db";
 import { formatDate } from "@/lib/format";
 import { fetchGameDetail, gameTitle, winnerLabel } from "@/lib/games";
 import { isAdmin } from "@/lib/session";
+import { fetchUnitIndex } from "@/lib/unit-data/queries";
 import { overrideRulesSource } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -40,8 +42,10 @@ export default async function GamePage({
 }) {
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
-  const [detail, admin] = await Promise.all([
-    withDb((db) => fetchGameDetail(db, Number(id))),
+  const [[detail, unitIndex], admin] = await Promise.all([
+    withDb((db) =>
+      Promise.all([fetchGameDetail(db, Number(id)), fetchUnitIndex(db)]),
+    ),
     isAdmin(),
   ]);
   if (!detail) notFound();
@@ -99,6 +103,7 @@ export default async function GamePage({
             key={seat.playerId}
             seat={seat}
             army={seat.listId === null ? undefined : armies.get(seat.listId)}
+            unitIndex={unitIndex}
           >
             {admin && seat.listId !== null && (
               <form
@@ -214,6 +219,10 @@ export default async function GamePage({
             )}
           </div>
         </section>
+      )}
+
+      {game.seats.some((seat) => seat.listId !== null) && (
+        <UnitDataAttribution index={unitIndex} />
       )}
     </main>
   );

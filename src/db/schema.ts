@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -12,6 +13,12 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type {
+  UnitAbility,
+  UnitChangeSummary,
+  UnitCoreStats,
+  UnitWeapon,
+} from "../lib/unit-data/types";
 
 export const gameMode = pgEnum("game_mode", ["standard", "spearhead"]);
 export const gameStatus = pgEnum("game_status", ["draft", "confirmed"]);
@@ -261,6 +268,68 @@ export const screenshots = pgTable("screenshots", {
     .references(() => games.id, { onDelete: "cascade" }),
   kind: screenshotKind("kind").notNull(),
   path: text("path").notNull(),
+});
+
+export const unitAliasStatus = pgEnum("unit_alias_status", [
+  "normalised",
+  "confirmed",
+  "unmatched",
+  "stale",
+]);
+
+/** Current reference data for hover cards. Never used for list points. */
+export const unitStats = pgTable(
+  "unit_stats",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** The source's stable id, so renames can be detected. */
+    sourceId: text("source_id").notNull().unique(),
+    unitKey: text("unit_key").notNull(),
+    name: text("name").notNull(),
+    faction: text("faction").notNull(),
+    points: integer("points"),
+    pointsByCatalogue: jsonb("points_by_catalogue")
+      .$type<Record<string, number>>()
+      .notNull(),
+    stats: jsonb("stats").$type<UnitCoreStats>().notNull(),
+    weapons: jsonb("weapons").$type<UnitWeapon[]>().notNull(),
+    abilities: jsonb("abilities").$type<UnitAbility[]>().notNull(),
+    keywords: text("keywords").array().notNull(),
+    sourceUrl: text("source_url").notNull(),
+    sourceCommit: text("source_commit").notNull(),
+    sourceCommitDate: timestamp("source_commit_date", {
+      withTimezone: true,
+    }).notNull(),
+    licence: text("licence").notNull(),
+  },
+  (t) => [index("unit_stats_unit_key_idx").on(t.unitKey)],
+);
+
+export const unitAliases = pgTable(
+  "unit_aliases",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    faction: text("faction").notNull(),
+    aliasKey: text("alias_key").notNull(),
+    aliasName: text("alias_name").notNull(),
+    targetSourceId: text("target_source_id"),
+    status: unitAliasStatus("status").notNull(),
+    closestSourceId: text("closest_source_id"),
+    closestName: text("closest_name"),
+  },
+  (t) => [unique("unit_aliases_faction_key_unique").on(t.faction, t.aliasKey)],
+);
+
+export const unitDataVersions = pgTable("unit_data_versions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  commitHash: text("commit_hash").notNull(),
+  commitDate: timestamp("commit_date", { withTimezone: true }).notNull(),
+  loadedAt: timestamp("loaded_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  sourceUrl: text("source_url").notNull(),
+  licence: text("licence").notNull(),
+  changeSummary: jsonb("change_summary").$type<UnitChangeSummary>().notNull(),
 });
 
 export const auditLog = pgTable("audit_log", {

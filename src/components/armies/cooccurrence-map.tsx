@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { heatStyle } from "@/components/armies/heat";
+import { UnitHoverCard } from "@/components/units/unit-hover-card";
 import { heatLevel } from "@/lib/armies/heat-level";
+import type { UnitCardProps } from "@/lib/unit-data/card-props";
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
@@ -11,12 +13,19 @@ export function CooccurrenceMap({
   labels,
   counts,
   n,
+  cards,
 }: {
   labels: string[];
   counts: number[][];
   n: number;
+  /** Hover card for each label, or null when the unit has no match. */
+  cards: (UnitCardProps | null)[];
 }) {
   const [selected, setSelected] = useState<[number, number] | null>(null);
+  const unitName = (index: number) => {
+    const card = cards[index];
+    return card ? <UnitHoverCard name={labels[index]} card={card} /> : labels[index];
+  };
 
   const describe = (row: number, column: number) => {
     const count = counts[row][column];
@@ -41,10 +50,10 @@ export function CooccurrenceMap({
               <th scope="col" className="sticky top-0 left-0 z-30 w-36 min-w-36 border-b border-black/20 bg-background p-2 text-left align-bottom font-semibold dark:border-white/25">
                 Unit
               </th>
-              {labels.map((label) => (
+              {labels.map((label, column) => (
                 <th key={label} scope="col" title={label} className="sticky top-0 z-20 border-b border-black/20 bg-background p-1 align-bottom font-medium dark:border-white/25">
                   <span className="mx-auto block max-h-36 overflow-hidden text-left [writing-mode:vertical-rl]">
-                    {label}
+                    {unitName(column)}
                   </span>
                 </th>
               ))}
@@ -54,7 +63,7 @@ export function CooccurrenceMap({
             {labels.map((label, row) => (
               <tr key={label}>
                 <th scope="row" className="sticky left-0 z-10 w-36 max-w-36 min-w-36 border-b border-black/10 bg-background p-2 text-left font-medium break-words dark:border-white/15">
-                  {label}
+                  {unitName(row)}
                 </th>
                 {labels.map((other, column) => {
                   const count = counts[row][column];

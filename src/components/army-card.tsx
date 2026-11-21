@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ListMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
+import { UnitLabel } from "@/components/units/unit-label";
 import type { Army, ArmyUnit, SeatView } from "@/lib/games";
+import type { UnitIndex } from "@/lib/unit-data/matching";
 
 const withPoints = (name: string, points: number | null) =>
   points === null ? name : `${name} (${points})`;
@@ -17,12 +19,37 @@ function Fact({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function Unit({ unit }: { unit: ArmyUnit }) {
+function Unit({
+  unit,
+  unitIndex,
+  faction,
+  armyOfRenown,
+}: {
+  unit: ArmyUnit;
+  unitIndex: UnitIndex;
+  faction: string | null;
+  armyOfRenown: string | null;
+}) {
   return (
     <li className={`py-1 text-sm ${unit.kind === "renown_unit" ? "pl-3" : ""}`}>
       <div className="flex justify-between gap-2">
         <span className="break-words">
-          {unit.name}
+          {unit.kind === "renown_regiment" ? (
+            unit.name
+          ) : (
+            <UnitLabel
+              name={unit.name}
+              index={unitIndex}
+              faction={faction}
+              armyOfRenown={armyOfRenown}
+              listPoints={unit.points}
+              isReinforced={unit.isReinforced}
+              includedPoints={unit.enhancements.reduce(
+                (sum, e) => sum + (e.includedInUnitPoints ? (e.points ?? 0) : 0),
+                0,
+              )}
+            />
+          )}
           {unit.isGeneral && (
             <span className="ml-1.5 rounded bg-foreground px-1 py-0.5 text-[10px] font-semibold text-background uppercase">
               General
@@ -54,10 +81,14 @@ export function ArmyDetails({
   army,
   points,
   battleFormation,
+  unitIndex,
+  faction,
 }: {
   army: Army;
   points: number | null;
   battleFormation: string | null;
+  unitIndex: UnitIndex;
+  faction: string | null;
 }) {
   return (
     <>
@@ -104,7 +135,13 @@ export function ArmyDetails({
             </h3>
             <ul>
               {regiment.units.map((unit) => (
-                <Unit key={unit.id} unit={unit} />
+                <Unit
+                  key={unit.id}
+                  unit={unit}
+                  unitIndex={unitIndex}
+                  faction={faction}
+                  armyOfRenown={army.armyOfRenown}
+                />
               ))}
             </ul>
           </div>
@@ -117,10 +154,12 @@ export function ArmyDetails({
 export function ArmyCard({
   seat,
   army,
+  unitIndex,
   children,
 }: {
   seat: SeatView;
   army: Army | undefined;
+  unitIndex: UnitIndex;
   /** Extra controls, such as the admin rules override. */
   children?: ReactNode;
 }) {
@@ -169,6 +208,8 @@ export function ArmyCard({
           army={army}
           points={seat.listPoints}
           battleFormation={seat.battleFormation}
+          unitIndex={unitIndex}
+          faction={seat.faction}
         />
       )}
 

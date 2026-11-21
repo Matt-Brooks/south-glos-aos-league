@@ -23,6 +23,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       PGLITE_DATA_DIR: ".e2e-db",
+      UNIT_DATA_SOURCE: "fixture",
       ADMIN_PASSWORD: "e2e-password",
       SESSION_SECRET: "e2e-session-secret-at-least-32-characters",
     },
