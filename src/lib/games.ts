@@ -267,6 +267,30 @@ export async function fetchListSearchText(
   return text;
 }
 
+/** Every round row, grouped by game, for round-based stats. */
+export async function fetchAllRounds(
+  db: AppDb,
+): Promise<Map<number, RoundRow[]>> {
+  const rows = await db
+    .select({
+      gameId: rounds.gameId,
+      player: players.name,
+      round: rounds.round,
+      objectives: rounds.objectives,
+      tactics: rounds.tactics,
+      total: rounds.total,
+    })
+    .from(rounds)
+    .innerJoin(players, eq(rounds.playerId, players.id))
+    .orderBy(asc(rounds.gameId), asc(players.name), asc(rounds.round));
+
+  const byGame = new Map<number, RoundRow[]>();
+  for (const { gameId, ...row } of rows) {
+    byGame.set(gameId, [...(byGame.get(gameId) ?? []), row]);
+  }
+  return byGame;
+}
+
 async function fetchArmies(
   db: AppDb,
   listIds: number[],

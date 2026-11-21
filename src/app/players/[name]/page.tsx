@@ -1,0 +1,207 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { RecordTable, type RecordRow } from "@/components/record-table";
+import { SampleSize } from "@/components/sample-size";
+import { RoundAverageChart } from "@/components/stats-charts";
+import { StatsFilterBar } from "@/components/stats-filter-bar";
+import { withDb } from "@/db";
+import { formatAverage } from "@/lib/format";
+import { fetchAllRounds, fetchGames } from "@/lib/games";
+import { playerProfile } from "@/lib/stats/profiles";
+import type { BreakdownRow } from "@/lib/stats/record";
+import {
+  handbookYears,
+  parseStatsFilters,
+  playersIn,
+  scopeGames,
+  statsHref,
+} from "@/lib/stats/scope";
+
+export const dynamic = "force-dynamic";
+
+type Params = Promise<{ name: string }>;
+
+function decodeName(raw: string): string {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  return { title: decodeName((await params).name) };
+}
+
+function Tile({
+  label,
+  value,
+  n,
+}: {
+  label: string;
+  value: string;
+  n: number;
+}) {
+  return (
+    <div className="rounded-md bg-black/[.04] p-3 dark:bg-white/[.07]">
+      <p className="text-xs text-foreground/70">{label}</p>
+      <p className="text-xl font-bold">{value}</p>
+      <SampleSize n={n} />
+    </div>
+  );
+}
+
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default async function PlayerPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const player = decodeName((await params).name);
+  const filters = parseStatsFilters(await searchParams);
+  const [allGames, rounds] = await withDb((db) =>
+    Promise.all([fetchGames(db), fetchAllRounds(db)]),
+  );
+  if (!playersIn(allGames).includes(player)) notFound();
+  const games = scopeGames(allGames, filters);
+  const profile = playerProfile(player, games, rounds);
+  const isStandard = filters.mode === "standard";
+  const stats = profile.rounds;
+
+  const rows = (items: BreakdownRow[], href?: (key: string) => string): RecordRow[] =>
+    items.map((row) => ({ key: row.key, tally: row.tally, href: href?.(row.key) }));
+  const factionHref = (faction: string) =>
+    statsHref(`/factions/${encodeURIComponent(faction)}`, filters);
+  const opponentHref = (name: string) =>
+    statsHref(`/players/${encodeURIComponent(name)}`, filters);
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+      <div className="space-y-3">
+        <Link href={statsHref("/stats", filters)} className="text-sm underline underline-offset-2">
+          All stats
+        </Link>
+        <h1 className="text-2xl font-bold">{player}</h1>
+        <StatsFilterBar
+          path={`/players/${encodeURIComponent(player)}`}
+          filters={filters}
+          handbooks={handbookYears(allGames)}
+        />
+      </div>
+
+      <Section title="Overall">
+        <RecordTable
+          heading="Player"
+          testId="player-overall"
+          rows={[{ key: player, tally: profile.overall }]}
+        />
+        {profile.overall.n === 0 && (
+          <p className="text-sm text-foreground/70" data-testid="player-empty">
+            {player} has no games for these filters.
+          </p>
+        )}
+      </Section>
+
+      {profile.overall.n > 0 && (
+      <>
+
+      <Section title="By faction">
+        <RecordTable heading="Faction" testId="by-faction" rows={rows(profile.byFaction, factionHref)} />
+      </Section>
+
+      {isStandard && (
+        <Section title="By points level">
+          <RecordTable heading="Points" testId="by-points" rows={rows(profile.byPoints)} />
+        </Section>
+      )}
+
+      {isStandard && (
+        <Section title="By battleplan">
+          <p className="text-xs text-foreground/70" data-testid="plan-note">
+            High-confidence battleplans only.{" "}
+            {profile.planExcluded > 0 &&
+              `${profile.planExcluded} of ${profile.overall.n} games have an uncertain or unknown plan and are not counted.`}
+          </p>
+          <RecordTable heading="Battleplan" testId="by-plan" rows={rows(profile.byPlan)} />
+        </Section>
+      )}
+
+      <Section title="By opponent">
+        <RecordTable heading="Opponent" testId="by-opponent" rows={rows(profile.byOpponent, opponentHref)} />
+      </Section>
+
+      <Section title="First-turn record">
+        <p className="text-xs text-foreground/70" data-testid="first-turn-note">
+          From {profile.firstTurn.n} games with a known first player
+          {profile.firstTurn.inferred > 0 &&
+            `, including ${profile.firstTurn.inferred} where it was inferred`}
+          .
+          {profile.firstTurn.excluded > 0 &&
+            ` ${profile.firstTurn.excluded} with no first player recorded are not counted.`}
+        </p>
+        <RecordTable
+          heading="Turn order"
+          testId="first-turn"
+          rows={[
+            { key: "Went first", tally: profile.firstTurn.first },
+            { key: "Went second", tally: profile.firstTurn.second },
+          ]}
+        />
+      </Section>
+
+      {isStandard && (
+        <Section title="Points by round">
+          {stats.gamesWithRounds === 0 ? (
+            <p className="text-sm text-foreground/70">
+              None of these {stats.gamesInScope} games have round data.
+            </p>
+          ) : (
+            <>
+              <p className="text-xs text-foreground/70" data-testid="round-note">
+                Uses the {stats.gamesWithRounds} of {stats.gamesInScope} games with round data.
+              </p>
+              <h3 className="text-sm font-semibold">Average points per round</h3>
+              <RoundAverageChart perRound={stats.perRound} player={player} />
+              <h3 className="pt-2 text-sm font-semibold">Objectives v battle tactics per game</h3>
+              {stats.gamesWithSplit === 0 ? (
+                <p className="text-sm text-foreground/70">
+                  None of these games record the objective and tactic split.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-foreground/70" data-testid="split-note">
+                    Uses the {stats.gamesWithSplit} of {stats.gamesInScope} games with an
+                    objective and tactic split.
+                  </p>
+                  <div className="grid max-w-md grid-cols-2 gap-2">
+                    <Tile label="Objectives" value={formatAverage(stats.averageObjectives)} n={stats.gamesWithSplit} />
+                    <Tile label="Battle tactics" value={formatAverage(stats.averageTactics)} n={stats.gamesWithSplit} />
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </Section>
+      )}
+      </>
+      )}
+    </main>
+  );
+}

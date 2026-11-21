@@ -3,6 +3,7 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --chart-line: #2a78d6;
   --chart-objectives: #2a78d6;
   --chart-tactics: #eb6834;
   --chart-unsplit: #898781;
@@ -24,6 +25,7 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --chart-line: #3987e5;
     --chart-objectives: #3987e5;
     --chart-tactics: #d95926;
     --chart-unsplit: #898781;

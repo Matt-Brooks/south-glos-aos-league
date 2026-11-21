@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { SampleSize } from "@/components/sample-size";
+import { formatAverage, formatPercent, formatSigned } from "@/lib/format";
+import type { Tally } from "@/lib/stats/record";
+
+export interface RecordRow {
+  key: string;
+  label?: string;
+  href?: string;
+  tally: Tally;
+}
+
+function Average({ value, tally }: { value: string; tally: Tally }) {
+  return (
+    <>
+      {value}
+      {tally.scoredN !== tally.n && (
+        <span className="block">
+          <SampleSize n={tally.scoredN} compact />
+        </span>
+      )}
+    </>
+  );
+}
+
+const th = "px-2 py-1.5 text-right text-xs font-semibold whitespace-nowrap";
+const td = "px-2 py-1.5 text-right align-top tabular-nums whitespace-nowrap";
+
+/** A record table that scrolls sideways on small screens, with names pinned. */
+export function RecordTable({
+  heading,
+  rows,
+  testId,
+}: {
+  heading: string;
+  rows: RecordRow[];
+  testId?: string;
+}) {
+  if (rows.length === 0) {
+    return <p className="text-sm text-foreground/70">No games to show.</p>;
+  }
+  return (
+    <div className="overflow-x-auto" data-testid={testId}>
+      <table className="w-full text-sm">
+        <thead className="border-b border-black/20 dark:border-white/25">
+          <tr>
+            <th scope="col" className="sticky left-0 bg-background px-2 py-1.5 text-left text-xs font-semibold">
+              {heading}
+            </th>
+            <th scope="col" className={th}>Played</th>
+            <th scope="col" className={th}>W-L-T</th>
+            <th scope="col" className={th}>Win rate</th>
+            <th scope="col" className={th}>Avg for</th>
+            <th scope="col" className={th}>Avg against</th>
+            <th scope="col" className={th}>Avg margin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ key, label, href, tally }) => (
+            <tr key={key} className="border-b border-black/10 dark:border-white/15">
+              <th scope="row" className="sticky left-0 max-w-32 bg-background px-2 py-1.5 text-left align-top font-medium break-words">
+                {href ? (
+                  <Link href={href} className="underline underline-offset-2">
+                    {label ?? key}
+                  </Link>
+                ) : (
+                  (label ?? key)
+                )}
+              </th>
+              <td className={td}><SampleSize n={tally.n} compact /></td>
+              <td className={td}>{tally.wins}-{tally.losses}-{tally.ties}</td>
+              <td className={td}>{formatPercent(tally.winRate)}</td>
+              <td className={td}><Average value={formatAverage(tally.averageFor)} tally={tally} /></td>
+              <td className={td}><Average value={formatAverage(tally.averageAgainst)} tally={tally} /></td>
+              <td className={td}><Average value={formatSigned(tally.averageMargin)} tally={tally} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -17,3 +17,10 @@ export function formatPercent(value: number | null): string {
 export function formatAverage(value: number | null): string {
   return value === null ? "n/a" : value.toFixed(1);
 }
+
+/** A one-decimal value with an explicit sign, such as +4.5 or -2.0. */
+export function formatSigned(value: number | null): string {
+  if (value === null) return "n/a";
+  const rounded = value.toFixed(1);
+  return value > 0 && rounded !== "0.0" ? `+${rounded}` : rounded;
+}
