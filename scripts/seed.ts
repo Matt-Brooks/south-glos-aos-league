@@ -1,0 +1,38 @@
+import { config } from "dotenv";
+import { withDb } from "../src/db";
+import { loadImport } from "../src/import/load";
+import { readImportSources } from "../src/import/read-sources";
+import { formatSummary, hasErrors } from "../src/import/report";
+import { buildImport } from "../src/import/transform";
+
+config({ path: ".env.local", quiet: true });
+
+async function main() {
+  const dryRun = process.argv.includes("--dry-run");
+  const data = buildImport(readImportSources());
+
+  console.log(formatSummary(data));
+
+  if (hasErrors(data)) {
+    console.error("\nValidation failed. Nothing was written.");
+    process.exitCode = 1;
+    return;
+  }
+  if (dryRun) {
+    console.log("\nDry run. Nothing was written.");
+    return;
+  }
+  if (!process.env.DATABASE_URL) {
+    console.error("\nDATABASE_URL is not set. Nothing was written.");
+    process.exitCode = 1;
+    return;
+  }
+
+  await withDb((db) => loadImport(db, data));
+  console.log("\nImport complete.");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

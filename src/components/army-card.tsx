@@ -1,0 +1,150 @@
+import type { ReactNode } from "react";
+import { ListMatch } from "@/components/matches";
+import { RulesBadge } from "@/components/rules-badge";
+import type { Army, ArmyUnit, SeatView } from "@/lib/games";
+
+const withPoints = (name: string, points: number | null) =>
+  points === null ? name : `${name} (${points})`;
+
+function Fact({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="flex justify-between gap-3 text-sm">
+      <dt className="shrink-0 text-foreground/70">{label}</dt>
+      <dd className="text-right break-words">{value}</dd>
+    </div>
+  );
+}
+
+function Unit({ unit }: { unit: ArmyUnit }) {
+  return (
+    <li className={`py-1 text-sm ${unit.kind === "renown_unit" ? "pl-3" : ""}`}>
+      <div className="flex justify-between gap-2">
+        <span className="break-words">
+          {unit.name}
+          {unit.isGeneral && (
+            <span className="ml-1.5 rounded bg-foreground px-1 py-0.5 text-[10px] font-semibold text-background uppercase">
+              General
+            </span>
+          )}
+          {unit.isReinforced && (
+            <span className="ml-1.5 text-xs text-foreground/70">Reinforced</span>
+          )}
+        </span>
+        {unit.points !== null && (
+          <span className="shrink-0 font-mono tabular-nums">{unit.points}</span>
+        )}
+      </div>
+      {unit.enhancements.map((enhancement) => (
+        <p key={enhancement.name} className="pl-3 text-xs text-foreground/70">
+          {enhancement.name}
+          {enhancement.points !== null &&
+            (enhancement.includedInUnitPoints
+              ? ` (${enhancement.points}, included)`
+              : ` (+${enhancement.points})`)}
+        </p>
+      ))}
+    </li>
+  );
+}
+
+export function ArmyCard({
+  seat,
+  army,
+  children,
+}: {
+  seat: SeatView;
+  army: Army | undefined;
+  /** Extra controls, such as the admin rules override. */
+  children?: ReactNode;
+}) {
+  return (
+    <section
+      data-testid={`seat-${seat.player}`}
+      className="min-w-0 space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/15"
+    >
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">
+            {seat.player}
+            {seat.isWinner && (
+              <span className="ml-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                Won
+              </span>
+            )}
+          </h2>
+          <p className="font-mono text-xl font-bold">{seat.score ?? "–"}</p>
+        </div>
+        <p className="text-sm text-foreground/80">
+          {seat.faction ?? "Faction not recorded"}
+        </p>
+      </div>
+
+      <ListMatch seat={seat} />
+      {seat.listId !== null && (
+        <RulesBadge
+          faction={seat.faction}
+          release={seat.release}
+          rulesSource={seat.rulesSource}
+          rulesSourceBasis={seat.rulesSourceBasis}
+        />
+      )}
+
+      {army && (
+        <>
+          <dl className="space-y-1">
+            <Fact label="Points" value={String(seat.listPoints)} />
+            <Fact
+              label="Formation"
+              value={
+                seat.battleFormation
+                  ? withPoints(seat.battleFormation, army.battleFormationPoints)
+                  : null
+              }
+            />
+            <Fact label="Army of Renown" value={army.armyOfRenown} />
+            <Fact label="Spell lore" value={army.spellLore} />
+            <Fact label="Prayer lore" value={army.prayerLore} />
+            <Fact
+              label="Manifestations"
+              value={
+                army.manifestationLore
+                  ? withPoints(army.manifestationLore, army.manifestationLorePoints)
+                  : null
+              }
+            />
+            <Fact
+              label="Terrain"
+              value={
+                army.factionTerrain
+                  ? withPoints(army.factionTerrain, army.factionTerrainPoints)
+                  : null
+              }
+            />
+            <Fact
+              label="Tactics"
+              value={army.tactics.map((t) => t.tactic).join(", ") || "Not recorded"}
+            />
+          </dl>
+
+          <div className="space-y-3">
+            {army.regiments.map((regiment) => (
+              <div key={regiment.index}>
+                <h3 className="border-b border-black/10 pb-1 text-sm font-semibold dark:border-white/15">
+                  {regiment.name}
+                </h3>
+                <ul>
+                  {regiment.units.map((unit) => (
+                    <Unit key={unit.id} unit={unit} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {children}
+    </section>
+  );
+}

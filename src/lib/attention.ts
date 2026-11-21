@@ -1,0 +1,120 @@
+import type { Confidence } from "../import/types";
+import { firstPlayerConfidence } from "./confidence";
+import { gameTitle, type GameView } from "./games";
+
+export type GapKind =
+  | "missing_list"
+  | "missing_plan"
+  | "missing_rounds"
+  | "partial_rounds"
+  | "uncertain_list"
+  | "uncertain_plan"
+  | "uncertain_first_player"
+  | "spearhead_no_scores"
+  | "spearhead_no_faction"
+  | "spearhead_no_first_player";
+
+export interface Gap {
+  gameId: number;
+  gameLabel: string;
+  playedOn: string;
+  subject: string;
+  confidence: Confidence | null;
+  note: string | null;
+}
+
+export interface GapSection {
+  kind: GapKind;
+  title: string;
+  gaps: Gap[];
+}
+
+const SECTIONS: { kind: GapKind; title: string }[] = [
+  { kind: "missing_list", title: "Missing lists" },
+  { kind: "missing_plan", title: "Missing battleplans" },
+  { kind: "missing_rounds", title: "Missing round scores" },
+  { kind: "partial_rounds", title: "Round totals only" },
+  { kind: "uncertain_list", title: "Medium or lower list matches" },
+  { kind: "uncertain_plan", title: "Medium or lower battleplan matches" },
+  { kind: "uncertain_first_player", title: "Inferred first players" },
+  { kind: "spearhead_no_scores", title: "Spearhead games without scores" },
+  { kind: "spearhead_no_faction", title: "Spearhead players without a faction" },
+  { kind: "spearhead_no_first_player", title: "Spearhead games without a first player" },
+];
+
+/**
+ * Lists every data gap, oldest game first. Spearhead games never have lists,
+ * plans or rounds, so those are not gaps for that mode. Rules sources are not
+ * listed: they are either date-based or already confirmed.
+ */
+export function buildAttention(games: GameView[]): GapSection[] {
+  const found = new Map<GapKind, Gap[]>(SECTIONS.map((s) => [s.kind, []]));
+  const ordered = [...games].sort(
+    (a, b) => a.playedOn.localeCompare(b.playedOn) || a.id - b.id,
+  );
+
+  for (const game of ordered) {
+    const add = (
+      kind: GapKind,
+      subject: string,
+      confidence: Confidence | null,
+      note: string | null,
+    ) =>
+      found.get(kind)!.push({
+        gameId: game.id,
+        gameLabel: gameTitle(game),
+        playedOn: game.playedOn,
+        subject,
+        confidence,
+        note: note || null,
+      });
+
+    if (game.mode === "spearhead") {
+      if (game.seats.every((seat) => seat.score === null)) {
+        add("spearhead_no_scores", game.seats.map((s) => s.player).join(" v "), null, null);
+      }
+      for (const seat of game.seats) {
+        if (seat.faction === null) add("spearhead_no_faction", seat.player, null, null);
+      }
+      if (!game.firstPlayer) {
+        add("spearhead_no_first_player", game.seats.map((s) => s.player).join(" v "), "None", null);
+      }
+      continue;
+    }
+
+    for (const seat of game.seats) {
+      if (seat.listId === null) {
+        add("missing_list", seat.player, seat.listMatchConfidence, seat.listMatchNotes);
+      } else if (seat.listMatchConfidence !== "High") {
+        add(
+          "uncertain_list",
+          `${seat.player}: ${seat.listName}`,
+          seat.listMatchConfidence,
+          seat.listMatchNotes,
+        );
+      }
+    }
+
+    if (!game.battleplan) {
+      add("missing_plan", "No battleplan", game.battleplanMatchConfidence, game.battleplanMatchNotes);
+    } else if (game.battleplanMatchConfidence !== "High") {
+      add("uncertain_plan", game.battleplan, game.battleplanMatchConfidence, game.battleplanMatchNotes);
+    }
+
+    if (!game.hasRounds) {
+      add("missing_rounds", "No round scores", null, null);
+    } else if (!game.hasRoundSplit) {
+      add("partial_rounds", "No objective and tactic split", null, game.roundScoresNotes);
+    }
+
+    const first = firstPlayerConfidence(game.firstPlayer, game.firstPlayerSource);
+    if (first.confidence !== "High") {
+      add("uncertain_first_player", game.firstPlayer ?? "Unknown", first.confidence, first.note);
+    }
+  }
+
+  return SECTIONS.map((section) => ({
+    ...section,
+    gaps: found.get(section.kind)!,
+  }));
+}

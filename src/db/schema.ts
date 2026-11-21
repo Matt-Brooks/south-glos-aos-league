@@ -1,0 +1,274 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
+
+export const gameMode = pgEnum("game_mode", ["standard", "spearhead"]);
+export const gameStatus = pgEnum("game_status", ["draft", "confirmed"]);
+export const matchConfidence = pgEnum("match_confidence", [
+  "High",
+  "Medium",
+  "Low",
+  "None",
+]);
+export const screenshotKind = pgEnum("screenshot_kind", ["plan", "score"]);
+export const listUnitKind = pgEnum("list_unit_kind", [
+  "unit",
+  "renown_regiment",
+  "renown_unit",
+]);
+
+export const rulesSource = pgEnum("rules_source", ["index", "battletome"]);
+export const rulesSourceBasis = pgEnum("rules_source_basis", [
+  "date_comparison",
+  "manual",
+]);
+
+export const players = pgTable("players", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull().unique(),
+  isLeagueMember: boolean("is_league_member").notNull().default(false),
+  isStandIn: boolean("is_stand_in").notNull().default(false),
+});
+
+export const factions = pgTable("factions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull().unique(),
+  aliases: text("aliases")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+});
+
+export const factionReleases = pgTable(
+  "faction_releases",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    factionId: integer("faction_id")
+      .notNull()
+      .references(() => factions.id),
+    battletomeRelease: date("battletome_release", { mode: "string" }).notNull(),
+    notes: text("notes"),
+    edition: integer("edition").notNull(),
+  },
+  (t) => [
+    unique("faction_releases_faction_edition_unique").on(
+      t.factionId,
+      t.edition,
+    ),
+  ],
+);
+
+export const battleplans = pgTable(
+  "battleplans",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    name: text("name").notNull(),
+    handbookYear: text("handbook_year").notNull(),
+    notes: text("notes"),
+  },
+  (t) => [unique("battleplans_name_year_unique").on(t.name, t.handbookYear)],
+);
+
+export const lists = pgTable("lists", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  /** Stable import identity, so re-running the seed updates the same row. */
+  sourceKey: text("source_key").notNull().unique(),
+  name: text("name").notNull(),
+  points: integer("points").notNull(),
+  postedAt: timestamp("posted_at", { mode: "string" }),
+  postedBy: text("posted_by"),
+  sourceApp: text("source_app"),
+  factionId: integer("faction_id")
+    .notNull()
+    .references(() => factions.id),
+  battleFormation: text("battle_formation"),
+  battleFormationPoints: integer("battle_formation_points"),
+  armyOfRenown: text("army_of_renown"),
+  spellLore: text("spell_lore"),
+  prayerLore: text("prayer_lore"),
+  manifestationLore: text("manifestation_lore"),
+  manifestationLorePoints: integer("manifestation_lore_points"),
+  factionTerrain: text("faction_terrain"),
+  factionTerrainPoints: integer("faction_terrain_points"),
+  drops: integer("drops"),
+  wounds: integer("wounds"),
+  handbookYear: text("handbook_year"),
+});
+
+export const listUnits = pgTable(
+  "list_units",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    listId: integer("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
+    /** Order of the unit within the list as originally written. */
+    position: integer("position").notNull(),
+    /** 0 is the General's Regiment, n is Regiment n. */
+    regimentIndex: integer("regiment_index").notNull(),
+    regimentName: text("regiment_name").notNull(),
+    name: text("name").notNull(),
+    /** Null for units inside a Regiment of Renown, which is costed as a whole. */
+    points: integer("points"),
+    isGeneral: boolean("is_general").notNull().default(false),
+    isReinforced: boolean("is_reinforced").notNull().default(false),
+    kind: listUnitKind("kind").notNull().default("unit"),
+  },
+  (t) => [unique("list_units_list_position_unique").on(t.listId, t.position)],
+);
+
+export const unitEnhancements = pgTable("unit_enhancements", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  listUnitId: integer("list_unit_id")
+    .notNull()
+    .references(() => listUnits.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  points: integer("points"),
+  /** True when the export already counted this cost in the unit's points. */
+  includedInUnitPoints: boolean("included_in_unit_points")
+    .notNull()
+    .default(false),
+});
+
+export const listTactics = pgTable(
+  "list_tactics",
+  {
+    listId: integer("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
+    tactic: text("tactic").notNull(),
+    source: text("source"),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.tactic] })],
+);
+
+export const games = pgTable(
+  "games",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** Stable import identity: league:<game number> or bgstats:<play uuid>. */
+    sourceKey: text("source_key").unique(),
+    /** League game number (1-20). Null for Spearhead games. */
+    gameNumber: integer("game_number").unique(),
+    playedOn: date("played_on", { mode: "string" }).notNull(),
+    /** The date in the source, when it differs from when the game was played. */
+    recordedOn: date("recorded_on", { mode: "string" }),
+    mode: gameMode("mode").notNull(),
+    pointsLevel: integer("points_level"),
+    handbookYear: text("handbook_year"),
+    battleplanId: integer("battleplan_id").references(() => battleplans.id),
+    battleplanMatchConfidence: matchConfidence("battleplan_match_confidence"),
+    battleplanMatchNotes: text("battleplan_match_notes"),
+    firstPlayerId: integer("first_player_id").references(() => players.id),
+    firstPlayerSource: text("first_player_source"),
+    status: gameStatus("status").notNull().default("draft"),
+    notes: text("notes"),
+    source: text("source").notNull(),
+    roundScoresSource: text("round_scores_source"),
+    roundScoresNotes: text("round_scores_notes"),
+  },
+  (t) => [
+    check(
+      "games_points_level_check",
+      sql`${t.pointsLevel} IS NULL OR ${t.pointsLevel} IN (1000, 1250, 1500, 2000)`,
+    ),
+  ],
+);
+
+export const gamePlayers = pgTable(
+  "game_players",
+  {
+    gameId: integer("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id),
+    /** Null when the source has no usable faction for this player. */
+    factionId: integer("faction_id").references(() => factions.id),
+    /** The faction text exactly as the source recorded it. */
+    recordedFaction: text("recorded_faction"),
+    /** Null when the source recorded a result but no score. */
+    score: integer("score"),
+    isWinner: boolean("is_winner").notNull().default(false),
+    isFirst: boolean("is_first").notNull().default(false),
+    listId: integer("list_id").references(() => lists.id, {
+      onDelete: "set null",
+    }),
+    listMatchConfidence: matchConfidence("list_match_confidence"),
+    listMatchNotes: text("list_match_notes"),
+    /** Per game, because one list can be played either side of a release. */
+    rulesSource: rulesSource("rules_source"),
+    /** When "manual", the importer never changes either rules source field. */
+    rulesSourceBasis: rulesSourceBasis("rules_source_basis"),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.playerId] })],
+);
+
+export const rounds = pgTable(
+  "rounds",
+  {
+    gameId: integer("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id),
+    round: integer("round").notNull(),
+    objectives: integer("objectives"),
+    tactics: integer("tactics"),
+    total: integer("total").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.playerId, t.round] }),
+    check("rounds_round_check", sql`${t.round} BETWEEN 1 AND 5`),
+  ],
+);
+
+export const tacticsScored = pgTable(
+  "tactics_scored",
+  {
+    gameId: integer("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    playerId: integer("player_id")
+      .notNull()
+      .references(() => players.id),
+    tactic: text("tactic").notNull(),
+    round: integer("round").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.playerId, t.tactic, t.round] }),
+    check("tactics_scored_round_check", sql`${t.round} BETWEEN 1 AND 5`),
+  ],
+);
+
+export const screenshots = pgTable("screenshots", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  gameId: integer("game_id")
+    .notNull()
+    .references(() => games.id, { onDelete: "cascade" }),
+  kind: screenshotKind("kind").notNull(),
+  path: text("path").notNull(),
+});
+
+export const auditLog = pgTable("audit_log", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  who: text("who").notNull(),
+  action: text("action").notNull(),
+  entity: text("entity").notNull(),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});

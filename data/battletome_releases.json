@@ -1,0 +1,62 @@
+[
+  {
+    "faction": "Stormcast Eternals",
+    "battletome_release": "2024-12-31",
+    "notes": "approximate: 2024, exact date not verified",
+    "edition": 4
+  },
+  {
+    "faction": "Kruleboyz",
+    "battletome_release": "2025-01-18",
+    "notes": "Battletome: Orruk Warclans (2025)",
+    "edition": 4
+  },
+  {
+    "faction": "Gloomspite Gitz",
+    "battletome_release": "2025-03-22",
+    "notes": "",
+    "edition": 4
+  },
+  {
+    "faction": "Soulblight Gravelords",
+    "battletome_release": "2025-05-24",
+    "notes": "",
+    "edition": 4
+  },
+  {
+    "faction": "Helsmiths of Hashut",
+    "battletome_release": "2025-11-01",
+    "notes": "army set 2025-09-29; battle profiles not matched-play legal until battletome",
+    "edition": 4
+  },
+  {
+    "faction": "Maggotkin of Nurgle",
+    "battletome_release": "2026-01-17",
+    "notes": "may be pre-order date",
+    "edition": 4
+  },
+  {
+    "faction": "Lumineth Realm-lords",
+    "battletome_release": "2026-02-21",
+    "notes": "pre-order 2026-02-07",
+    "edition": 4
+  },
+  {
+    "faction": "Cities of Sigmar",
+    "battletome_release": "2026-06-06",
+    "notes": "pre-order 2026-05-16",
+    "edition": 4
+  },
+  {
+    "faction": "Hedonites of Slaanesh",
+    "battletome_release": "2026-07-04",
+    "notes": "pre-order 2026-06-20; same day as GH 2026-27",
+    "edition": 4
+  },
+  {
+    "faction": "Sons of Behemat",
+    "battletome_release": "2026-09-26",
+    "notes": "pre-order 2026-09-12",
+    "edition": 4
+  }
+]
