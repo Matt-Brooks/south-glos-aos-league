@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ListMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
@@ -48,6 +49,71 @@ function Unit({ unit }: { unit: ArmyUnit }) {
   );
 }
 
+/** A list's choices and regiments, used on game and list pages. */
+export function ArmyDetails({
+  army,
+  points,
+  battleFormation,
+}: {
+  army: Army;
+  points: number | null;
+  battleFormation: string | null;
+}) {
+  return (
+    <>
+      <dl className="space-y-1">
+        <Fact label="Points" value={String(points)} />
+        <Fact
+          label="Formation"
+          value={
+            battleFormation
+              ? withPoints(battleFormation, army.battleFormationPoints)
+              : null
+          }
+        />
+        <Fact label="Army of Renown" value={army.armyOfRenown} />
+        <Fact label="Spell lore" value={army.spellLore} />
+        <Fact label="Prayer lore" value={army.prayerLore} />
+        <Fact
+          label="Manifestations"
+          value={
+            army.manifestationLore
+              ? withPoints(army.manifestationLore, army.manifestationLorePoints)
+              : null
+          }
+        />
+        <Fact
+          label="Terrain"
+          value={
+            army.factionTerrain
+              ? withPoints(army.factionTerrain, army.factionTerrainPoints)
+              : null
+          }
+        />
+        <Fact
+          label="Tactics"
+          value={army.tactics.map((t) => t.tactic).join(", ") || "Not recorded"}
+        />
+      </dl>
+
+      <div className="space-y-3">
+        {army.regiments.map((regiment) => (
+          <div key={regiment.index}>
+            <h3 className="border-b border-black/10 pb-1 text-sm font-semibold dark:border-white/15">
+              {regiment.name}
+            </h3>
+            <ul>
+              {regiment.units.map((unit) => (
+                <Unit key={unit.id} unit={unit} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function ArmyCard({
   seat,
   army,
@@ -89,59 +155,21 @@ export function ArmyCard({
           rulesSourceBasis={seat.rulesSourceBasis}
         />
       )}
+      {seat.listId !== null && (
+        <Link
+          href={`/lists/${seat.listId}`}
+          className="block text-sm underline underline-offset-2"
+        >
+          View full list and versions
+        </Link>
+      )}
 
       {army && (
-        <>
-          <dl className="space-y-1">
-            <Fact label="Points" value={String(seat.listPoints)} />
-            <Fact
-              label="Formation"
-              value={
-                seat.battleFormation
-                  ? withPoints(seat.battleFormation, army.battleFormationPoints)
-                  : null
-              }
-            />
-            <Fact label="Army of Renown" value={army.armyOfRenown} />
-            <Fact label="Spell lore" value={army.spellLore} />
-            <Fact label="Prayer lore" value={army.prayerLore} />
-            <Fact
-              label="Manifestations"
-              value={
-                army.manifestationLore
-                  ? withPoints(army.manifestationLore, army.manifestationLorePoints)
-                  : null
-              }
-            />
-            <Fact
-              label="Terrain"
-              value={
-                army.factionTerrain
-                  ? withPoints(army.factionTerrain, army.factionTerrainPoints)
-                  : null
-              }
-            />
-            <Fact
-              label="Tactics"
-              value={army.tactics.map((t) => t.tactic).join(", ") || "Not recorded"}
-            />
-          </dl>
-
-          <div className="space-y-3">
-            {army.regiments.map((regiment) => (
-              <div key={regiment.index}>
-                <h3 className="border-b border-black/10 pb-1 text-sm font-semibold dark:border-white/15">
-                  {regiment.name}
-                </h3>
-                <ul>
-                  {regiment.units.map((unit) => (
-                    <Unit key={unit.id} unit={unit} />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </>
+        <ArmyDetails
+          army={army}
+          points={seat.listPoints}
+          battleFormation={seat.battleFormation}
+        />
       )}
 
       {children}
