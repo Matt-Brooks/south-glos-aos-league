@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { SampleSize } from "@/components/sample-size";
 import { formatAverage, formatPercent, formatSigned } from "@/lib/format";
 import type { Tally } from "@/lib/stats/record";
@@ -6,6 +7,8 @@ import type { Tally } from "@/lib/stats/record";
 export interface RecordRow {
   key: string;
   label?: string;
+  /** Replaces the plain label, for example with a unit hover card. */
+  labelNode?: ReactNode;
   href?: string;
   tally: Tally;
 }
@@ -59,7 +62,7 @@ export function RecordTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, label, href, tally }) => (
+          {rows.map(({ key, label, labelNode, href, tally }) => (
             <tr key={key} className="border-b border-black/10 dark:border-white/15">
               <th scope="row" className="sticky left-0 max-w-32 bg-background px-2 py-1.5 text-left align-top font-medium break-words">
                 {href ? (
@@ -67,7 +70,7 @@ export function RecordTable({
                     {label ?? key}
                   </Link>
                 ) : (
-                  (label ?? key)
+                  (labelNode ?? label ?? key)
                 )}
               </th>
               <td className={td}><SampleSize n={tally.n} compact={!fullSampleWarning} /></td>

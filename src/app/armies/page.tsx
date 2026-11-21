@@ -6,6 +6,8 @@ import { PointsBars } from "@/components/armies/points-bars";
 import { UnitHeatMap } from "@/components/armies/unit-heat-map";
 import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
+import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
+import { UnitLabel } from "@/components/units/unit-label";
 import { withDb } from "@/db";
 import {
   choiceChart,
@@ -23,6 +25,8 @@ import { fetchArmyLists } from "@/lib/armies/data";
 import { formatAverage, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 import { LOW_SAMPLE } from "@/lib/insights";
+import { unitCardProps } from "@/lib/unit-data/card-props";
+import { fetchUnitIndex } from "@/lib/unit-data/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Armies" };
@@ -42,8 +46,8 @@ export default async function ArmiesPage({
 }) {
   const { faction: rawFaction } = await searchParams;
   const requested = Array.isArray(rawFaction) ? rawFaction[0] : rawFaction;
-  const [allLists, games] = await withDb((db) =>
-    Promise.all([fetchArmyLists(db), fetchGames(db)]),
+  const [allLists, games, unitIndex] = await withDb((db) =>
+    Promise.all([fetchArmyLists(db), fetchGames(db), fetchUnitIndex(db)]),
   );
 
   const counts = new Map<string, number>();
@@ -116,12 +120,17 @@ export default async function ArmiesPage({
 
       <section id="frequency" className="scroll-mt-4 space-y-2">
         <h2 className="text-lg font-semibold">Unit frequency</h2>
-        <UnitHeatMap lists={lists} rows={frequency} />
+        <UnitHeatMap lists={lists} rows={frequency} unitIndex={unitIndex} faction={faction} />
       </section>
 
       <section id="pairs" className="scroll-mt-4 space-y-3">
         <h2 className="text-lg font-semibold">Units taken together</h2>
-        <CooccurrenceMap labels={pairs.labels} counts={pairs.counts} n={pairs.n} />
+        <CooccurrenceMap
+          labels={pairs.labels}
+          counts={pairs.counts}
+          n={pairs.n}
+          cards={pairs.labels.map((label) => unitCardProps(unitIndex, label, { faction }))}
+        />
         <div>
           <h3 className="text-sm font-semibold">Top 10 pairs</h3>
           {pairs.pairs.length === 0 ? (
@@ -130,7 +139,11 @@ export default async function ArmiesPage({
             <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm" data-testid="top-pairs">
               {pairs.pairs.slice(0, 10).map((pair) => (
                 <li key={`${pair.a}-${pair.b}`}>
-                  <span className="break-words">{pair.a} + {pair.b}</span>{" "}
+                  <span className="break-words">
+                    <UnitLabel name={pair.a} index={unitIndex} faction={faction} />
+                    {" + "}
+                    <UnitLabel name={pair.b} index={unitIndex} faction={faction} />
+                  </span>{" "}
                   <span className="whitespace-nowrap text-foreground/70">
                     {pair.count} of {pairs.n} ({formatPercent(pair.share)})
                   </span>
@@ -206,9 +219,16 @@ export default async function ArmiesPage({
           heading="Unit"
           testId="unit-win-rates"
           fullSampleWarning
-          rows={winRates.rows.map((row) => ({ key: row.key, label: row.name, tally: row.tally }))}
+          rows={winRates.rows.map((row) => ({
+            key: row.key,
+            label: row.name,
+            labelNode: <UnitLabel name={row.name} index={unitIndex} faction={faction} />,
+            tally: row.tally,
+          }))}
         />
       </section>
+
+      <UnitDataAttribution index={unitIndex} />
     </main>
   );
 }

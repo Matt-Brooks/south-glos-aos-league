@@ -6,11 +6,13 @@ import { ListDiffView } from "@/components/armies/list-diff";
 import { ConfidenceBadge } from "@/components/confidence-badge";
 import { RulesBadge } from "@/components/rules-badge";
 import { SampleSize } from "@/components/sample-size";
+import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { withDb } from "@/db";
 import { diffLists, relatedLists } from "@/lib/armies/analysis";
 import { fetchArmyLists } from "@/lib/armies/data";
 import { formatDate } from "@/lib/format";
 import { fetchArmies, fetchGames, gameTitle } from "@/lib/games";
+import { fetchUnitIndex } from "@/lib/unit-data/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "List" };
@@ -24,8 +26,13 @@ export default async function ListPage({
   if (!/^\d{1,9}$/.test(rawId)) notFound();
   const id = Number(rawId);
 
-  const [allLists, games, armies] = await withDb((db) =>
-    Promise.all([fetchArmyLists(db), fetchGames(db), fetchArmies(db, [id])]),
+  const [allLists, games, armies, unitIndex] = await withDb((db) =>
+    Promise.all([
+      fetchArmyLists(db),
+      fetchGames(db),
+      fetchArmies(db, [id]),
+      fetchUnitIndex(db),
+    ]),
   );
   const list = allLists.find((item) => item.id === id);
   const army = armies.get(id);
@@ -63,7 +70,13 @@ export default async function ListPage({
       <div className="grid gap-6 md:grid-cols-2">
         <section className="min-w-0 space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/15" data-testid="full-list">
           <h2 className="text-lg font-semibold">Full list</h2>
-          <ArmyDetails army={army} points={list.points} battleFormation={list.battleFormation} />
+          <ArmyDetails
+            army={army}
+            points={list.points}
+            battleFormation={list.battleFormation}
+            unitIndex={unitIndex}
+            faction={list.faction}
+          />
         </section>
 
         <div className="min-w-0 space-y-6">
@@ -150,7 +163,11 @@ export default async function ListPage({
                             Changes from {previous.name}
                           </summary>
                           <div className="mt-2">
-                            <ListDiffView diff={diffLists(previous, version)} />
+                            <ListDiffView
+                              diff={diffLists(previous, version)}
+                              unitIndex={unitIndex}
+                              faction={list.faction}
+                            />
                           </div>
                         </details>
                       ) : (
@@ -164,6 +181,8 @@ export default async function ListPage({
           </section>
         </div>
       </div>
+
+      <UnitDataAttribution index={unitIndex} />
     </main>
   );
 }

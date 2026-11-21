@@ -1,8 +1,18 @@
+import { UnitLabel } from "@/components/units/unit-label";
 import type { ListDiff } from "@/lib/armies/analysis";
+import type { UnitIndex } from "@/lib/unit-data/matching";
 
 const copies = (count: number) => (count > 1 ? ` x${count}` : "");
 
-export function ListDiffView({ diff }: { diff: ListDiff }) {
+export function ListDiffView({
+  diff,
+  unitIndex,
+  faction,
+}: {
+  diff: ListDiff;
+  unitIndex: UnitIndex;
+  faction: string;
+}) {
   if (diff.isSame) {
     return <p className="text-sm text-foreground/70">No changes from the previous version.</p>;
   }
@@ -15,7 +25,7 @@ export function ListDiffView({ diff }: { diff: ListDiff }) {
             {diff.added.map((unit) => (
               <li key={unit.name} className="text-emerald-800 dark:text-emerald-300">
                 <span aria-hidden="true">+ </span>
-                {unit.name}
+                <UnitLabel name={unit.name} index={unitIndex} faction={faction} />
                 {copies(unit.count)}
               </li>
             ))}
@@ -29,7 +39,7 @@ export function ListDiffView({ diff }: { diff: ListDiff }) {
             {diff.removed.map((unit) => (
               <li key={unit.name} className="text-red-800 dark:text-red-300">
                 <span aria-hidden="true">− </span>
-                {unit.name}
+                <UnitLabel name={unit.name} index={unitIndex} faction={faction} />
                 {copies(unit.count)}
               </li>
             ))}
@@ -42,7 +52,7 @@ export function ListDiffView({ diff }: { diff: ListDiff }) {
           <ul className="space-y-1">
             {diff.changed.map((unit) => (
               <li key={unit.name}>
-                {unit.name}
+                <UnitLabel name={unit.name} index={unitIndex} faction={faction} />
                 <span className="block text-xs text-foreground/70">
                   {unit.changes.join(" · ")}
                 </span>

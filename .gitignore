@@ -18,6 +18,9 @@
 /playwright/.cache/
 /.e2e-db/
 
+# third-party data being audited, never committed
+/.scratch/
+
 # next.js
 /.next/
 /out/

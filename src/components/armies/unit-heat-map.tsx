@@ -1,16 +1,22 @@
 import Link from "next/link";
 import { HeatLegend, heatStyle } from "@/components/armies/heat";
+import { UnitLabel } from "@/components/units/unit-label";
 import { formatPercent } from "@/lib/format";
 import { heatLevel, type FrequencyRow } from "@/lib/armies/analysis";
 import type { ArmyList } from "@/lib/armies/types";
+import type { UnitIndex } from "@/lib/unit-data/matching";
 
 /** Units by list, with sticky unit names so it can scroll on a phone. */
 export function UnitHeatMap({
   lists,
   rows,
+  unitIndex,
+  faction,
 }: {
   lists: ArmyList[];
   rows: FrequencyRow[];
+  unitIndex: UnitIndex;
+  faction: string;
 }) {
   return (
     <div className="space-y-2">
@@ -42,7 +48,7 @@ export function UnitHeatMap({
             {rows.map((row) => (
               <tr key={row.key}>
                 <th scope="row" className="sticky left-0 z-10 w-36 max-w-36 min-w-36 border-b border-black/10 bg-background p-2 text-left font-medium break-words dark:border-white/15">
-                  {row.name}
+                  <UnitLabel name={row.name} index={unitIndex} faction={faction} />
                   <span className="block font-normal text-foreground/70">
                     {row.listsWith} of {lists.length} ({formatPercent(row.frequency)})
                   </span>

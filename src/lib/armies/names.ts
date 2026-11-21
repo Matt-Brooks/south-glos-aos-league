@@ -21,6 +21,17 @@ export function nameKey(name: string): string {
     .join(" ");
 }
 
+/** A stricter key for matching external data, which also ignores punctuation. */
+export function matchKey(name: string): string {
+  return nameKey(name)
+    .replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .split(" ")
+    .map(singularWord)
+    .join(" ");
+}
+
 /** Splits "2x Grandhammer" into its name and number of copies. */
 export function parseCopies(name: string): { name: string; copies: number } {
   const match = name.trim().match(/^(\d+)x\s+(.+)$/i);
