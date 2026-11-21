@@ -18,11 +18,10 @@ test("the rules source filter narrows the games", async ({ page }) => {
   await expect(page.getByTestId("game-count")).toHaveText(
     "Showing 99 of 99 games",
   );
-  await page
-    .getByRole("navigation", { name: "Filter by rules source" })
-    .getByRole("link", { name: "Index" })
-    .click();
-  await expect(page).toHaveURL(/rules=index/);
+  await page.getByText("Filters and sorting").click();
+  await page.getByLabel("Rules source").selectOption("index");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(/\/games\?rules=index$/);
   await expect(page.getByTestId("game-count")).toHaveText(
     "Showing 9 of 99 games",
   );
@@ -57,7 +56,7 @@ test("insights states sample sizes and does not over-claim", async ({
 
 test("key pages fit a 380px screen", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  for (const path of ["/games", "/insights", "/admin"]) {
+  for (const path of ["/games", "/insights", "/needs-attention", "/admin"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

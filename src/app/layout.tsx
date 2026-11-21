@@ -44,9 +44,10 @@ export default function RootLayout({
             <Link href="/" className="block text-lg font-semibold">
               {SITE_NAME}
             </Link>
-            <nav aria-label="Main" className="flex gap-4 text-sm">
+            <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <Link href="/games">Games</Link>
               <Link href="/insights">Insights</Link>
+              <Link href="/needs-attention">Needs attention</Link>
               <Link href="/admin">Admin</Link>
             </nav>
           </div>

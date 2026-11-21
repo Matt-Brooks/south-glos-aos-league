@@ -3,6 +3,14 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --chart-objectives: #2a78d6;
+  --chart-tactics: #eb6834;
+  --chart-unsplit: #898781;
+  --chart-player-a: #1baf7a;
+  --chart-player-b: #6250d6;
+  --chart-grid: #e1e0d9;
+  --chart-axis: #c3c2b7;
+  --chart-muted: #6b6a65;
 }
 
 @theme inline {
@@ -16,6 +24,14 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --chart-objectives: #3987e5;
+    --chart-tactics: #d95926;
+    --chart-unsplit: #898781;
+    --chart-player-a: #199e70;
+    --chart-player-b: #9085e9;
+    --chart-grid: #2c2c2a;
+    --chart-axis: #383835;
+    --chart-muted: #a9a89f;
   }
 }
 
