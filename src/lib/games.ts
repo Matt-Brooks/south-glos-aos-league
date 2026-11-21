@@ -291,6 +291,28 @@ export async function fetchAllRounds(
   return byGame;
 }
 
+/** Every named tactic score, grouped by game. */
+export async function fetchAllTacticsScored(
+  db: AppDb,
+): Promise<Map<number, { player: string; tactic: string; round: number }[]>> {
+  const rows = await db
+    .select({
+      gameId: tacticsScored.gameId,
+      player: players.name,
+      tactic: tacticsScored.tactic,
+      round: tacticsScored.round,
+    })
+    .from(tacticsScored)
+    .innerJoin(players, eq(tacticsScored.playerId, players.id))
+    .orderBy(asc(tacticsScored.gameId), asc(tacticsScored.round));
+
+  const byGame = new Map<number, { player: string; tactic: string; round: number }[]>();
+  for (const { gameId, ...row } of rows) {
+    byGame.set(gameId, [...(byGame.get(gameId) ?? []), row]);
+  }
+  return byGame;
+}
+
 export async function fetchArmies(
   db: AppDb,
   listIds: number[],
