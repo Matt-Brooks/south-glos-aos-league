@@ -3,6 +3,14 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --heat-1: #cde2fb;
+  --heat-1-ink: #0b0b0b;
+  --heat-2: #86b6ef;
+  --heat-2-ink: #0b0b0b;
+  --heat-3: #2a78d6;
+  --heat-3-ink: #ffffff;
+  --heat-4: #104281;
+  --heat-4-ink: #ffffff;
   --chart-line: #2a78d6;
   --chart-objectives: #2a78d6;
   --chart-tactics: #eb6834;
@@ -25,6 +33,14 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --heat-1: #184f95;
+    --heat-1-ink: #ffffff;
+    --heat-2: #256abf;
+    --heat-2-ink: #ffffff;
+    --heat-3: #5598e7;
+    --heat-3-ink: #0b0b0b;
+    --heat-4: #b7d3f6;
+    --heat-4-ink: #0b0b0b;
     --chart-line: #3987e5;
     --chart-objectives: #3987e5;
     --chart-tactics: #d95926;

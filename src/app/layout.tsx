@@ -48,6 +48,7 @@ export default function RootLayout({
               <Link href="/games">Games</Link>
               <Link href="/stats">Stats</Link>
               <Link href="/head-to-head">Head to head</Link>
+              <Link href="/armies">Armies</Link>
               <Link href="/insights">Insights</Link>
               <Link href="/needs-attention">Needs attention</Link>
               <Link href="/admin">Admin</Link>

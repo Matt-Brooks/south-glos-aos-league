@@ -1,0 +1,40 @@
+export interface ArmyEnhancement {
+  name: string;
+  points: number | null;
+  includedInUnitPoints: boolean;
+}
+
+export interface ArmyListUnit {
+  name: string;
+  points: number | null;
+  regimentIndex: number;
+  regimentName: string;
+  isGeneral: boolean;
+  isReinforced: boolean;
+  kind: "unit" | "renown_regiment" | "renown_unit";
+  enhancements: ArmyEnhancement[];
+}
+
+export interface ArmyList {
+  id: number;
+  name: string;
+  points: number;
+  faction: string;
+  /** Who played it. A list can be posted by someone else. */
+  player: string | null;
+  postedAt: string | null;
+  battleFormation: string | null;
+  battleFormationPoints: number | null;
+  armyOfRenown: string | null;
+  spellLore: string | null;
+  prayerLore: string | null;
+  manifestationLore: string | null;
+  manifestationLorePoints: number | null;
+  factionTerrain: string | null;
+  factionTerrainPoints: number | null;
+  drops: number | null;
+  wounds: number | null;
+  tactics: string[];
+  /** In list order. */
+  units: ArmyListUnit[];
+}

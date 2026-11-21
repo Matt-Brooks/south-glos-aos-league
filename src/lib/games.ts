@@ -291,7 +291,7 @@ export async function fetchAllRounds(
   return byGame;
 }
 
-async function fetchArmies(
+export async function fetchArmies(
   db: AppDb,
   listIds: number[],
 ): Promise<Map<number, Army>> {
