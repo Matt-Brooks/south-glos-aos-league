@@ -1,0 +1,168 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const LIST = `1000 Infantry 960/1000 pts
+Soulblight Gravelords
+Bacchanal of Blood
+General's Handbook 2025-26
+Drops: 2
+Wounds: 81
+Spell Lore - Lore of Undeath
+Manifestation Lore - Manifestations of the Grave
+Battle Tactic Cards: Intercept and Recover, Master the Paths
+
+General's Regiment
+Radukar the Beast (250)
+• General
+Askurgan Trueblades (130)
+Dire Wolves (150)
+Vargheists (120)
+Deathrattle Skeletons (90)
+
+Regiment 1
+Vengorian Lord (220)
+• Terminus Clock
+• Immortal Ego
+
+Faction Terrain
+Cursed Sepulchre`;
+
+async function signIn(page: Page) {
+  await page.goto("/admin");
+  await page.getByLabel("Password").fill("e2e-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+}
+
+const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
+
+test("admin pages and exports need a session", async ({ page, request }) => {
+  for (const path of ["/admin/games", "/admin/games/new", "/admin/lists", "/admin/audit"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByLabel("Password")).toBeVisible();
+  }
+  expect((await request.get("/admin/export/all.json")).status()).toBe(404);
+  expect((await request.get("/admin/export/games.csv")).status()).toBe(404);
+});
+
+test("the session cookie is httpOnly and sameSite strict", async ({ page, context }) => {
+  await signIn(page);
+  const cookie = (await context.cookies()).find((c) => c.name === "admin_session");
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict" });
+});
+
+test("record a game on a phone, from draft to the public stats", async ({ page }) => {
+  await page.setViewportSize({ width: 380, height: 800 });
+  await signIn(page);
+  await page.goto("/admin/games/new");
+
+  await page.getByLabel("Date played").fill("2026-11-20");
+  await page.getByLabel("Points level").selectOption("1000");
+  await page.getByLabel("Handbook year").selectOption("2025-26");
+  await page.getByLabel("Battleplan").fill("E2E Test Plan");
+  await page.getByLabel("First player").selectOption({ label: "Matt" });
+  await next(page);
+
+  await page.getByLabel("Player 1 name").selectOption({ label: "Matt" });
+  await page.getByLabel("Player 1 faction").selectOption({ label: "Soulblight Gravelords" });
+  await page.getByLabel("Player 2 name").selectOption({ label: "Kurt" });
+  await page.getByLabel("Player 2 faction").selectOption({ label: "Skaven" });
+  await next(page);
+
+  // The draft survives a reload.
+  await page.getByLabel("Paste Matt's army list").fill(LIST.replace("Vargheists (120)", "Vargheists (130)"));
+  await expect(page.getByTestId("preview-points")).toContainText("adds up to 970");
+  await next(page);
+  await expect(page.getByText("Matt: the points don't add up")).toBeVisible();
+  await page.getByLabel("Paste Matt's army list").fill(LIST);
+  await expect(page.getByTestId("preview-points")).toContainText("960 points, adds up correctly");
+  await expect(page.getByTestId("list-preview")).toContainText("Cursed Sepulchre");
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(page.getByText("Restored your unsaved draft.")).toBeVisible();
+  await expect(page.getByLabel("Paste Matt's army list")).toHaveValue(LIST);
+  await next(page);
+
+  for (const round of [1, 2, 3, 4, 5]) {
+    await page.getByLabel(`Matt round ${round} objectives`).fill("8");
+    await page.getByLabel(`Matt round ${round} tactic VP`).fill("0");
+    await page.getByLabel(`Kurt round ${round} objectives`).fill("6");
+    await page.getByLabel(`Kurt round ${round} tactic VP`).fill("0");
+  }
+  await page.getByRole("group", { name: "Round 2" }).getByLabel("Master the Paths").check();
+  await expect(page.getByLabel("Matt round 2 tactic VP")).toHaveValue("5");
+  await expect(page.getByTestId("final-score")).toHaveText("Final: Matt 45 v Kurt 30");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await next(page);
+  await next(page);
+
+  await expect(page.getByTestId("review")).toContainText("1000 Infantry");
+  await page.getByRole("button", { name: "Save as draft" }).click();
+  await expect(page.getByText("Game saved.")).toBeVisible();
+
+  // A draft is private.
+  await page.goto("/games");
+  await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
+  await expect(page.getByText("E2E Test Plan")).toHaveCount(0);
+
+  await page.goto("/admin/games?status=draft");
+  await expect(page.getByText("Kurt 30 (Skaven) v Matt 45 (Soulblight Gravelords)")).toBeVisible();
+  await page.getByRole("link", { name: "Edit Unnumbered draft" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).waitFor();
+  for (let i = 0; i < 5; i++) await next(page);
+  await page.getByRole("button", { name: "Save as confirmed" }).click();
+  await expect(page.getByText("Game saved.")).toBeVisible();
+
+  // Confirmed games update the public pages immediately.
+  await page.goto("/games");
+  await expect(page.getByTestId("game-count")).toHaveText("Showing 100 of 100 games");
+  await expect(page.locator("tr", { hasText: "E2E Test Plan" })).toBeVisible();
+
+  await page.goto("/admin/audit");
+  await expect(page.getByTestId("audit-entry").first()).toContainText("update game");
+
+  // Soft delete removes it publicly and it can be restored.
+  await page.goto("/admin/games?status=confirmed");
+  await page.getByRole("button", { name: "Delete Game 21" }).click();
+  await expect(page).toHaveURL(/status=deleted/);
+  await page.goto("/games");
+  await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
+  await page.goto("/admin/games?status=deleted");
+  await page.getByRole("button", { name: "Restore Game 21" }).click();
+  await page.goto("/games");
+  await expect(page.locator("tr", { hasText: "E2E Test Plan" })).toBeVisible();
+
+  // Leave the shared database as other tests expect it.
+  await page.goto("/admin/games?status=confirmed");
+  await page.getByRole("button", { name: "Delete Game 21" }).click();
+  await expect(page).toHaveURL(/status=deleted/);
+});
+
+test("edit a list and download exports", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/lists");
+  await page.getByRole("link", { name: "Gsg" }).first().click();
+  await expect(page.getByTestId("preview-points")).toContainText("adds up correctly");
+  await page.getByRole("button", { name: "Save list" }).click();
+  await expect(page.getByText("List saved.")).toBeVisible();
+
+  const json = await page.request.get("/admin/export/all.json");
+  expect(json.status()).toBe(200);
+  expect(json.headers()["content-disposition"]).toContain("attachment");
+  expect((await json.json()).tables.games.length).toBeGreaterThanOrEqual(99);
+  const csv = await page.request.get("/admin/export/rounds.csv");
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  expect((await page.request.get("/admin/export/login_attempts.csv")).status()).toBe(404);
+});
+
+test("a mutation without a valid CSRF token is refused", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/games?status=confirmed");
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: /^Delete/ }) }).first();
+  await form.locator('input[name="csrf"]').evaluate((el: HTMLInputElement) => { el.value = "forged"; });
+  const before = await page.getByRole("link", { name: /^Confirmed/ }).innerText();
+  await form.getByRole("button", { name: /^Delete/ }).click();
+  await page.waitForTimeout(800);
+  await page.goto("/admin/games?status=confirmed");
+  await expect(page.getByRole("link", { name: /^Confirmed/ })).toHaveText(before);
+});

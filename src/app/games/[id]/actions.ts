@@ -1,10 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { withDb } from "@/db";
+import { ADMIN_ACTOR, requireAdminAction } from "@/lib/admin/guard";
 import { setListRulesSource } from "@/lib/rules-override";
-import { isAdmin } from "@/lib/session";
 
 const positiveId = (value: FormDataEntryValue | null) => {
   const text = typeof value === "string" ? value : "";
@@ -12,7 +11,7 @@ const positiveId = (value: FormDataEntryValue | null) => {
 };
 
 export async function overrideRulesSource(formData: FormData): Promise<void> {
-  if (!(await isAdmin())) redirect("/admin");
+  await requireAdminAction(formData.get("csrf"));
 
   const gameId = positiveId(formData.get("gameId"));
   const playerId = positiveId(formData.get("playerId"));
@@ -26,10 +25,8 @@ export async function overrideRulesSource(formData: FormData): Promise<void> {
   }
 
   await withDb((db) =>
-    setListRulesSource(db, { gameId, playerId, rulesSource, who: "admin" }),
+    setListRulesSource(db, { gameId, playerId, rulesSource, who: ADMIN_ACTOR }),
   );
 
-  revalidatePath("/games");
-  revalidatePath(`/games/${gameId}`);
-  revalidatePath("/insights");
+  revalidatePath("/", "layout");
 }

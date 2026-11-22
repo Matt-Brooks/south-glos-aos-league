@@ -69,7 +69,7 @@ describe("setListRulesSource", () => {
   });
 
   it("keeps a manual override through a re-import", async () => {
-    await loadImport(db, data);
+    await loadImport(db, data, { force: true });
     expect(await seat(1, "Thom")).toMatchObject({
       rulesSource: "index",
       rulesSourceBasis: "manual",
@@ -84,14 +84,14 @@ describe("setListRulesSource", () => {
     thom.rulesSource = "battletome";
     thom.rulesSourceBasis = "date_comparison";
 
-    await loadImport(db, changed);
+    await loadImport(db, changed, { force: true });
 
     expect(await seat(1, "Thom")).toMatchObject({
       score: 1,
       rulesSource: "index",
       rulesSourceBasis: "manual",
     });
-    await loadImport(db, data);
+    await loadImport(db, data, { force: true });
     expect((await seat(1, "Thom")).score).toBe(61);
   });
 
@@ -100,14 +100,14 @@ describe("setListRulesSource", () => {
     const game = changed.games.find((g) => g.gameNumber === 2)!;
     game.players.find((p) => p.player === "Jonty")!.rulesSource = "index";
 
-    await loadImport(db, changed);
+    await loadImport(db, changed, { force: true });
     expect((await seat(2, "Jonty")).rulesSource).toBe("index");
-    await loadImport(db, data);
+    await loadImport(db, data, { force: true });
     expect((await seat(2, "Jonty")).rulesSource).toBe("battletome");
   });
 
   it("keeps game 18's manual battletome through a re-import", async () => {
-    await loadImport(db, data);
+    await loadImport(db, data, { force: true });
     expect(await seat(18, "Kurt")).toMatchObject({
       rulesSource: "battletome",
       rulesSourceBasis: "manual",

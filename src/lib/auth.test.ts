@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   SESSION_TTL_SECONDS,
+  createCsrfToken,
   createSessionToken,
+  isSameOrigin,
   passwordMatches,
+  verifyCsrfToken,
   verifySessionToken,
 } from "./auth";
 
@@ -42,5 +45,30 @@ describe("admin sessions", () => {
     expect(passwordMatches("wrong", "right")).toBe(false);
     expect(passwordMatches("", undefined)).toBe(false);
     expect(passwordMatches("", "")).toBe(false);
+  });
+});
+
+describe("CSRF protection", () => {
+  const session = createSessionToken(secret, now);
+
+  it("accepts the token for this session only", () => {
+    const token = createCsrfToken(session, secret);
+    expect(verifyCsrfToken(token, session, secret)).toBe(true);
+    expect(verifyCsrfToken(token, createSessionToken(secret, now + 1000), secret)).toBe(false);
+  });
+
+  it("rejects missing, malformed or wrongly signed tokens", () => {
+    expect(verifyCsrfToken(undefined, session, secret)).toBe(false);
+    expect(verifyCsrfToken("", session, secret)).toBe(false);
+    expect(verifyCsrfToken(42, session, secret)).toBe(false);
+    expect(verifyCsrfToken(createCsrfToken(session, "b".repeat(32)), session, secret)).toBe(false);
+    expect(verifyCsrfToken(createCsrfToken(session, secret), undefined, secret)).toBe(false);
+  });
+
+  it("checks the request origin against the host", () => {
+    expect(isSameOrigin("https://league.example", "league.example")).toBe(true);
+    expect(isSameOrigin("https://evil.example", "league.example")).toBe(false);
+    expect(isSameOrigin(null, "league.example")).toBe(false);
+    expect(isSameOrigin("not a url", "league.example")).toBe(false);
   });
 });

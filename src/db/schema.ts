@@ -111,6 +111,8 @@ export const lists = pgTable("lists", {
   drops: integer("drops"),
   wounds: integer("wounds"),
   handbookYear: text("handbook_year"),
+  /** The pasted list text. Null for imported lists, which have no original. */
+  rawText: text("raw_text"),
 });
 
 export const listUnits = pgTable(
@@ -184,6 +186,8 @@ export const games = pgTable(
     source: text("source").notNull(),
     roundScoresSource: text("round_scores_source"),
     roundScoresNotes: text("round_scores_notes"),
+    /** Set when an admin soft-deletes the game. Hidden from the public site. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
     check(
@@ -330,6 +334,15 @@ export const unitDataVersions = pgTable("unit_data_versions", {
   sourceUrl: text("source_url").notNull(),
   licence: text("licence").notNull(),
   changeSummary: jsonb("change_summary").$type<UnitChangeSummary>().notNull(),
+});
+
+/** Failed-login counters. Keys are keyed hashes, so no IP address is stored. */
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  windowStartedAt: timestamp("window_started_at", {
+    withTimezone: true,
+  }).notNull(),
 });
 
 export const auditLog = pgTable("audit_log", {

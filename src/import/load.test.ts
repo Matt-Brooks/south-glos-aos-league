@@ -129,11 +129,50 @@ describe("loadImport", () => {
     expect(await db.select().from(schema.auditLog)).toHaveLength(1);
   });
 
+  it("leaves edited games and lists alone unless forced", async () => {
+    const [game] = await db.select().from(schema.games).where(eq(schema.games.gameNumber, 2));
+    const [list] = await db.select().from(schema.lists).limit(1);
+    await db.update(schema.games).set({ notes: "Edited in admin" }).where(eq(schema.games.id, game.id));
+    await db.update(schema.gamePlayers).set({ score: 1 }).where(eq(schema.gamePlayers.gameId, game.id));
+    await db.update(schema.lists).set({ name: "Edited list" }).where(eq(schema.lists.id, list.id));
+
+    await loadImport(db, data);
+    const [kept] = await db.select().from(schema.games).where(eq(schema.games.id, game.id));
+    const keptSeats = await db.select().from(schema.gamePlayers).where(eq(schema.gamePlayers.gameId, game.id));
+    const [keptList] = await db.select().from(schema.lists).where(eq(schema.lists.id, list.id));
+    expect(kept.notes).toBe("Edited in admin");
+    expect(keptSeats.every((seat) => seat.score === 1)).toBe(true);
+    expect(keptList.name).toBe("Edited list");
+
+    await loadImport(db, data, { force: true });
+    const [forced] = await db.select().from(schema.games).where(eq(schema.games.id, game.id));
+    const [forcedList] = await db.select().from(schema.lists).where(eq(schema.lists.id, list.id));
+    expect(forced.notes).toBe(game.notes);
+    expect(forcedList.name).toBe(list.name);
+  });
+
+  it("adds a new source game without touching existing ones", async () => {
+    const before = await db.select().from(schema.games);
+    const extra = structuredClone(data);
+    const copy = structuredClone(extra.games[0]);
+    copy.sourceKey = "league:999";
+    copy.gameNumber = 999;
+    extra.games.push(copy);
+    await loadImport(db, extra);
+    const after = await db.select().from(schema.games);
+    expect(after).toHaveLength(before.length + 1);
+    const [added] = after.filter((g) => g.sourceKey === "league:999");
+    expect(
+      await db.select().from(schema.gamePlayers).where(eq(schema.gamePlayers.gameId, added.id)),
+    ).toHaveLength(2);
+    await db.delete(schema.games).where(eq(schema.games.id, added.id));
+  });
+
   it("rolls back everything if the import fails part way", async () => {
     const before = await snapshot();
     const broken = structuredClone(data);
     broken.games[0].rounds[0].player = "Nobody";
-    await expect(loadImport(db, broken)).rejects.toThrow("Unknown player");
+    await expect(loadImport(db, broken, { force: true })).rejects.toThrow("Unknown player");
     expect(await snapshot()).toEqual(before);
   });
 });

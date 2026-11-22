@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "../db";
 import * as schema from "../db/schema";
 import type { Confidence } from "../import/types";
@@ -138,6 +138,12 @@ export function winnerLabel(game: Pick<GameView, "seats">): string {
   return game.seats.find((seat) => seat.isWinner)?.player ?? "Tie";
 }
 
+/** The public site and every statistic see only confirmed, undeleted games. */
+export const isPublicGame = and(
+  eq(games.status, "confirmed"),
+  isNull(games.deletedAt),
+);
+
 export async function fetchGames(
   db: AppDb,
   gameId?: number,
@@ -196,10 +202,13 @@ export async function fetchGames(
     .from(rounds);
 
   const [gameRows, seatRows, roundRows, releaseRows] = await Promise.all([
-    (gameId === undefined
-      ? gameQuery
-      : gameQuery.where(eq(games.id, gameId))
-    ).orderBy(desc(games.playedOn), desc(games.id)),
+    gameQuery
+      .where(
+        gameId === undefined
+          ? isPublicGame
+          : and(isPublicGame, eq(games.id, gameId)),
+      )
+      .orderBy(desc(games.playedOn), desc(games.id)),
     (gameId === undefined
       ? seatQuery
       : seatQuery.where(eq(gamePlayers.gameId, gameId))
@@ -282,6 +291,8 @@ export async function fetchAllRounds(
     })
     .from(rounds)
     .innerJoin(players, eq(rounds.playerId, players.id))
+    .innerJoin(games, eq(rounds.gameId, games.id))
+    .where(isPublicGame)
     .orderBy(asc(rounds.gameId), asc(players.name), asc(rounds.round));
 
   const byGame = new Map<number, RoundRow[]>();
@@ -304,6 +315,8 @@ export async function fetchAllTacticsScored(
     })
     .from(tacticsScored)
     .innerJoin(players, eq(tacticsScored.playerId, players.id))
+    .innerJoin(games, eq(tacticsScored.gameId, games.id))
+    .where(isPublicGame)
     .orderBy(asc(tacticsScored.gameId), asc(tacticsScored.round));
 
   const byGame = new Map<number, { player: string; tactic: string; round: number }[]>();

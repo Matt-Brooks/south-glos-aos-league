@@ -40,3 +40,34 @@ export function verifySessionToken(
   }
   return Number(expires) > Math.floor(now / 1000);
 }
+
+/** A CSRF token bound to one session, so it dies with that session. */
+export function createCsrfToken(sessionToken: string, secret: string): string {
+  return sign(`csrf:${sessionToken}`, secret);
+}
+
+export function verifyCsrfToken(
+  candidate: unknown,
+  sessionToken: string | undefined,
+  secret: string | undefined,
+): boolean {
+  if (typeof candidate !== "string" || !candidate) return false;
+  if (!sessionToken || !isUsableSecret(secret)) return false;
+  return timingSafeEqual(
+    sha256(candidate),
+    sha256(createCsrfToken(sessionToken, secret)),
+  );
+}
+
+/** True only when the request's Origin header names this site's host. */
+export function isSameOrigin(
+  origin: string | null,
+  host: string | null,
+): boolean {
+  if (!origin || !host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}

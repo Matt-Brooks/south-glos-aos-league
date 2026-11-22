@@ -28,8 +28,13 @@ async function main() {
     return;
   }
 
-  await withDb((db) => loadImport(db, data));
-  console.log("\nImport complete.");
+  const force = process.argv.includes("--force");
+  await withDb((db) => loadImport(db, data, { force }));
+  console.log(
+    force
+      ? "\nForced import complete. Existing games and lists now match data/, except manual rules sources."
+      : "\nImport complete. New records were added and existing games and lists were left alone.",
+  );
 }
 
 main().catch((error) => {

@@ -9,7 +9,7 @@ import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { withDb } from "@/db";
 import { formatDate } from "@/lib/format";
 import { fetchGameDetail, gameTitle, winnerLabel } from "@/lib/games";
-import { isAdmin } from "@/lib/session";
+import { getCsrfToken } from "@/lib/admin/guard";
 import { fetchUnitIndex } from "@/lib/unit-data/queries";
 import { overrideRulesSource } from "./actions";
 
@@ -42,11 +42,11 @@ export default async function GamePage({
 }) {
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
-  const [[detail, unitIndex], admin] = await Promise.all([
+  const [[detail, unitIndex], csrf] = await Promise.all([
     withDb((db) =>
       Promise.all([fetchGameDetail(db, Number(id)), fetchUnitIndex(db)]),
     ),
-    isAdmin(),
+    getCsrfToken(),
   ]);
   if (!detail) notFound();
   const { game, armies, rounds, tacticsScored, screenshots } = detail;
@@ -105,13 +105,14 @@ export default async function GamePage({
             army={seat.listId === null ? undefined : armies.get(seat.listId)}
             unitIndex={unitIndex}
           >
-            {admin && seat.listId !== null && (
+            {csrf && seat.listId !== null && (
               <form
                 // Remount after a save, as React resets forms to old defaults.
                 key={seat.rulesSource ?? "unknown"}
                 action={overrideRulesSource}
                 className="flex flex-wrap items-end gap-2 border-t border-black/10 pt-3 dark:border-white/15"
               >
+                <input type="hidden" name="csrf" value={csrf} />
                 <input type="hidden" name="gameId" value={game.id} />
                 <input type="hidden" name="playerId" value={seat.playerId} />
                 <label className="text-sm">
