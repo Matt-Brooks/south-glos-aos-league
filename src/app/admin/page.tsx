@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AdminNav, CsrfField } from "@/components/admin/admin-nav";
 import { RefreshButton } from "@/components/units/refresh-button";
 import { UnitChangeLog } from "@/components/units/unit-change-log";
 import { withDb } from "@/db";
+import { getCsrfToken } from "@/lib/admin/guard";
+import { EXPORT_TABLES } from "@/lib/admin/export";
+import { fetchGameCounts } from "@/lib/admin/queries";
 import { formatDate } from "@/lib/format";
-import { isAdmin } from "@/lib/session";
 import { fetchUnitAdmin } from "@/lib/unit-data/queries";
 import { NO_LICENCE } from "@/lib/unit-data/types";
 import {
@@ -28,7 +30,7 @@ const REFRESH_MESSAGES: Record<string, string> = {
   failed: "The refresh failed, so the existing unit data was kept.",
 };
 
-async function UnitDataPanel({ message }: { message?: string }) {
+async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string }) {
   const { available, latest, review, unitNames } = await withDb((db) => fetchUnitAdmin(db));
 
   return (
@@ -64,6 +66,7 @@ async function UnitDataPanel({ message }: { message?: string }) {
           )}
 
           <form action={refreshUnitsAction}>
+            <CsrfField token={csrf} />
             <RefreshButton />
           </form>
 
@@ -82,6 +85,7 @@ async function UnitDataPanel({ message }: { message?: string }) {
                       </span>
                     </p>
                     <form action={confirmAliasAction} className="mt-1 flex flex-wrap gap-2">
+                      <CsrfField token={csrf} />
                       <input type="hidden" name="aliasId" value={alias.id} />
                       <label className="min-w-0 flex-1 text-xs">
                         <span className="sr-only">Match {alias.aliasName} to</span>
@@ -125,21 +129,39 @@ export default async function AdminPage({
   searchParams: Promise<{ error?: string; units?: string }>;
 }) {
   const { error, units } = await searchParams;
-  const admin = await isAdmin();
+  const csrf = await getCsrfToken();
+  const admin = csrf !== null;
+  const counts = csrf ? await withDb((db) => fetchGameCounts(db)) : null;
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
       <h1 className="text-2xl font-bold">Admin</h1>
       {admin ? (
         <>
-          <p className="text-sm">
-            You are signed in. Open a game from the{" "}
-            <Link href="/games" className="underline underline-offset-2">
-              games browser
-            </Link>{" "}
-            to set the rules source on a list.
-          </p>
+          <AdminNav />
+          {counts && (
+            <p className="text-sm" data-testid="admin-counts">
+              {counts.confirmed} confirmed, {counts.draft} draft and {counts.deleted} deleted games.
+            </p>
+          )}
+          <section className="space-y-2 border-t border-black/10 pt-4 dark:border-white/15">
+            <h2 className="text-lg font-semibold">Export</h2>
+            <a href="/admin/export/all.json" className="inline-block rounded border border-black/20 px-3 py-2 text-sm dark:border-white/25">
+              Download everything (JSON)
+            </a>
+            <details className="text-sm">
+              <summary className="cursor-pointer py-1 font-medium">Download a table (CSV)</summary>
+              <ul className="mt-1 grid grid-cols-2 gap-1">
+                {Object.keys(EXPORT_TABLES).map((table) => (
+                  <li key={table}>
+                    <a href={`/admin/export/${table}.csv`} className="break-all underline underline-offset-2">{table}</a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </section>
           <form action={logout}>
+            <CsrfField token={csrf!} />
             <button
               type="submit"
               className="rounded border border-black/20 px-3 py-1.5 text-sm dark:border-white/25"
@@ -147,13 +169,15 @@ export default async function AdminPage({
               Sign out
             </button>
           </form>
-          <UnitDataPanel message={units ? REFRESH_MESSAGES[units] : undefined} />
+          <UnitDataPanel csrf={csrf!} message={units ? REFRESH_MESSAGES[units] : undefined} />
         </>
       ) : (
         <form action={login} className="space-y-3">
           {error && (
             <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-              That password didn&apos;t work.
+              {error === "locked"
+                ? "Too many attempts. Try again in 15 minutes."
+                : "That password didn't work."}
             </p>
           )}
           <label className="block text-sm">

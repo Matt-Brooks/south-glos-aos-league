@@ -51,16 +51,35 @@ function lookup<V>(map: Map<string, V>, key: string, kind: string): V {
 }
 
 /**
- * Writes the import in one transaction. Imported rows are matched on stable
- * keys, so re-running changes nothing. A game's status, screenshots and the
- * audit log are never touched, and neither are the rules source fields of a
- * game_players row whose rules_source_basis is "manual".
+ * Writes the import in one transaction, matching rows on stable keys. By
+ * default the database wins: new games and lists are added and existing ones
+ * are left alone, so admin edits survive. With `force`, existing rows are
+ * updated from data/. Either way a game's status, deletion, screenshots and
+ * the audit log are never touched, and neither are the rules source fields of
+ * a game_players row whose rules_source_basis is "manual".
  */
 export async function loadImport<T extends PgQueryResultHKT>(
   db: PgDatabase<T, typeof schema>,
-  data: ImportData,
+  source: ImportData,
+  { force = false }: { force?: boolean } = {},
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    const knownLists = await tx
+      .select({ id: lists.id, sourceKey: lists.sourceKey })
+      .from(lists);
+    const knownGames = await tx
+      .select({ sourceKey: games.sourceKey })
+      .from(games);
+    const knownListKeys = new Set(knownLists.map((row) => row.sourceKey));
+    const knownGameKeys = new Set(knownGames.map((row) => row.sourceKey));
+    const data = force
+      ? source
+      : {
+          ...source,
+          lists: source.lists.filter((l) => !knownListKeys.has(l.sourceKey)),
+          games: source.games.filter((g) => !knownGameKeys.has(g.sourceKey)),
+        };
+
     const playerRows = await tx
       .insert(players)
       .values(data.players)
@@ -110,7 +129,11 @@ export async function loadImport<T extends PgQueryResultHKT>(
       planRows.map((r) => [`${r.name}|${r.handbookYear}`, r.id]),
     );
 
-    const listIds = new Map<string, number>();
+    // Rows written by this run. New games can still link to existing lists.
+    const writtenListIds: number[] = [];
+    const listIds = new Map<string, number>(
+      knownLists.map((row) => [row.sourceKey, row.id]),
+    );
     for (const batch of chunks(data.lists)) {
       const inserted = await tx
         .insert(lists)
@@ -122,32 +145,39 @@ export async function loadImport<T extends PgQueryResultHKT>(
         )
         .onConflictDoUpdate({
           target: lists.sourceKey,
-          set: excluded({
-            name: lists.name,
-            points: lists.points,
-            postedAt: lists.postedAt,
-            postedBy: lists.postedBy,
-            sourceApp: lists.sourceApp,
-            factionId: lists.factionId,
-            battleFormation: lists.battleFormation,
-            battleFormationPoints: lists.battleFormationPoints,
-            armyOfRenown: lists.armyOfRenown,
-            spellLore: lists.spellLore,
-            prayerLore: lists.prayerLore,
-            manifestationLore: lists.manifestationLore,
-            manifestationLorePoints: lists.manifestationLorePoints,
-            factionTerrain: lists.factionTerrain,
-            factionTerrainPoints: lists.factionTerrainPoints,
-            drops: lists.drops,
-            wounds: lists.wounds,
-            handbookYear: lists.handbookYear,
-          }),
+          set: {
+            ...excluded({
+              name: lists.name,
+              points: lists.points,
+              postedAt: lists.postedAt,
+              postedBy: lists.postedBy,
+              sourceApp: lists.sourceApp,
+              factionId: lists.factionId,
+              battleFormation: lists.battleFormation,
+              battleFormationPoints: lists.battleFormationPoints,
+              armyOfRenown: lists.armyOfRenown,
+              spellLore: lists.spellLore,
+              prayerLore: lists.prayerLore,
+              manifestationLore: lists.manifestationLore,
+              manifestationLorePoints: lists.manifestationLorePoints,
+              factionTerrain: lists.factionTerrain,
+              factionTerrainPoints: lists.factionTerrainPoints,
+              drops: lists.drops,
+              wounds: lists.wounds,
+              handbookYear: lists.handbookYear,
+            }),
+            // Any pasted text no longer describes the forced contents.
+            rawText: sql`NULL`,
+          },
         })
         .returning({ id: lists.id, sourceKey: lists.sourceKey });
-      for (const row of inserted) listIds.set(row.sourceKey, row.id);
+      for (const row of inserted) {
+        listIds.set(row.sourceKey, row.id);
+        writtenListIds.push(row.id);
+      }
     }
 
-    const importedListIds = [...listIds.values()];
+    const importedListIds = writtenListIds;
     if (importedListIds.length > 0) {
       await tx.delete(listUnits).where(inArray(listUnits.listId, importedListIds));
       await tx
@@ -256,6 +286,7 @@ export async function loadImport<T extends PgQueryResultHKT>(
     }
 
     const importedGameIds = [...gameIds.values()];
+    if (importedGameIds.length === 0) return;
     await tx.delete(rounds).where(inArray(rounds.gameId, importedGameIds));
     await tx
       .delete(tacticsScored)

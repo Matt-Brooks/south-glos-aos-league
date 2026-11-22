@@ -21,13 +21,18 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Round scores exist for 15 of 20 games. Game 16 has round totals only (no objective/tactic split).
 - Spearhead games have no lists or round scores. 'Matt (Thom)' is a stand-in profile in some Spearhead games.
 - rules_source (index or battletome) is stored per player per game on game_players. A game on or after the faction's battletome release is battletome, otherwise index.
-- Re-imports must never change rules_source or rules_source_basis on a game_players row whose basis is manual. Other fields, such as scores, still update from data/. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
+- Re-imports must never change rules_source or rules_source_basis on a game_players row whose basis is manual. With `pnpm seed --force`, other fields such as scores still update from data/. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
 - Display and group by the canonical faction name, never the raw recorded_faction.
 - Ben and 'Matt (Thom)' are other players. Include them in player lists and stats where they have games.
 - Inferred first players count in first-turn stats. Say how many were inferred.
 - Points in a list are authoritative because they were the points when the game was played. Current unit data must never overwrite them. When they differ, the card shows 'Points in this list: X. Current data: Y.'
 - Unit hover data comes from opengameproject/aos-data, which states no licence. The owner accepted that risk on 2026-11-21 (see docs/unit-data-audit.md). Keep the attribution footer on any page showing it, and never claim a licence the source doesn't state.
 - Unit data refreshes only when run by hand or from /admin. Never schedule it. All source-specific code stays behind `UnitDataSource` in `src/lib/unit-data`.
+
+## Admin
+- Only confirmed, undeleted games appear on the public site or in stats. Use `isPublicGame` in any new public query.
+- Every admin write is a server action that calls `requireAdminAction` (session, origin and CSRF) and writes to audit_log.
+- Editing a game must not raise a match confidence unless that value actually changed.
 
 ## Conventions
 - Every statistic shows its sample size (n). Flag n < 5 as low-sample.
@@ -48,7 +53,8 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - `pnpm lint`: run ESLint
 - `pnpm db:migrate`: apply the SQL migrations in drizzle/ using `DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`
 - `pnpm db:push`: push the Drizzle schema directly, using the same connection as `db:migrate`
-- `pnpm seed`: validate data/ and import it into the database (safe to re-run)
+- `pnpm seed`: validate data/ and add new games and lists. Existing ones are left alone, so admin edits survive (safe to re-run)
+- `pnpm seed --force`: overwrite existing games and lists from data/, undoing admin edits to them. Status, soft deletes, screenshots, the audit log and manual rules sources are kept
 - `pnpm seed --dry-run`: validate data/ and print the summary without a database
 - `pnpm units:refresh`: load the latest unit data commit and log what changed (`--force` reloads the same commit)
 - `pnpm db:generate`: regenerate the SQL in drizzle/ after a schema change (the importer tests run against it)

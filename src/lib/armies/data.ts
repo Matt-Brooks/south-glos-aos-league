@@ -1,6 +1,7 @@
-import { asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
+import { isPublicGame } from "../games";
 import type { ArmyEnhancement, ArmyList, ArmyListUnit } from "./types";
 
 const {
@@ -32,7 +33,8 @@ export async function fetchArmyLists(db: AppDb): Promise<ArmyList[]> {
         .select({ listId: gamePlayers.listId, player: players.name })
         .from(gamePlayers)
         .innerJoin(players, eq(gamePlayers.playerId, players.id))
-        .where(isNotNull(gamePlayers.listId))
+        .innerJoin(schema.games, eq(gamePlayers.gameId, schema.games.id))
+        .where(and(isNotNull(gamePlayers.listId), isPublicGame))
         .orderBy(asc(gamePlayers.gameId)),
     ]);
 
@@ -75,7 +77,9 @@ export async function fetchArmyLists(db: AppDb): Promise<ArmyList[]> {
     }
   }
 
-  return listRows.map(({ list, faction }) => ({
+  // A list used only in drafts or deleted games stays off the public site.
+  const visible = listRows.filter(({ list }) => owners.has(list.id));
+  return visible.map(({ list, faction }) => ({
     id: list.id,
     name: list.name,
     points: list.points,
