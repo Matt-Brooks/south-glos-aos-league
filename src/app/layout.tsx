@@ -38,9 +38,9 @@ export default async function RootLayout({
 }>) {
   const admin = await isAdmin();
   return (
-    <html lang="en-GB">
+    <html lang="en-GB" className={`${display.variable} ${body.variable}`}>
       <body
-        className={`${display.variable} ${body.variable} antialiased`}
+        className="antialiased"
       >
         <a
           href="#content"

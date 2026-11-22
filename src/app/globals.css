@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* Ember Forge is the site's only theme. See "Design system" in CLAUDE.md. */
-@theme {
+@theme static {
   /* Surfaces */
   --color-background: #131114;
   --color-surface: #1d1a1e;
@@ -51,7 +51,7 @@
   /* Type */
   --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
   --font-sans: var(--font-inter), Arial, sans-serif;
-  --text-hero: clamp(2.5rem, 9vw, 4.75rem);
+  --text-hero: clamp(2.75rem, 11vw, 4.5rem);
   --text-hero--line-height: 0.98;
   --text-title: clamp(1.875rem, 5vw, 2.5rem);
   --text-title--line-height: 1.05;
