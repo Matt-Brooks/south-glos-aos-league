@@ -14,7 +14,21 @@ import { fetchUnitIndex } from "@/lib/unit-data/queries";
 import { overrideRulesSource } from "./actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Game" };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  if (!/^\d{1,9}$/.test(id)) return { title: "Game" };
+  const images = [{ url: `/games/${id}/recap.png`, width: 1200, height: 630 }];
+  return {
+    title: "Game",
+    openGraph: { title: "Game recap", type: "article", images },
+    twitter: { card: "summary_large_image", images: images.map((image) => image.url) },
+  };
+}
 
 /** Only site-relative or https images are rendered. */
 const isSafeImagePath = (path: string) =>
@@ -58,9 +72,17 @@ export default async function GamePage({
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
-      <Link href="/games" className="text-sm underline underline-offset-2">
-        All games
-      </Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link href="/games" className="text-sm underline underline-offset-2">
+          All games
+        </Link>
+        <Link
+          href={`/share/${game.id}`}
+          className="rounded border border-black/20 px-3 py-2 text-sm font-medium dark:border-white/25"
+        >
+          Share
+        </Link>
+      </div>
 
       <header className="space-y-3">
         <h1 className="text-2xl font-bold">{gameTitle(game)}</h1>

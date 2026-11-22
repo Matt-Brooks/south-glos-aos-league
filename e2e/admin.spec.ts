@@ -55,6 +55,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await page.setViewportSize({ width: 380, height: 800 });
   await signIn(page);
   await page.goto("/admin/games/new");
+  await page.locator('[data-ready="true"]').waitFor();
 
   await page.getByLabel("Date played").fill("2026-11-20");
   await page.getByLabel("Points level").selectOption("1000");
@@ -79,6 +80,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await expect(page.getByTestId("list-preview")).toContainText("Cursed Sepulchre");
   await page.waitForTimeout(400);
   await page.reload();
+  await page.locator('[data-ready="true"]').waitFor();
   await expect(page.getByText("Restored your unsaved draft.")).toBeVisible();
   await expect(page.getByLabel("Paste Matt's army list")).toHaveValue(LIST);
   await next(page);
@@ -108,7 +110,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await page.goto("/admin/games?status=draft");
   await expect(page.getByText("Kurt 30 (Skaven) v Matt 45 (Soulblight Gravelords)")).toBeVisible();
   await page.getByRole("link", { name: "Edit Unnumbered draft" }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).waitFor();
+  await page.locator('[data-ready="true"]').waitFor();
   for (let i = 0; i < 5; i++) await next(page);
   await page.getByRole("button", { name: "Save as confirmed" }).click();
   await expect(page.getByText("Game saved.")).toBeVisible();
@@ -129,6 +131,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
   await page.goto("/admin/games?status=deleted");
   await page.getByRole("button", { name: "Restore Game 21" }).click();
+  await expect(page).toHaveURL(/\/admin\/games$/);
   await page.goto("/games");
   await expect(page.locator("tr", { hasText: "E2E Test Plan" })).toBeVisible();
 

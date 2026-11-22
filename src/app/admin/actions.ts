@@ -7,7 +7,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { withDb } from "@/db";
 import * as schema from "@/db/schema";
-import { parseGameInput, type SaveStatus } from "@/lib/admin/game-input";
+import { addBattleplans, removeBattleplan } from "@/lib/admin/battleplans";
+import { HANDBOOK_YEARS, parseGameInput, type SaveStatus } from "@/lib/admin/game-input";
 import { AdminInputError, saveGame, saveList, setGameDeleted } from "@/lib/admin/game-store";
 import {
   ADMIN_ACTOR,
@@ -174,6 +175,47 @@ export async function setGameDeletedAction(formData: FormData): Promise<void> {
   );
   refreshSite();
   redirect(deleted === "true" ? "/admin/games?status=deleted" : "/admin/games");
+}
+
+export async function addBattleplansAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const year = formData.get("year");
+  const text = formData.get("plans");
+  if (
+    typeof year !== "string" ||
+    !HANDBOOK_YEARS.includes(year as (typeof HANDBOOK_YEARS)[number]) ||
+    typeof text !== "string" ||
+    text.length > 5000
+  ) {
+    redirect("/admin/battleplans?error=invalid");
+  }
+  let target: string;
+  try {
+    const { added, skipped } = await withDb((db) =>
+      addBattleplans(db, { year, text, who: ADMIN_ACTOR }),
+    );
+    refreshSite();
+    target = `/admin/battleplans?added=${added.length}&skipped=${skipped.length}`;
+  } catch (error) {
+    if (!(error instanceof AdminInputError)) throw error;
+    target = "/admin/battleplans?error=invalid";
+  }
+  redirect(target);
+}
+
+export async function removeBattleplanAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const id = positiveId(formData.get("id"));
+  if (id === null) redirect("/admin/battleplans?error=invalid");
+  let target = "/admin/battleplans";
+  try {
+    await withDb((db) => removeBattleplan(db, { id, who: ADMIN_ACTOR }));
+    refreshSite();
+  } catch (error) {
+    if (!(error instanceof AdminInputError)) throw error;
+    target = "/admin/battleplans?error=used";
+  }
+  redirect(target);
 }
 
 /** A short-lived token that lets the browser upload one image straight to Blob. */

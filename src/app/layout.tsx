@@ -50,6 +50,9 @@ export default function RootLayout({
               <Link href="/head-to-head">Head to head</Link>
               <Link href="/armies">Armies</Link>
               <Link href="/insights">Insights</Link>
+              <Link href="/season">Season</Link>
+              <Link href="/plan-roller">Plan roller</Link>
+              <Link href="/next-matchup">Next matchup</Link>
               <Link href="/needs-attention">Needs attention</Link>
               <Link href="/admin">Admin</Link>
             </nav>

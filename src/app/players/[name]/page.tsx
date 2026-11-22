@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AwardsGrid, PlayerCard } from "@/components/fun/player-card";
 import { RecordTable, type RecordRow } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { RoundAverageChart } from "@/components/stats-charts";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { formatAverage } from "@/lib/format";
+import { computeAwards } from "@/lib/fun/awards";
 import { fetchAllRounds, fetchGames } from "@/lib/games";
+import { eloHistory } from "@/lib/stats/elo";
 import { playerProfile } from "@/lib/stats/profiles";
 import type { BreakdownRow } from "@/lib/stats/record";
 import {
@@ -84,6 +87,11 @@ export default async function PlayerPage({
   const profile = playerProfile(player, games, rounds);
   const isStandard = filters.mode === "standard";
   const stats = profile.rounds;
+  const awards = computeAwards({ games, roundsByGame: rounds });
+  const rating = eloHistory(games).final.find((row) => row.player === player)?.rating ?? null;
+  const topFaction = profile.byFaction[0]
+    ? { name: profile.byFaction[0].key, n: profile.byFaction[0].tally.n }
+    : null;
 
   const rows = (items: BreakdownRow[], href?: (key: string) => string): RecordRow[] =>
     items.map((row) => ({ key: row.key, tally: row.tally, href: href?.(row.key) }));
@@ -106,6 +114,16 @@ export default async function PlayerPage({
         />
       </div>
 
+      {profile.overall.n > 0 && (
+        <PlayerCard
+          player={player}
+          overall={profile.overall}
+          rating={rating}
+          topFaction={topFaction}
+          awards={awards}
+        />
+      )}
+
       <Section title="Overall">
         <RecordTable
           heading="Player"
@@ -121,6 +139,13 @@ export default async function PlayerPage({
 
       {profile.overall.n > 0 && (
       <>
+
+      <Section title="Awards">
+        <p className="text-xs text-foreground/70">
+          League-wide awards for these filters. Tap one to see its rule.
+        </p>
+        <AwardsGrid player={player} awards={awards} />
+      </Section>
 
       <Section title="By faction">
         <RecordTable heading="Faction" testId="by-faction" rows={rows(profile.byFaction, factionHref)} />

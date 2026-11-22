@@ -34,6 +34,11 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Every admin write is a server action that calls `requireAdminAction` (session, origin and CSRF) and writes to audit_log.
 - Editing a game must not raise a match confidence unless that value actually changed.
 
+## Fun features
+- Each award is one tested function in `src/lib/fun/awards.ts`, with its rule text alongside it.
+- A plan is only 'played' on a High-confidence match. Medium or Low is 'possibly played', and games with no known plan are called out.
+- Season favourites count only High-confidence lists and plans.
+
 ## Conventions
 - Every statistic shows its sample size (n). Flag n < 5 as low-sample.
 - Mobile-first layouts. Charts must be readable at 380px wide.
