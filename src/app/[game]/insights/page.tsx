@@ -54,20 +54,20 @@ function GroupStats({ title, group }: { title: string; group: RulesGroup }) {
   return (
     <div
       data-testid={`rules-${group.rulesSource}`}
-      className="rounded-md bg-black/[.04] p-3 dark:bg-white/[.07]"
+      className="rounded-md bg-raised p-3"
     >
       <p className="font-semibold">{title}</p>
       <SampleSize n={group.n} unit="list use" />
       <dl className="mt-2 space-y-2">
         <div>
-          <dt className="text-xs text-foreground/70">Win rate</dt>
+          <dt className="text-xs text-muted">Win rate</dt>
           <dd className="text-xl font-bold">{formatPercent(group.winRate)}</dd>
-          <dd className="text-xs text-foreground/70">
+          <dd className="text-xs text-muted">
             {group.wins}W {group.ties}T {group.losses}L
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-foreground/70">Average score</dt>
+          <dt className="text-xs text-muted">Average score</dt>
           <dd className="text-xl font-bold">{formatAverage(group.averageScore)}</dd>
           <dd><SampleSize n={group.scoredN} unit="scored list use" /></dd>
         </div>
@@ -81,8 +81,8 @@ const rateRows = (rows: BreakdownRow[], href?: (key: string) => string | undefin
 
 const th = "px-2 py-1 text-right text-xs font-semibold whitespace-nowrap";
 const td = "px-2 py-1 text-right align-top tabular-nums whitespace-nowrap";
-const stickyHead = "sticky left-0 bg-background px-2 py-1 text-left text-xs font-semibold";
-const stickyCell = "sticky left-0 max-w-32 bg-background px-2 py-1 text-left align-top font-medium break-words";
+const stickyHead = "sticky left-0 bg-surface px-2 py-1 text-left text-xs font-semibold";
+const stickyCell = "sticky left-0 max-w-32 bg-surface px-2 py-1 text-left align-top font-medium break-words";
 
 export default async function InsightsPage({
   params,
@@ -152,7 +152,7 @@ export default async function InsightsPage({
       <h1 className="text-2xl font-bold">Insights</h1>
       <StatsFilterBar path="/insights" filters={filters} handbooks={handbookYears(game, allGames)} />
       {admin && (
-        <aside className="space-y-1 rounded-lg bg-black/[.05] px-3 py-2.5 text-sm dark:bg-white/10" data-testid="coverage">
+        <aside className="space-y-1 rounded-lg bg-raised px-3 py-2.5 text-sm" data-testid="coverage">
           <AdminView show />
           <ul className="list-disc pl-5 text-xs">
             {coverage.map((line) => (
@@ -250,7 +250,7 @@ export default async function InsightsPage({
                   }))}
                 />
               ) : (
-                <p className="text-xs text-foreground/70">No winner came from behind.</p>
+                <p className="text-xs text-muted">No winner came from behind.</p>
               )}
             </Split>
           </InsightCard>
@@ -294,7 +294,7 @@ export default async function InsightsPage({
                     : {game.player} led by {game.lead}, {game.winner} won
                   </li>
                 ))}
-                {leaders.blown.length === 0 && <li className="text-foreground/70">None.</li>}
+                {leaders.blown.length === 0 && <li className="text-muted">None.</li>}
               </ul>
             </Split>
             <Split title="Biggest single-round swings" open>
@@ -399,7 +399,7 @@ export default async function InsightsPage({
             <Split title="Scoring rate and VP">
               <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tactics" data-testid="tactics-table">
                 <table className="w-full text-xs">
-                  <thead className="border-b border-black/20 dark:border-white/25">
+                  <thead className="border-b border-line-strong">
                     <tr>
                       <th scope="col" className={stickyHead}>Tactic</th>
                       <th scope="col" className={th}>Scored</th>
@@ -409,7 +409,7 @@ export default async function InsightsPage({
                   </thead>
                   <tbody>
                     {tactics.rows.map((row) => (
-                      <tr key={row.tactic} className="border-b border-black/10 dark:border-white/15">
+                      <tr key={row.tactic} className="border-b border-line">
                         <th scope="row" className={stickyCell}>{row.tactic}</th>
                         <td className={td}>
                           {row.scoringRate === null ? (
@@ -431,7 +431,7 @@ export default async function InsightsPage({
                   </tbody>
                 </table>
               </div>
-              <p className="mt-1 text-xs text-foreground/70">
+              <p className="mt-1 text-xs text-muted">
                 Each scored tactic is worth {VP_PER_TACTIC} VP, and a card can score in more than one round.
               </p>
             </Split>
@@ -489,7 +489,7 @@ export default async function InsightsPage({
                       <span className="font-medium">{player.player}</span>
                       <span className="inline-flex items-center gap-1.5 tabular-nums">
                         {formatAverage(player.averageObjectives)} obj + {formatAverage(player.averageTactics)} tac
-                        <span className="text-foreground/70">({formatPercent(player.tacticsShare)} tactics)</span>
+                        <span className="text-muted">({formatPercent(player.tacticsShare)} tactics)</span>
                         <SampleSize n={player.n} compact />
                       </span>
                     </div>
@@ -560,7 +560,7 @@ export default async function InsightsPage({
             />
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Points levels" data-testid="points-table">
               <table className="w-full text-xs">
-                <thead className="border-b border-black/20 dark:border-white/25">
+                <thead className="border-b border-line-strong">
                   <tr>
                     <th scope="col" className={stickyHead}>Points</th>
                     <th scope="col" className={th}>Games</th>
@@ -571,7 +571,7 @@ export default async function InsightsPage({
                 </thead>
                 <tbody>
                   {levels.map((row) => (
-                    <tr key={row.level} className="border-b border-black/10 dark:border-white/15">
+                    <tr key={row.level} className="border-b border-line">
                       <th scope="row" className={stickyCell}>{row.level}</th>
                       <td className={td}><SampleSize n={row.n} compact /></td>
                       <td className={td}>{formatAverage(row.averageCombined)}</td>
@@ -585,7 +585,7 @@ export default async function InsightsPage({
             <Split title="Player win rates by level">
               <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Points by player">
                 <table className="w-full text-xs">
-                  <thead className="border-b border-black/20 dark:border-white/25">
+                  <thead className="border-b border-line-strong">
                     <tr>
                       <th scope="col" className={stickyHead}>Player</th>
                       {levels.map((row) => (
@@ -595,7 +595,7 @@ export default async function InsightsPage({
                   </thead>
                   <tbody>
                     {levelPlayers.map((player) => (
-                      <tr key={player} className="border-b border-black/10 dark:border-white/15">
+                      <tr key={player} className="border-b border-line">
                         <th scope="row" className={stickyCell}>{player}</th>
                         {levels.map((row) => {
                           const record = row.players.find((item) => item.key === player)?.tally;
@@ -660,7 +660,7 @@ export default async function InsightsPage({
       </div>
 
       {!isStandard && (
-        <p className="text-sm text-foreground/70" data-testid="spearhead-note">
+        <p className="text-sm text-muted" data-testid="spearhead-note">
           Spearhead games have no round scores, lists, battleplans or points levels, so only the
           first-turn insight applies.
         </p>

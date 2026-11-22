@@ -10,7 +10,7 @@ export function GameSwitch() {
   const pathname = usePathname();
   const current = useCurrentGame();
   return (
-    <nav aria-label="Game" data-testid="game-switch" className="grid grid-cols-2 rounded-lg border border-foreground p-0.5 sm:inline-grid">
+    <nav aria-label="Game" data-testid="game-switch" className="grid shrink-0 grid-cols-2 rounded-control border border-line-strong bg-background p-0.5 sm:inline-grid">
       {LEAGUE_GAMES.map((game) => {
         const active = game === current;
         return (
@@ -19,8 +19,8 @@ export function GameSwitch() {
             href={switchTarget(pathname, game)}
             onClick={() => rememberGame(game)}
             aria-current={active ? "true" : undefined}
-            className={`inline-flex min-h-10 items-center justify-center rounded-md px-4 text-sm font-semibold ${
-              active ? "bg-foreground text-background" : ""
+            className={`inline-flex min-h-10 items-center justify-center rounded-chip px-3 font-display text-base font-semibold tracking-wide whitespace-nowrap uppercase sm:px-4 ${
+              active ? "bg-ember text-on-ember shadow-ember" : "text-muted hover:text-foreground"
             }`}
           >
             {GAME_LABELS[game]}

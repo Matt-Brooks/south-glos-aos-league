@@ -213,7 +213,7 @@ export function UnitHoverCard({
         onBlur={(event) => {
           if (!panel.current?.contains(event.relatedTarget as Node | null)) scheduleClose();
         }}
-        className="cursor-help text-left [font:inherit] break-words underline decoration-foreground/40 decoration-dotted underline-offset-2 [-webkit-touch-callout:none]"
+        className="cursor-help text-left [font:inherit] break-words underline decoration-muted decoration-dotted underline-offset-2 [-webkit-touch-callout:none]"
       >
         {name}
       </button>
@@ -229,7 +229,7 @@ export function UnitHoverCard({
             style={position}
             onPointerEnter={keepOpen}
             onPointerLeave={scheduleClose}
-            className="fixed z-50 overflow-y-auto rounded-lg border border-black/15 bg-background p-3 text-foreground shadow-xl dark:border-white/20"
+            className="fixed z-50 overflow-y-auto rounded-lg border border-line bg-surface p-3 text-foreground shadow-xl"
           >
             {body}
           </div>,
@@ -253,7 +253,7 @@ export function UnitHoverCard({
               aria-modal="true"
               aria-label={`${name} unit stats`}
               data-testid="unit-card"
-              className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-xl bg-background p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl"
+              className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl"
             >
               <button
                 ref={closeButton}

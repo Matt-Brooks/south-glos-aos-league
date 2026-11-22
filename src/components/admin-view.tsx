@@ -4,7 +4,7 @@ export function AdminView({ show }: { show: boolean }) {
   return (
     <p
       data-testid="admin-view"
-      className="inline-block rounded border border-foreground px-1.5 py-0.5 text-xs font-medium"
+      className="inline-block rounded-chip border border-brass/60 bg-brass/15 px-1.5 py-0.5 text-xs font-semibold text-brass"
     >
       Admin view
     </p>

@@ -8,7 +8,7 @@ const Possibly = () => <span className="italic">Possibly: </span>;
 /** The public marker for a Low match. Used only on a game's own page. */
 function LowFlag({ subject }: { subject: string }) {
   return (
-    <span data-testid="unconfirmed-flag" className="ml-1 text-xs whitespace-nowrap text-foreground/70">
+    <span data-testid="unconfirmed-flag" className="ml-1 text-xs whitespace-nowrap text-muted">
       <span aria-hidden="true">⚑ </span>Unconfirmed
       <span className="sr-only">: {subject}. See data notes.</span>
     </span>
@@ -25,7 +25,7 @@ export function ListMatch({
   flagLow?: boolean;
 }) {
   const confidence = seat.listMatchConfidence;
-  const name = seat.listName ?? <span className="text-foreground/70">No list recorded</span>;
+  const name = seat.listName ?? <span className="text-muted">No list recorded</span>;
   if (!admin || confidence === null) {
     return (
       <div className="text-sm break-words">
@@ -59,10 +59,10 @@ export function PlanMatch({
   flagLow?: boolean;
 }) {
   if (game.mode === "spearhead") {
-    return <span className="text-sm text-foreground/70">Not applicable</span>;
+    return <span className="text-sm text-muted">Not applicable</span>;
   }
   const confidence = game.battleplanMatchConfidence ?? "None";
-  const name = game.battleplan ?? <span className="text-foreground/70">Not recorded</span>;
+  const name = game.battleplan ?? <span className="text-muted">Not recorded</span>;
   if (!admin) {
     return (
       <div className="text-sm break-words">
@@ -85,7 +85,7 @@ export function PlanMatch({
 }
 
 export function FirstPlayerMatch({ game, admin }: { game: GameView; admin: boolean }) {
-  const name = game.firstPlayer ?? <span className="text-foreground/70">Not recorded</span>;
+  const name = game.firstPlayer ?? <span className="text-muted">Not recorded</span>;
   if (!admin) return <div className="text-sm break-words">{name}</div>;
   const { confidence, note } = firstPlayerConfidence(game.firstPlayer, game.firstPlayerSource);
   return (
@@ -101,7 +101,7 @@ export function FirstPlayerMatch({ game, admin }: { game: GameView; admin: boole
 export function DataNotes({ notes }: { notes: DataNote[] }) {
   if (notes.length === 0) return null;
   return (
-    <details data-testid="data-notes" className="rounded-lg border border-black/10 p-3 text-sm dark:border-white/15">
+    <details data-testid="data-notes" className="rounded-lg border border-line p-3 text-sm">
       <summary className="cursor-pointer font-medium">Data notes</summary>
       <ul className="mt-2 space-y-1">
         {notes.map((item) => (

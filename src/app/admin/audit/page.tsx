@@ -14,7 +14,7 @@ function Json({ label, value }: { label: string; value: unknown }) {
   return (
     <details className="text-xs">
       <summary className="cursor-pointer py-1 font-medium">{label}</summary>
-      <pre tabIndex={0} role="region" aria-label={`${label} values`} className="max-h-72 overflow-auto rounded bg-black/[.05] p-2 dark:bg-white/10">
+      <pre tabIndex={0} role="region" aria-label={`${label} values`} className="max-h-72 overflow-auto rounded bg-raised p-2">
         {JSON.stringify(value, null, 2)}
       </pre>
     </details>
@@ -33,14 +33,14 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <h1 className="text-2xl font-bold">Audit log (n={total})</h1>
       <AdminNav />
       {rows.length === 0 ? (
-        <p className="text-sm text-foreground/70">Nothing has been logged yet.</p>
+        <p className="text-sm text-muted">Nothing has been logged yet.</p>
       ) : (
-        <ul className="divide-y divide-black/10 dark:divide-white/15">
+        <ul className="divide-y divide-line">
           {rows.map((entry) => (
             <li key={entry.id} data-testid="audit-entry" className="min-w-0 py-2 text-sm">
               <p className="font-medium break-words">{entry.action.replaceAll("_", " ")} · {entry.entity}</p>
               <p className="text-xs" data-testid="audit-game">Game: {entry.game ? GAME_LABELS[entry.game] : "Not game-specific"}</p>
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 {entry.who} · {entry.at.toISOString().slice(0, 16).replace("T", " ")} UTC
               </p>
               <Json label="Before" value={entry.before} />

@@ -34,17 +34,17 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
   const { available, latest, review, unitNames } = await withDb((db) => fetchUnitAdmin(db));
 
   return (
-    <section className="space-y-3 border-t border-black/10 pt-4 dark:border-white/15" data-testid="unit-data-admin">
+    <section className="space-y-3 border-t border-line pt-4" data-testid="unit-data-admin">
       <h2 className="text-lg font-semibold">Unit data</h2>
 
       {message && (
-        <p role="status" className="rounded bg-black/[.05] px-2 py-1.5 text-sm dark:bg-white/10">
+        <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">
           {message}
         </p>
       )}
 
       {!available ? (
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           The unit tables aren&apos;t set up. Run the database migration first.
         </p>
       ) : (
@@ -52,17 +52,17 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
           {latest ? (
             <div className="space-y-2">
               <p className="text-sm">
-                Commit <span className="font-mono">{latest.commitHash.slice(0, 7)}</span> from{" "}
+                Commit <span className="font-display tabular-nums">{latest.commitHash.slice(0, 7)}</span> from{" "}
                 {formatDate(latest.commitDate.toISOString().slice(0, 10))}, loaded{" "}
                 {formatDate(latest.loadedAt.toISOString().slice(0, 10))}.
               </p>
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 Source licence: {latest.licence === NO_LICENCE ? "none stated" : latest.licence}.
               </p>
               <UnitChangeLog summary={latest.changeSummary} />
             </div>
           ) : (
-            <p className="text-sm text-foreground/70">No unit data has been loaded yet.</p>
+            <p className="text-sm text-muted">No unit data has been loaded yet.</p>
           )}
 
           <form action={refreshUnitsAction}>
@@ -73,14 +73,14 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
           <div className="space-y-2">
             <h3 className="text-sm font-semibold">Unit names to review (n={review.length})</h3>
             {review.length === 0 ? (
-              <p className="text-sm text-foreground/70">Every list unit has a match.</p>
+              <p className="text-sm text-muted">Every list unit has a match.</p>
             ) : (
               <ul className="space-y-3">
                 {review.map((alias) => (
-                  <li key={alias.id} className="rounded border border-black/10 p-2 text-sm dark:border-white/15">
+                  <li key={alias.id} className="rounded border border-line p-2 text-sm">
                     <p className="font-medium">
                       {alias.aliasName}{" "}
-                      <span className="font-normal text-foreground/70">
+                      <span className="font-normal text-muted">
                         {alias.faction} · {alias.status === "stale" ? "no longer matches" : "unmatched"}
                       </span>
                     </p>
@@ -93,7 +93,7 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
                           name="targetSourceId"
                           defaultValue={alias.closestSourceId ?? ""}
                           required
-                          className="w-full rounded border border-black/20 bg-background px-2 py-1.5 dark:border-white/25"
+                          className="w-full rounded border border-line-strong bg-surface px-2 py-1.5"
                         >
                           <option value="" disabled>
                             Choose a unit
@@ -107,7 +107,7 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
                       </label>
                       <button
                         type="submit"
-                        className="rounded border border-black/20 px-3 py-1.5 text-sm dark:border-white/25"
+                        className="rounded border border-line-strong px-3 py-1.5 text-sm"
                       >
                         Confirm match
                       </button>
@@ -144,9 +144,9 @@ export default async function AdminPage({
               {counts.confirmed} confirmed, {counts.draft} draft and {counts.deleted} deleted games.
             </p>
           )}
-          <section className="space-y-2 border-t border-black/10 pt-4 dark:border-white/15">
+          <section className="space-y-2 border-t border-line pt-4">
             <h2 className="text-lg font-semibold">Export</h2>
-            <a href="/admin/export/all.json" className="inline-block rounded border border-black/20 px-3 py-2 text-sm dark:border-white/25">
+            <a href="/admin/export/all.json" className="inline-block rounded border border-line-strong px-3 py-2 text-sm">
               Download everything (JSON)
             </a>
             <details className="text-sm">
@@ -164,7 +164,7 @@ export default async function AdminPage({
             <CsrfField token={csrf!} />
             <button
               type="submit"
-              className="rounded border border-black/20 px-3 py-1.5 text-sm dark:border-white/25"
+              className="rounded border border-line-strong px-3 py-1.5 text-sm"
             >
               Sign out
             </button>
@@ -174,7 +174,7 @@ export default async function AdminPage({
       ) : (
         <form action={login} className="space-y-3">
           {error && (
-            <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+            <p role="alert" className="text-sm text-loss">
               {error === "locked"
                 ? "Too many attempts. Try again in 15 minutes."
                 : "That password didn't work."}
@@ -187,12 +187,12 @@ export default async function AdminPage({
               name="password"
               required
               autoComplete="current-password"
-              className="w-full rounded border border-black/20 bg-background px-2 py-1.5 dark:border-white/25"
+              className="w-full rounded border border-line-strong bg-surface px-2 py-1.5"
             />
           </label>
           <button
             type="submit"
-            className="rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background"
+            className="rounded bg-ember px-3 py-1.5 text-sm font-medium text-on-ember"
           >
             Sign in
           </button>

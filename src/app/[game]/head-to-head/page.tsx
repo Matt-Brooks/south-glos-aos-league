@@ -42,7 +42,7 @@ export default async function HeadToHeadPage({
       <div className="space-y-3">
         <h1 className="text-2xl font-bold">Head to head</h1>
         <StatsFilterBar path="/head-to-head" filters={filters} handbooks={handbookYears(game, allGames)} />
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           Records read as row v column, in wins, losses and ties.
         </p>
       </div>
@@ -50,7 +50,7 @@ export default async function HeadToHeadPage({
       {players.labels.length > 0 && (
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Players</h2>
-        <p className="text-xs text-foreground/70">
+        <p className="text-xs text-muted">
           Select a record to see those games <SampleSize n={players.n} />
         </p>
         <MatrixTable
@@ -66,7 +66,7 @@ export default async function HeadToHeadPage({
       {factions.labels.length > 0 && (
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Factions</h2>
-        <p className="text-xs text-foreground/70">
+        <p className="text-xs text-muted">
           Games with a faction on both sides <SampleSize n={factions.n} />
         </p>
         <MatrixTable

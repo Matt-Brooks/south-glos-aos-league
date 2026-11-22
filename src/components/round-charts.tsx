@@ -58,13 +58,13 @@ function ChartGrid({
 function Readout({ text, right }: { text: string; right: number }) {
   return (
     <g className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100">
-      <rect x={LEFT} y="0" width={right - LEFT} height="19" rx="4" fill="var(--foreground)" />
+      <rect x={LEFT} y="0" width={right - LEFT} height="19" rx="4" fill="var(--color-foreground)" />
       <text
         x={(LEFT + right) / 2}
         y="13.5"
         textAnchor="middle"
         fontSize="11"
-        fill="var(--background)"
+        fill="var(--color-surface)"
       >
         {text}
       </text>
@@ -206,7 +206,7 @@ function RunningScore({ series }: { series: RoundSeries[] }) {
               cy={y(p.running)}
               r="4"
               fill={SERIES_COLOURS[index]}
-              stroke="var(--background)"
+              stroke="var(--color-surface)"
               strokeWidth="2"
             />
           ))}
@@ -216,7 +216,7 @@ function RunningScore({ series }: { series: RoundSeries[] }) {
               y={y(s.points.at(-1)?.running ?? 0) + 4}
               fontSize="12"
               fontWeight="600"
-              fill="var(--foreground)"
+              fill="var(--color-foreground)"
             >
               {s.player} {s.points.at(-1)?.running}
             </text>
@@ -287,7 +287,7 @@ function RoundTable({ series }: { series: RoundSeries[] }) {
       <summary className="cursor-pointer font-medium">Show as a table</summary>
       <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Round scores table">
         <table className="w-full text-left tabular-nums">
-          <thead className="text-xs text-foreground/70">
+          <thead className="text-xs text-muted">
             <tr>
               <th className="py-1 pr-2 font-medium">Player</th>
               <th className="py-1 pr-2 font-medium">Round</th>
@@ -300,7 +300,7 @@ function RoundTable({ series }: { series: RoundSeries[] }) {
           <tbody>
             {series.flatMap((s) =>
               s.points.map((p) => (
-                <tr key={`${s.player}-${p.round}`} className="border-t border-black/10 dark:border-white/15">
+                <tr key={`${s.player}-${p.round}`} className="border-t border-line">
                   <td className="py-1 pr-2">{s.player}</td>
                   <td className="py-1 pr-2">{p.round}</td>
                   <td className="py-1 pr-2 text-right">{p.objectives ?? "–"}</td>

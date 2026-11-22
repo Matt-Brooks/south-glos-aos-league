@@ -18,8 +18,8 @@ function HoverReadout({
 }) {
   return (
     <g className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100">
-      <rect x={left} y="0" width={right - left} height="19" rx="4" fill="var(--foreground)" />
-      <text x={(left + right) / 2} y="13.5" textAnchor="middle" fontSize="11" fill="var(--background)">
+      <rect x={left} y="0" width={right - left} height="19" rx="4" fill="var(--color-foreground)" />
+      <text x={(left + right) / 2} y="13.5" textAnchor="middle" fontSize="11" fill="var(--color-surface)">
         {text}
       </text>
     </g>
@@ -88,8 +88,8 @@ function EloPanel({
           <polyline key={name} points={line(name)} fill="none" stroke="var(--chart-axis)" strokeWidth="1" strokeLinejoin="round" />
         ))}
         <polyline points={line(player)} fill="none" stroke="var(--chart-line)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={x(steps.length - 1)} cy={y(final)} r="4" fill="var(--chart-line)" stroke="var(--background)" strokeWidth="2" />
-        <text x={right + 8} y={y(final) + 4} fontSize="12" fontWeight="600" fill="var(--foreground)">
+        <circle cx={x(steps.length - 1)} cy={y(final)} r="4" fill="var(--chart-line)" stroke="var(--color-surface)" strokeWidth="2" />
+        <text x={right + 8} y={y(final) + 4} fontSize="12" fontWeight="600" fill="var(--color-foreground)">
           {Math.round(final)}
         </text>
         {steps.slice(1).map((step, i) => (
@@ -118,7 +118,7 @@ function EloPanel({
 /** One panel per player on a shared scale, with the others as grey context. */
 export function EloCharts({ history }: { history: EloHistory }) {
   if (history.steps.length < 2) {
-    return <p className="text-sm text-foreground/70">No games to rate.</p>;
+    return <p className="text-sm text-muted">No games to rate.</p>;
   }
   const domain = ratingDomain(history);
   const players = history.final.map((row) => row.player);
@@ -134,7 +134,7 @@ export function EloCharts({ history }: { history: EloHistory }) {
         <summary className="cursor-pointer font-medium">Show ratings as a table</summary>
         <div className="mt-2 max-h-80 overflow-auto" tabIndex={0} role="region" aria-label="Ratings table">
           <table className="w-full text-right tabular-nums">
-            <thead className="sticky top-0 bg-background text-xs text-foreground/70">
+            <thead className="sticky top-0 bg-surface text-xs text-muted">
               <tr>
                 <th scope="col" className="py-1 pr-2 text-left font-medium">Game</th>
                 {players.map((player) => (
@@ -144,7 +144,7 @@ export function EloCharts({ history }: { history: EloHistory }) {
             </thead>
             <tbody>
               {history.steps.slice(1).map((step) => (
-                <tr key={step.index} className="border-t border-black/10 dark:border-white/15">
+                <tr key={step.index} className="border-t border-line">
                   <td className="py-1 pr-2 text-left whitespace-nowrap">
                     {step.playedOn ? formatDate(step.playedOn) : step.label}
                   </td>
@@ -210,9 +210,9 @@ export function RoundAverageChart({
             strokeLinecap="round"
           />
           {points.map((point) => (
-            <circle key={point.round} cx={x(point.round)} cy={y(point.average!)} r="4" fill="var(--chart-line)" stroke="var(--background)" strokeWidth="2" />
+            <circle key={point.round} cx={x(point.round)} cy={y(point.average!)} r="4" fill="var(--chart-line)" stroke="var(--color-surface)" strokeWidth="2" />
           ))}
-          <text x={x(last.round) + 9} y={y(last.average!) + 4} fontSize="12" fontWeight="600" fill="var(--foreground)">
+          <text x={x(last.round) + 9} y={y(last.average!) + 4} fontSize="12" fontWeight="600" fill="var(--color-foreground)">
             {formatAverage(last.average)}
           </text>
           {points.map((point) => {
@@ -232,7 +232,7 @@ export function RoundAverageChart({
       <details className="text-sm">
         <summary className="cursor-pointer font-medium">Show as a table</summary>
         <table className="mt-2 w-full max-w-xs text-right tabular-nums">
-          <thead className="text-xs text-foreground/70">
+          <thead className="text-xs text-muted">
             <tr>
               <th scope="col" className="py-1 text-left font-medium">Round</th>
               <th scope="col" className="py-1 font-medium">Average VP</th>
@@ -241,7 +241,7 @@ export function RoundAverageChart({
           </thead>
           <tbody>
             {perRound.map((point) => (
-              <tr key={point.round} className="border-t border-black/10 dark:border-white/15">
+              <tr key={point.round} className="border-t border-line">
                 <td className="py-1 text-left">{point.round}</td>
                 <td className="py-1">{formatAverage(point.average)}</td>
                 <td className="py-1"><SampleSize n={point.n} compact /></td>

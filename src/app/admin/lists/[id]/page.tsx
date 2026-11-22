@@ -23,7 +23,7 @@ export default async function EditListPage({ params }: { params: Promise<{ id: s
     <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
       <h1 className="text-2xl font-bold break-words">Edit {list.name}</h1>
       <AdminNav />
-      <p className="text-sm text-foreground/70">
+      <p className="text-sm text-muted">
         {list.faction} · {list.points} pts.{" "}
         {list.uses.length > 1
           ? `Used in ${list.uses.length} games, and a change here applies to all of them.`

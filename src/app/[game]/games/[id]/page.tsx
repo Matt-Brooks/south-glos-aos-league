@@ -47,7 +47,7 @@ function HeaderFact({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-foreground/70">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd className="text-sm">{children}</dd>
     </div>
   );
@@ -89,7 +89,7 @@ export default async function GamePage({
         </Link>
         <Link
           href={gamePath(scope, `/share/${game.id}`)}
-          className="rounded border border-black/20 px-3 py-2 text-sm font-medium dark:border-white/25"
+          className="rounded border border-line-strong px-3 py-2 text-sm font-medium"
         >
           Share
         </Link>
@@ -102,7 +102,7 @@ export default async function GamePage({
           <HeaderFact label="Date">
             {formatDate(game.playedOn)}
             {game.recordedOn && (
-              <span className="block text-xs text-foreground/70">
+              <span className="block text-xs text-muted">
                 Recorded as {formatDate(game.recordedOn)}
               </span>
             )}
@@ -111,7 +111,7 @@ export default async function GamePage({
           <HeaderFact label="Points">
             {game.pointsLevel ?? "Not applicable"}
             {game.handbookYear && (
-              <span className="block text-xs text-foreground/70">
+              <span className="block text-xs text-muted">
                 GH {game.handbookYear}
               </span>
             )}
@@ -119,13 +119,13 @@ export default async function GamePage({
           )}
           <HeaderFact label="Result">
             {winner === "Tie" ? "Tie" : `${winner} won`}
-            <span className="block text-xs text-foreground/70">{scores}</span>
+            <span className="block text-xs text-muted">{scores}</span>
           </HeaderFact>
           {isAos && (
           <HeaderFact label="Battleplan">
             <PlanMatch game={game} admin={admin} flagLow />
             {underdogRule && (
-              <span className="mt-1 block text-xs break-words text-foreground/70" data-testid="underdog-rule">
+              <span className="mt-1 block text-xs break-words text-muted" data-testid="underdog-rule">
                 <span className="font-medium">Underdog: </span>
                 {underdogRule}
               </span>
@@ -135,7 +135,7 @@ export default async function GamePage({
           <HeaderFact label="First player">
             <FirstPlayerMatch game={game} admin={admin} />
             {admin && (
-              <span className="block text-xs break-words text-foreground/70">
+              <span className="block text-xs break-words text-muted">
                 Source: {game.firstPlayerSource ?? "not recorded"}
               </span>
             )}
@@ -146,12 +146,12 @@ export default async function GamePage({
       {!isAos && (
         <ul className="grid gap-3 sm:grid-cols-2" data-testid="spearhead-seats">
           {game.seats.map((seat) => (
-            <li key={seat.playerId} className="rounded-lg border border-black/10 p-3 dark:border-white/15">
+            <li key={seat.playerId} className="rounded-lg border border-line p-3">
               <p className="flex justify-between gap-2">
                 <span className="font-semibold">{seat.player}</span>
-                <span className="font-mono font-semibold">{seat.score ?? "–"}</span>
+                <span className="font-display tabular-nums font-semibold">{seat.score ?? "–"}</span>
               </p>
-              <p className="text-sm text-foreground/70">{seat.faction ?? "Faction not recorded"}</p>
+              <p className="text-sm text-muted">{seat.faction ?? "Faction not recorded"}</p>
             </li>
           ))}
         </ul>
@@ -173,7 +173,7 @@ export default async function GamePage({
                 // Remount after a save, as React resets forms to old defaults.
                 key={seat.rulesSource ?? "unknown"}
                 action={overrideRulesSource}
-                className="flex flex-wrap items-end gap-2 border-t border-black/10 pt-3 dark:border-white/15"
+                className="flex flex-wrap items-end gap-2 border-t border-line pt-3"
               >
                 <input type="hidden" name="csrf" value={csrf} />
                 <input type="hidden" name="gameId" value={game.id} />
@@ -183,7 +183,7 @@ export default async function GamePage({
                   <select
                     name="rulesSource"
                     defaultValue={seat.rulesSource ?? "battletome"}
-                    className="rounded border border-black/20 bg-background px-2 py-1.5 dark:border-white/25"
+                    className="rounded border border-line-strong bg-surface px-2 py-1.5"
                   >
                     <option value="index">Index</option>
                     <option value="battletome">Battletome</option>
@@ -191,7 +191,7 @@ export default async function GamePage({
                 </label>
                 <button
                   type="submit"
-                  className="rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background"
+                  className="rounded bg-ember px-3 py-1.5 text-sm font-medium text-on-ember"
                 >
                   Save and confirm
                 </button>
@@ -209,13 +209,13 @@ export default async function GamePage({
           <>
             <RoundCharts players={game.seats.map((s) => s.player)} rows={rounds} />
             {admin && game.roundScoresSource && (
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 Source: {game.roundScoresSource}
               </p>
             )}
           </>
         ) : (
-          <p className="text-sm text-foreground/70">
+          <p className="text-sm text-muted">
             No round scores were recorded for this game.
           </p>
         )}
@@ -254,7 +254,7 @@ export default async function GamePage({
                 <a
                   key={shot.id}
                   href={shot.path}
-                  className="relative block aspect-video overflow-hidden rounded-lg border border-black/10 dark:border-white/15"
+                  className="relative block aspect-video overflow-hidden rounded-lg border border-line"
                 >
                   <Image
                     src={shot.path}

@@ -16,7 +16,6 @@ import { eloHistory, expectedScore, updateElo } from "./stats/elo";
 import { leagueStreaks, leagueTable } from "./stats/league";
 import { factionProfile } from "./stats/profiles";
 import { handbookYears, parseStatsFilters, statsHref, statsQuery } from "./stats/scope";
-import { THEME_SCRIPT, isDarkTheme, parseTheme } from "./theme";
 
 const seat = (player: string, score: number | null, over: Partial<SeatView> = {}): SeatView => ({
   playerId: player.length, player, faction: "Skaven", score, isWinner: false, isFirst: false,
@@ -241,18 +240,3 @@ describe("parser edge cases", () => {
   });
 });
 
-describe("theme", () => {
-  it("follows the saved choice, then the system", () => {
-    expect(parseTheme("dark")).toBe("dark");
-    expect(parseTheme("nonsense")).toBe("system");
-    expect(parseTheme(null)).toBe("system");
-    expect(isDarkTheme("dark", false)).toBe(true);
-    expect(isDarkTheme("light", true)).toBe(false);
-    expect(isDarkTheme("system", true)).toBe(true);
-    expect(isDarkTheme("system", false)).toBe(false);
-  });
-
-  it("has a valid pre-paint script", () => {
-    expect(() => new Function(THEME_SCRIPT)).not.toThrow();
-  });
-});

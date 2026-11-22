@@ -4,8 +4,8 @@ import type { UnitWeapon } from "@/lib/unit-data/types";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded bg-black/[.05] px-1 py-1 text-center dark:bg-white/10">
-      <dt className="text-[10px] text-foreground/70">{label}</dt>
+    <div className="rounded bg-raised px-1 py-1 text-center">
+      <dt className="text-[10px] text-muted">{label}</dt>
       <dd className="text-sm font-bold">{value}</dd>
     </div>
   );
@@ -19,7 +19,7 @@ function WeaponTable({ title, weapons }: { title: string; weapons: UnitWeapon[] 
       <h4 className="text-xs font-semibold">{title}</h4>
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
         <table className="w-full text-xs tabular-nums">
-          <thead className="text-foreground/70">
+          <thead className="text-muted">
             <tr>
               <th scope="col" className="py-0.5 pr-1 text-left font-medium">Weapon</th>
               {hasRange && <th scope="col" className="px-1 font-medium">Rng</th>}
@@ -32,11 +32,11 @@ function WeaponTable({ title, weapons }: { title: string; weapons: UnitWeapon[] 
           </thead>
           <tbody>
             {weapons.map((weapon) => (
-              <tr key={weapon.name} className="border-t border-black/10 align-top dark:border-white/15">
+              <tr key={weapon.name} className="border-t border-line align-top">
                 <th scope="row" className="py-0.5 pr-1 text-left font-medium">
                   {weapon.name}
                   {weapon.ability && (
-                    <span className="block font-normal text-foreground/70">{weapon.ability}</span>
+                    <span className="block font-normal text-muted">{weapon.ability}</span>
                   )}
                 </th>
                 {hasRange && <td className="px-1 text-center">{weapon.range ?? "–"}</td>}
@@ -84,14 +84,14 @@ export function UnitCardBody({
       <h3 className="pr-7 font-semibold">{data?.name ?? name}</h3>
 
       {note && (
-        <p className="rounded bg-yellow-100 px-2 py-1 text-xs text-yellow-900 dark:bg-yellow-900/50 dark:text-yellow-100">
+        <p className="rounded bg-brass/15 px-2 py-1 text-xs text-brass">
           Points in this list: {note.listPoints}. Current data: {note.currentPoints}.
         </p>
       )}
 
-      {status === "loading" && <p className="text-xs text-foreground/70">Loading unit details…</p>}
+      {status === "loading" && <p className="text-xs text-muted">Loading unit details…</p>}
       {status === "error" && (
-        <p className="text-xs text-foreground/70">Unit details couldn&apos;t be loaded.</p>
+        <p className="text-xs text-muted">Unit details couldn&apos;t be loaded.</p>
       )}
 
       {data && (
@@ -112,7 +112,7 @@ export function UnitCardBody({
                 {data.abilities.map((ability) => (
                   <li key={ability.name} className="text-xs">
                     <span className="font-medium">{ability.name}</span>
-                    <span className="text-foreground/70">
+                    <span className="text-muted">
                       {" "}
                       · {ability.type}
                       {ability.timing ? ` · ${ability.timing}` : ""}
@@ -134,7 +134,7 @@ export function UnitCardBody({
               <h4 className="text-xs font-semibold">Keywords</h4>
               <p className="flex flex-wrap gap-1">
                 {data.keywords.map((keyword) => (
-                  <span key={keyword} className="rounded bg-black/[.05] px-1 py-0.5 text-[10px] dark:bg-white/10">
+                  <span key={keyword} className="rounded bg-raised px-1 py-0.5 text-[10px]">
                     {keyword}
                   </span>
                 ))}
@@ -144,7 +144,7 @@ export function UnitCardBody({
         </>
       )}
 
-      <p className="border-t border-black/10 pt-1.5 text-[11px] text-foreground/70 dark:border-white/15">
+      <p className="border-t border-line pt-1.5 text-[11px] text-muted">
         Unit stats as of {asOf} (current data, which may differ from the rules when this game was played)
       </p>
     </div>

@@ -28,7 +28,7 @@ function Section({
 }) {
   const isSpearhead = section.kind.startsWith("spearhead");
   const list = (
-    <ul className="divide-y divide-black/10 dark:divide-white/15">
+    <ul className="divide-y divide-line">
       {section.gaps.map((gap, index) => (
         <li key={`${gap.gameId}-${index}`} className="space-y-1 py-2 text-sm">
           <p>
@@ -38,7 +38,7 @@ function Section({
             >
               {gap.gameLabel}
             </Link>{" "}
-            <span className="text-foreground/70">{formatDate(gap.playedOn)}</span>
+            <span className="text-muted">{formatDate(gap.playedOn)}</span>
           </p>
           <div className="break-words">
             {gap.subject}{" "}
@@ -51,7 +51,7 @@ function Section({
             )}
           </div>
           {!gap.confidence && gap.note && (
-            <p className="text-xs text-foreground/70">{gap.note}</p>
+            <p className="text-xs text-muted">{gap.note}</p>
           )}
         </li>
       ))}
@@ -61,7 +61,7 @@ function Section({
   return (
     <section
       data-testid={`${idPrefix}-${section.kind}`}
-      className="rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="rounded-lg border border-line p-4"
     >
       {isSpearhead ? (
         <details>
@@ -78,7 +78,7 @@ function Section({
           {section.gaps.length > 0 ? (
             <div className="mt-2">{list}</div>
           ) : (
-            <p className="mt-1 text-sm text-foreground/70">None.</p>
+            <p className="mt-1 text-sm text-muted">None.</p>
           )}
         </>
       )}
@@ -110,14 +110,14 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
       <div>
         <h1 className="text-2xl font-bold">Needs attention</h1>
         <AdminView show />
-        <p className="text-sm text-foreground/70" data-testid="gap-count">
+        <p className="text-sm text-muted" data-testid="gap-count">
           {total} gaps across {games.length} games
         </p>
       </div>
       <section className="space-y-2" data-testid="gaps-to-review">
         <h2 className="text-lg font-semibold">To review</h2>
         {review.length === 0 ? (
-          <p className="text-sm text-foreground/70">Nothing needs attention.</p>
+          <p className="text-sm text-muted">Nothing needs attention.</p>
         ) : (
           review.map((section) => (
             <Section key={section.kind} game={game} section={section} idPrefix="review" />
@@ -126,7 +126,7 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
       </section>
       <section className="space-y-2" data-testid="gaps-accepted">
         <h2 className="text-lg font-semibold">Accepted as unknown</h2>
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           These {acceptedTotal} gaps in imported games can&apos;t be recovered. They stay marked as
           unknown or uncertain, and are never guessed.
         </p>

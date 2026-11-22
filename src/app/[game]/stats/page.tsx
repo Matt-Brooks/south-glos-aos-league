@@ -46,10 +46,10 @@ function RecordCard({
 }) {
   const shown = records.slice(0, 3);
   return (
-    <div className="rounded-lg border border-black/10 p-3 dark:border-white/15">
-      <h3 className="text-xs text-foreground/70">{title}</h3>
+    <div className="rounded-lg border border-line p-3">
+      <h3 className="text-xs text-muted">{title}</h3>
       {records.length === 0 ? (
-        <p className="text-sm text-foreground/70">No scored games</p>
+        <p className="text-sm text-muted">No scored games</p>
       ) : (
         <>
           <p className="text-xl font-bold">
@@ -61,14 +61,14 @@ function RecordCard({
                 <Link href={gamePath(game, `/games/${record.gameId}`)} className="underline underline-offset-2">
                   {record.summary}
                 </Link>
-                <span className="block text-xs text-foreground/70">
+                <span className="block text-xs text-muted">
                   {record.label} · {formatDate(record.playedOn)}
                 </span>
               </li>
             ))}
           </ul>
           {records.length > shown.length && (
-            <p className="mt-1 text-xs text-foreground/70">
+            <p className="mt-1 text-xs text-muted">
               and {records.length - shown.length} more
             </p>
           )}
@@ -113,7 +113,7 @@ export default async function StatsPage({
         <h1 className="text-2xl font-bold">Stats</h1>
         <AdminView show={admin} />
         <StatsFilterBar path="/stats" filters={filters} handbooks={handbookYears(game, allGames)} />
-        <p className="text-sm text-foreground/70" data-testid="stats-scope">
+        <p className="text-sm text-muted" data-testid="stats-scope">
           Based on {games.length} {games.length === 1 ? "game" : "games"}
         </p>
       </div>
@@ -140,7 +140,7 @@ export default async function StatsPage({
       {records.scoredGames > 0 && (
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Records</h2>
-        <p className="text-xs text-foreground/70">
+        <p className="text-xs text-muted">
           From games with both scores recorded <SampleSize n={records.scoredGames} />
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="records">
@@ -156,7 +156,7 @@ export default async function StatsPage({
         <>
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Battleplans</h2>
-            <p className="text-xs text-foreground/70" data-testid="plan-usage-note">
+            <p className="text-xs text-muted" data-testid="plan-usage-note">
               From <SampleSize n={planUsage.n} />. Every game has one winner, so win rate here is how often the first player won.
               {admin && ` Uses High-confidence plans only. ${planUsage.excluded} with an uncertain or unknown plan are not counted, and ${planUsage.inferredFirst} counted games have an inferred first player.`}
             </p>
@@ -165,7 +165,7 @@ export default async function StatsPage({
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Battle tactic cards</h2>
-            <p className="text-xs text-foreground/70" data-testid="card-usage-note">
+            <p className="text-xs text-muted" data-testid="card-usage-note">
               From {cardUsage.n} {cardUsage.n === 1 ? "army" : "armies"}.{" "}
               {admin && `Uses High-confidence lists with two recorded cards. ${cardUsage.excluded} others are not counted. `}
               {cardUsage.mirrorGames > 0 && `Win rates leave out ${cardUsage.mirrorGames} cases where both players took the same card.`}
@@ -179,7 +179,7 @@ export default async function StatsPage({
         <h2 className="text-lg font-semibold">Streaks</h2>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Streaks">
           <table className="w-full text-sm" data-testid="streaks">
-            <thead className="border-b border-black/20 text-xs dark:border-white/25">
+            <thead className="border-b border-line-strong text-xs">
               <tr>
                 <th scope="col" className="px-2 py-1.5 text-left font-semibold">Player</th>
                 <th scope="col" className="px-2 py-1.5 text-right font-semibold">Played</th>
@@ -190,7 +190,7 @@ export default async function StatsPage({
             </thead>
             <tbody>
               {streaks.map((streak) => (
-                <tr key={streak.player} className="border-b border-black/10 dark:border-white/15">
+                <tr key={streak.player} className="border-b border-line">
                   <th scope="row" className="px-2 py-1.5 text-left font-medium">{streak.player}</th>
                   <td className="px-2 py-1.5 text-right"><SampleSize n={streak.n} compact /></td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{streak.longestWin}</td>
@@ -205,7 +205,7 @@ export default async function StatsPage({
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Elo rating over time</h2>
-        <p className="text-xs text-foreground/70">
+        <p className="text-xs text-muted">
           Everyone starts at 1000 for the selected games. K=32, and a tie counts as 0.5.
           Grey lines show the other players.
         </p>

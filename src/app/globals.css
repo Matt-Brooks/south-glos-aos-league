@@ -1,74 +1,199 @@
 @import "tailwindcss";
 
-/* The theme script or toggle sets this class on <html>. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Ember Forge is the site's only theme. See "Design system" in CLAUDE.md. */
+@theme {
+  /* Surfaces */
+  --color-background: #131114;
+  --color-surface: #1d1a1e;
+  --color-raised: #292529;
+  --color-raised-2: #383338;
+  --color-line: #3d383d;
+  --color-line-strong: #6b6469;
+
+  /* Text */
+  --color-foreground: #f6f0e7;
+  --color-muted: #c0b7ad;
+
+  /* Accents */
+  --color-ember: #f47b2e;
+  --color-ember-soft: #ffa469;
+  --color-on-ember: #190d06;
+  --color-brass: #e3bd6a;
+  --color-steel: #86c2f5;
+  --color-win: #71d9a0;
+  --color-loss: #ff9385;
+
+  /* Faction accents. Keep in step with src/lib/design/factions.ts. */
+  --color-faction-blades-of-khorne: #f4655a;
+  --color-faction-cities-of-sigmar: #74aee3;
+  --color-faction-flesh-eater-courts: #d09a86;
+  --color-faction-gloomspite-gitz: #cde04f;
+  --color-faction-hedonites-of-slaanesh: #ec86d6;
+  --color-faction-helsmiths-of-hashut: #ee8f3f;
+  --color-faction-idoneth-deepkin: #43cbcd;
+  --color-faction-ironjawz: #f6c52f;
+  --color-faction-kharadron-overlords: #d8ae58;
+  --color-faction-kruleboyz: #78c572;
+  --color-faction-lumineth-realm-lords: #bfd9f5;
+  --color-faction-maggotkin-of-nurgle: #aabc60;
+  --color-faction-nighthaunt: #6ce0c5;
+  --color-faction-ogor-mawtribes: #f2a67b;
+  --color-faction-ossiarch-bonereapers: #dcd4c2;
+  --color-faction-seraphon: #52d48e;
+  --color-faction-skaven: #93e353;
+  --color-faction-slaves-to-darkness: #aea9dc;
+  --color-faction-sons-of-behemat: #cea981;
+  --color-faction-soulblight-gravelords: #e86f97;
+  --color-faction-stormcast-eternals: #f4d56c;
+  --color-faction-sylvaneth: #8acd93;
+  --color-faction-none: #a39b93;
+
+  /* Type */
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-inter), Arial, sans-serif;
+  --text-hero: clamp(2.5rem, 9vw, 4.75rem);
+  --text-hero--line-height: 0.98;
+  --text-title: clamp(1.875rem, 5vw, 2.5rem);
+  --text-title--line-height: 1.05;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.15;
+  --text-stat: 2rem;
+  --text-stat--line-height: 1;
+
+  /* Spacing */
+  --spacing-card: 1rem;
+  --spacing-section: 2rem;
+
+  /* Radius */
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-card: 0.625rem;
+
+  /* Shadows */
+  --shadow-plate: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.35);
+  --shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 8px 22px rgb(0 0 0 / 0.5);
+  --shadow-ember: 0 0 0 1px rgb(244 123 46 / 0.55), 0 8px 26px rgb(244 123 46 / 0.2);
+
+  /* Motion */
+  --ease-forge: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-draw: draw 900ms var(--ease-forge) both;
+  --animate-grow: grow 500ms var(--ease-forge) both;
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes grow {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+}
 
 :root {
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --heat-1: #cde2fb;
-  --heat-1-ink: #0b0b0b;
-  --heat-2: #86b6ef;
-  --heat-2-ink: #0b0b0b;
-  --heat-3: #2a78d6;
-  --heat-3-ink: #ffffff;
-  --heat-4: #104281;
-  --heat-4-ink: #ffffff;
-  --chart-line: #2a78d6;
-  --chart-objectives: #2a78d6;
-  --chart-tactics: #eb6834;
-  --chart-unsplit: #898781;
-  --chart-player-a: #1baf7a;
-  --chart-player-b: #6250d6;
-  --chart-grid: #e1e0d9;
-  --chart-axis: #c3c2b7;
-  --chart-muted: #6b6a65;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-:root.dark {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --heat-1: #184f95;
-  --heat-1-ink: #ffffff;
-  --heat-2: #256abf;
+  --heat-1: #3f2c24;
+  --heat-1-ink: #f6f0e7;
+  --heat-2: #8c3f1b;
   --heat-2-ink: #ffffff;
-  --heat-3: #5598e7;
-  --heat-3-ink: #0b0b0b;
-  --heat-4: #b7d3f6;
-  --heat-4-ink: #0b0b0b;
-  --chart-line: #3987e5;
-  --chart-objectives: #3987e5;
-  --chart-tactics: #d95926;
-  --chart-unsplit: #898781;
-  --chart-player-a: #199e70;
-  --chart-player-b: #9085e9;
-  --chart-grid: #2c2c2a;
-  --chart-axis: #383835;
-  --chart-muted: #a9a89f;
+  --heat-3: #ee7f33;
+  --heat-3-ink: #190d06;
+  --heat-4: #f7cd6a;
+  --heat-4-ink: #190d06;
+  --chart-line: #f48a3f;
+  --chart-objectives: #f48a3f;
+  --chart-tactics: #86c2f5;
+  --chart-unsplit: #a39b93;
+  --chart-player-a: #f48a3f;
+  --chart-player-b: #86c2f5;
+  --chart-grid: #363136;
+  --chart-axis: #6b6469;
+  --chart-muted: #c0b7ad;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-background);
+  /* An original forge glow and fine grain, drawn only with gradients. */
+  background-image:
+    radial-gradient(60rem 26rem at 50% -10rem, rgb(244 123 46 / 0.13), transparent 70%),
+    repeating-linear-gradient(135deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 5px);
+  background-attachment: fixed;
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
 }
 
 :focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--color-ember-soft);
   outline-offset: 2px;
 }
 
+@utility plate {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 40%);
+  box-shadow: var(--shadow-plate);
+}
+
+@utility plate-hover {
+  transition:
+    transform 160ms var(--ease-forge),
+    box-shadow 160ms var(--ease-forge),
+    border-color 160ms var(--ease-forge);
+
+  &:hover,
+  &:focus-within {
+    transform: translateY(-2px);
+    border-color: var(--color-line-strong);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+/* Lines draw in. Give the element pathLength="1". Only shapes animate, never text. */
+@utility chart-draw {
+  stroke-dasharray: 1;
+  animation: var(--animate-draw);
+}
+
+@utility chart-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: var(--animate-grow);
+}
+
+a,
+button,
+summary,
+select {
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  .plate-hover:hover,
+  .plate-hover:focus-within {
+    transform: none;
+  }
+
+  .chart-draw {
+    stroke-dasharray: none;
   }
 }

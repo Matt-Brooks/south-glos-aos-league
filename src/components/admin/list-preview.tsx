@@ -16,7 +16,7 @@ export function ListPreview({
 }) {
   if (!result.ok) {
     return (
-      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+      <p role="alert" className="text-sm text-loss">
         {result.error}
       </p>
     );
@@ -36,14 +36,14 @@ export function ListPreview({
   ].filter(Boolean);
 
   return (
-    <div data-testid="list-preview" className="space-y-2 rounded border border-black/10 p-3 text-sm dark:border-white/15">
+    <div data-testid="list-preview" className="space-y-2 rounded border border-line p-3 text-sm">
       <p className="font-semibold break-words">{list.name}</p>
       <p>
         {list.faction ?? `Unrecognised faction: ${list.recordedFaction}`}
         {list.battleFormation ? ` · ${list.battleFormation}` : ""}
         {list.armyOfRenown ? ` · ${list.armyOfRenown}` : ""}
       </p>
-      <p data-testid="preview-points" className={pointsMatch ? "" : "font-medium text-red-700 dark:text-red-400"}>
+      <p data-testid="preview-points" className={pointsMatch ? "" : "font-medium text-loss "}>
         {pointsMatch
           ? `${list.points} points, adds up correctly`
           : `States ${list.points} points but adds up to ${calculatedPoints}`}
@@ -66,12 +66,12 @@ export function ListPreview({
       ))}
       <p>Tactics in text: {list.tactics.length > 0 ? list.tactics.join(", ") : "none listed"}</p>
       {names && names.unrecognisedCards.length > 0 && (
-        <p data-testid="unrecognised-cards" className="font-medium text-red-700 dark:text-red-400">
+        <p data-testid="unrecognised-cards" className="font-medium text-loss">
           Unrecognised: {names.unrecognisedCards.join(", ")}. Pick the right cards from the dropdowns.
         </p>
       )}
       {names?.battleplan && (
-        <p data-testid={names.battleplanUnrecognised ? "unrecognised-plan" : undefined} className={names.battleplanUnrecognised ? "font-medium text-red-700 dark:text-red-400" : ""}>
+        <p data-testid={names.battleplanUnrecognised ? "unrecognised-plan" : undefined} className={names.battleplanUnrecognised ? "font-medium text-loss " : ""}>
           Battleplan in text: {names.battleplan}
           {names.battleplanUnrecognised ? " (unrecognised). Pick the right one from the dropdown." : ""}
         </p>
@@ -82,7 +82,7 @@ export function ListPreview({
       </p>
       <p>Lores: {lores.length > 0 ? lores.join(", ") : "none"}</p>
       {list.unparsed.length > 0 && (
-        <p className="text-amber-800 dark:text-amber-300">
+        <p className="text-brass">
           Lines not understood: {list.unparsed.join("; ")}
         </p>
       )}

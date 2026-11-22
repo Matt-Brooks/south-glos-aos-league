@@ -51,8 +51,8 @@ function Tile({
   n: number;
 }) {
   return (
-    <div className="rounded-md bg-black/[.04] p-3 dark:bg-white/[.07]">
-      <p className="text-xs text-foreground/70">{label}</p>
+    <div className="rounded-md bg-raised p-3">
+      <p className="text-xs text-muted">{label}</p>
       <p className="text-xl font-bold">{value}</p>
       <SampleSize n={n} />
     </div>
@@ -154,7 +154,7 @@ export default async function PlayerPage({
           rows={[{ key: player, tally: profile.overall }]}
         />
         {profile.overall.n === 0 && (
-          <p className="text-sm text-foreground/70" data-testid="player-empty">
+          <p className="text-sm text-muted" data-testid="player-empty">
             {player} has no games for these filters.
           </p>
         )}
@@ -164,7 +164,7 @@ export default async function PlayerPage({
       <>
 
       <Section title="Awards">
-        <p className="text-xs text-foreground/70">
+        <p className="text-xs text-muted">
           League-wide awards for these filters. Tap one to see its rule.
         </p>
         <AwardsGrid game={game} admin={admin} player={player} awards={awards} />
@@ -185,7 +185,7 @@ export default async function PlayerPage({
       {isStandard && (
         <Section title="By battleplan">
           {admin && (
-            <p className="text-xs text-foreground/70" data-testid="plan-note">
+            <p className="text-xs text-muted" data-testid="plan-note">
               High-confidence battleplans only.{" "}
               {profile.planExcluded > 0 &&
                 `${profile.planExcluded} of ${profile.overall.n} games have an uncertain or unknown plan and are not counted.`}
@@ -201,7 +201,7 @@ export default async function PlayerPage({
 
       {profile.firstTurn.n > 0 && (
       <Section title="First-turn record">
-        <p className="text-xs text-foreground/70" data-testid="first-turn-note">
+        <p className="text-xs text-muted" data-testid="first-turn-note">
           From {profile.firstTurn.n} games with a known first player
           {admin && profile.firstTurn.inferred > 0 &&
             `, including ${profile.firstTurn.inferred} where it was inferred`}
@@ -223,24 +223,24 @@ export default async function PlayerPage({
       {isStandard && (
         <Section title="Points by round">
           {stats.gamesWithRounds === 0 ? (
-            <p className="text-sm text-foreground/70">
+            <p className="text-sm text-muted">
               None of these {stats.gamesInScope} games have round data.
             </p>
           ) : (
             <>
-              <p className="text-xs text-foreground/70" data-testid="round-note">
+              <p className="text-xs text-muted" data-testid="round-note">
                 Uses the {stats.gamesWithRounds} of {stats.gamesInScope} games with round data.
               </p>
               <h3 className="text-sm font-semibold">Average points per round</h3>
               <RoundAverageChart perRound={stats.perRound} player={player} />
               <h3 className="pt-2 text-sm font-semibold">Objectives v battle tactics per game</h3>
               {stats.gamesWithSplit === 0 ? (
-                <p className="text-sm text-foreground/70">
+                <p className="text-sm text-muted">
                   None of these games record the objective and tactic split.
                 </p>
               ) : (
                 <>
-                  <p className="text-xs text-foreground/70" data-testid="split-note">
+                  <p className="text-xs text-muted" data-testid="split-note">
                     Uses the {stats.gamesWithSplit} of {stats.gamesInScope} games with an
                     objective and tactic split.
                   </p>

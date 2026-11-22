@@ -13,7 +13,7 @@ const BANDS = ["Up to 25%", "26-50%", "51-75%", "Over 75%"];
 
 export function HeatLegend({ label }: { label: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground/70">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
       <span>{label}</span>
       {BANDS.map((band, index) => (
         <span key={band} className="inline-flex items-center gap-1">

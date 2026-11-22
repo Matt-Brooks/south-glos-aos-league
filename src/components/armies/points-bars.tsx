@@ -26,7 +26,7 @@ function SegmentBar({
           ) : null,
         )}
       </div>
-      <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-foreground/70">
+      <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs tabular-nums text-muted">
         {parts.map((part) => (
           <span key={part.name}>
             {part.name} {part.value}
@@ -60,7 +60,7 @@ export function PointsBars({
       </p>
       <ul className="grid gap-3 md:grid-cols-2" data-testid="points-breakdown">
         {items.map(({ list, points }) => (
-          <li key={list.id} className="min-w-0 space-y-2 rounded-lg border border-black/10 p-3 dark:border-white/15">
+          <li key={list.id} className="min-w-0 space-y-2 rounded-lg border border-line p-3">
             <p className="flex justify-between gap-2 text-sm">
               <Link href={`/aos/lists/${list.id}`} className="min-w-0 font-medium break-words underline underline-offset-2">
                 {list.name}

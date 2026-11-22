@@ -67,7 +67,7 @@ export default async function FactionPage({
       </div>
 
       {profile.overall.n === 0 && profile.mirrorGames === 0 ? (
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           No games with this faction for these filters.
         </p>
       ) : (
@@ -75,7 +75,7 @@ export default async function FactionPage({
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Record</h2>
             {profile.mirrorGames > 0 && (
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 {profile.mirrorGames} mirror games are not counted, because they always add one
                 win and one loss.
               </p>

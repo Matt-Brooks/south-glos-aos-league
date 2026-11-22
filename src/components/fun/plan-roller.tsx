@@ -12,15 +12,15 @@ function PlanGroup({ title, plans, testId }: { title: string; plans: PlanStatus[
     <section className="space-y-1" data-testid={testId}>
       <h3 className="text-sm font-semibold">{title} ({plans.length})</h3>
       {plans.length === 0 ? (
-        <p className="text-sm text-foreground/70">None.</p>
+        <p className="text-sm text-muted">None.</p>
       ) : (
-        <ul className="divide-y divide-black/10 text-sm dark:divide-white/15">
+        <ul className="divide-y divide-line text-sm">
           {plans.map((plan) => (
             <li key={plan.name} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
               <span className="min-w-0 break-words">{plan.name}</span>
               {plan.status === "played" && <SampleSize n={plan.confirmedGames} compact />}
               {plan.status === "possibly" && (
-                <span className="flex items-center gap-1 text-xs text-foreground/70">
+                <span className="flex items-center gap-1 text-xs text-muted">
                   {plan.possibleGames} possible
                   {plan.possibleConfidence && (
                     <ConfidenceBadge confidence={plan.possibleConfidence} label={`${plan.name} match`} />
@@ -42,7 +42,7 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
   const [rolls, setRolls] = useState(0);
   const current = years.find((y) => y.year === yearName);
 
-  if (!current) return <p className="text-sm text-foreground/70">No battleplans have been added yet.</p>;
+  if (!current) return <p className="text-sm text-muted">No battleplans have been added yet.</p>;
 
   const pool = rollPool(current.plans, skipPlayed);
   const byStatus = (status: PlanStatus["status"]) => current.plans.filter((p) => p.status === status);
@@ -58,7 +58,7 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
               setYearName(event.target.value);
               setRolled(null);
             }}
-            className="w-full rounded border border-black/20 bg-background px-2 py-2 text-base dark:border-white/25"
+            className="w-full rounded border border-line-strong bg-surface px-2 py-2 text-base"
           >
             {years.map((y) => <option key={y.year} value={y.year}>{y.year}</option>)}
           </select>
@@ -82,11 +82,11 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
             setRolled(rollPlan(pool, secureUint32));
             setRolls((n) => n + 1);
           }}
-          className="min-h-12 w-full rounded bg-foreground px-4 font-semibold text-background disabled:opacity-50"
+          className="min-h-12 w-full rounded bg-ember px-4 font-semibold text-on-ember disabled:opacity-50"
         >
           {rolled ? "Roll again" : "Roll a battleplan"}
         </button>
-        <p className="text-xs text-foreground/70" data-testid="roll-pool">
+        <p className="text-xs text-muted" data-testid="roll-pool">
           Rolling from {pool.length} of {current.plans.length} plans for {current.year}.
         </p>
         {pool.length === 0 && (
@@ -97,18 +97,18 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
         )}
         <div aria-live="polite">
           {rolled && (
-            <div key={rolls} data-testid="rolled-plan" className="rounded-lg border-2 border-foreground p-4 text-center">
-              <p className="text-xs text-foreground/70">Your battleplan</p>
+            <div key={rolls} data-testid="rolled-plan" className="rounded-lg border-2 border-ember p-4 text-center">
+              <p className="text-xs text-muted">Your battleplan</p>
               <p className="text-2xl font-bold break-words">{rolled.name}</p>
             </div>
           )}
         </div>
       </div>
 
-      <div className="space-y-4 border-t border-black/10 pt-4 dark:border-white/15">
+      <div className="space-y-4 border-t border-line pt-4">
         <h2 className="text-lg font-semibold">Plan tracker</h2>
         {current.unknownPlanGames > 0 && (
-          <p className="text-xs text-foreground/70" data-testid="unknown-plan-note">
+          <p className="text-xs text-muted" data-testid="unknown-plan-note">
             {current.unknownPlanGames} of {current.games} games this year have no known plan, so a plan
             listed as not yet played may still have been used in one of them.
           </p>

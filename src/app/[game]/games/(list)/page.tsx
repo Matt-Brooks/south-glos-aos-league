@@ -34,7 +34,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Games" };
 
 const control =
-  "w-full min-w-0 rounded border border-black/20 bg-background px-2 py-1.5 text-sm dark:border-white/25";
+  "w-full min-w-0 rounded border border-line-strong bg-surface px-2 py-1.5 text-sm ";
 
 function SelectFilter({
   label,
@@ -51,7 +51,7 @@ function SelectFilter({
 }) {
   return (
     <label className="block min-w-0 text-xs">
-      <span className="mb-1 block text-foreground/70">{label}</span>
+      <span className="mb-1 block text-muted">{label}</span>
       <select name={name} defaultValue={value ?? ""} className={control}>
         {anyLabel !== null && <option value="">{anyLabel}</option>}
         {options.map((option) => {
@@ -103,7 +103,7 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
   return (
     <tr
       data-testid={`game-${game.gameNumber ?? game.id}`}
-      className="mb-3 block rounded-lg border border-black/10 p-3 lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0 lg:border-t-0 lg:p-0 dark:border-white/15"
+      className="mb-3 block rounded-lg border border-line p-3 lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0 lg:border-t-0 lg:p-0"
     >
       <td className={`${cell} lg:whitespace-nowrap`}>
         <Link
@@ -113,11 +113,11 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
         >
           {gameTitle(game)}
         </Link>
-        <span className="ml-2 text-sm text-foreground/70 lg:ml-0 lg:block">
+        <span className="ml-2 text-sm text-muted lg:ml-0 lg:block">
           {formatDate(game.playedOn)}
         </span>
         {game.pointsLevel && (
-          <span className="ml-2 text-sm text-foreground/70 lg:ml-0 lg:block">
+          <span className="ml-2 text-sm text-muted lg:ml-0 lg:block">
             {game.pointsLevel} pts
           </span>
         )}
@@ -130,12 +130,12 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
                 <span>
                   <span className={seat.isWinner ? "font-semibold" : ""}>{seat.player}</span>
                   {seat.isWinner && (
-                    <span className="ml-1.5 text-xs text-emerald-700 dark:text-emerald-400">Won</span>
+                    <span className="ml-1.5 text-xs text-win">Won</span>
                   )}
                 </span>
-                <span className="font-mono font-semibold">{seat.score ?? "–"}</span>
+                <span className="font-display tabular-nums font-semibold">{seat.score ?? "–"}</span>
               </p>
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 {seat.faction ?? "Faction not recorded"}
               </p>
             </div>
@@ -148,7 +148,7 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
           <div className="space-y-2">
             {game.seats.map((seat) => (
               <div key={seat.playerId} className="min-w-0 space-y-1">
-                <span className="text-xs text-foreground/70 lg:hidden">{seat.player}&apos;s list</span>
+                <span className="text-xs text-muted lg:hidden">{seat.player}&apos;s list</span>
                 <ListMatch seat={seat} admin={admin} />
                 {seat.listId !== null && (
                   <RulesBadge
@@ -165,12 +165,12 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
       )}
       {scope === "aos" && (
       <td className={cell}>
-        <span className="text-xs text-foreground/70 lg:hidden">Battleplan</span>
+        <span className="text-xs text-muted lg:hidden">Battleplan</span>
         <PlanMatch game={game} admin={admin} />
       </td>
       )}
       <td className={cell}>
-        <span className="text-xs text-foreground/70 lg:hidden">First player</span>
+        <span className="text-xs text-muted lg:hidden">First player</span>
         <FirstPlayerMatch game={game} admin={admin} />
       </td>
     </tr>
@@ -234,14 +234,14 @@ export default async function GamesPage({
           </label>
           <button
             type="submit"
-            className="rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background"
+            className="rounded bg-ember px-3 py-1.5 text-sm font-medium text-on-ember"
           >
             Search
           </button>
         </div>
         )}
 
-        <details className="rounded-lg border border-black/10 p-3 dark:border-white/15">
+        <details className="rounded-lg border border-line p-3">
           <summary className="cursor-pointer text-sm font-medium">
             Filters and sorting{active > 0 ? ` (${active} on)` : ""}
           </summary>
@@ -259,11 +259,11 @@ export default async function GamesPage({
             <SelectFilter label="Winner" name="winner" value={filters.winner} options={options.winners} />
             <SelectFilter label="First player" name="first" value={filters.first} options={options.firstPlayers} />
             <label className="block min-w-0 text-xs">
-              <span className="mb-1 block text-foreground/70">From</span>
+              <span className="mb-1 block text-muted">From</span>
               <input type="date" name="from" defaultValue={filters.from} className={control} />
             </label>
             <label className="block min-w-0 text-xs">
-              <span className="mb-1 block text-foreground/70">To</span>
+              <span className="mb-1 block text-muted">To</span>
               <input type="date" name="to" defaultValue={filters.to} className={control} />
             </label>
             {isAos && (
@@ -323,7 +323,7 @@ export default async function GamesPage({
           <div className="mt-3 flex items-center gap-3">
             <button
               type="submit"
-              className="rounded bg-foreground px-3 py-1.5 text-sm font-medium text-background"
+              className="rounded bg-ember px-3 py-1.5 text-sm font-medium text-on-ember"
             >
               Apply filters
             </button>
@@ -334,7 +334,7 @@ export default async function GamesPage({
         </details>
       </Form>
 
-      <p className="text-sm text-foreground/70" data-testid="game-count">
+      <p className="text-sm text-muted" data-testid="game-count">
         Showing {shown.length} of {allGames.length} games
       </p>
 
@@ -342,7 +342,7 @@ export default async function GamesPage({
         <p className="text-sm">No games match these filters.</p>
       ) : (
         <table className="block w-full lg:table">
-          <thead className="hidden border-b border-black/20 lg:table-header-group dark:border-white/25">
+          <thead className="hidden border-b border-line-strong lg:table-header-group">
             <tr>
               <SortHeading game={game} filters={filters} sort="date" label="Game" />
               <SortHeading game={game} filters={filters} sort="margin" label="Result" />

@@ -46,7 +46,7 @@ export default async function Home({ params }: { params: GameParams }) {
         <>
           <nav aria-label="Quick links" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {QUICK_LINKS[game].map(([href, label]) => (
-              <Link key={href} href={gamePath(game, href)} className="rounded-lg border border-black/20 px-3 py-3 text-center text-sm font-medium dark:border-white/25">
+              <Link key={href} href={gamePath(game, href)} className="rounded-lg border border-line-strong px-3 py-3 text-center text-sm font-medium">
                 {label}
               </Link>
             ))}
@@ -55,7 +55,7 @@ export default async function Home({ params }: { params: GameParams }) {
           {table.length > 0 && (
             <section className="space-y-2" data-testid="home-table">
               <h2 className="text-lg font-semibold">League table</h2>
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 {GAME_LABELS[game]}: <SampleSize n={scoped.length} />
               </p>
               <RecordTable
@@ -71,7 +71,7 @@ export default async function Home({ params }: { params: GameParams }) {
 
           <section className="space-y-2" data-testid="home-recent">
             <h2 className="text-lg font-semibold">Latest games</h2>
-            <ul className="divide-y divide-black/10 dark:divide-white/15">
+            <ul className="divide-y divide-line">
               {recent.map((item) => {
                 const winner = winnerLabel(item);
                 return (
@@ -79,7 +79,7 @@ export default async function Home({ params }: { params: GameParams }) {
                     <Link href={gamePath(game, `/games/${item.id}`)} className="font-medium underline underline-offset-2">
                       {gameTitle(item)}
                     </Link>{" "}
-                    <span className="text-foreground/70">{formatDate(item.playedOn)}</span>
+                    <span className="text-muted">{formatDate(item.playedOn)}</span>
                     <p className="break-words">
                       {item.seats.map((seat) => `${seat.player} ${seat.score ?? "–"}`).join(" v ")}
                       {" · "}

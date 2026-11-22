@@ -37,7 +37,7 @@ export default async function SharePage({
         width={RECAP_WIDTH}
         height={RECAP_HEIGHT}
         unoptimized
-        className="h-auto w-full rounded-lg border border-black/10 dark:border-white/15"
+        className="h-auto w-full rounded-lg border border-line"
       />
       <ShareLinks pagePath={gamePath(scope, `/games/${game.id}`)} imagePath={imagePath} title={title} />
     </main>

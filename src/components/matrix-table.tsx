@@ -22,8 +22,8 @@ export function MatrixTable({
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${corner} record grid`} data-testid={testId}>
       <table className="text-sm">
         <thead>
-          <tr className="border-b border-black/20 dark:border-white/25">
-            <th scope="col" className="sticky left-0 z-10 bg-background p-2 text-left align-bottom text-xs font-semibold">
+          <tr className="border-b border-line-strong">
+            <th scope="col" className="sticky left-0 z-10 bg-surface p-2 text-left align-bottom text-xs font-semibold">
               {corner}
             </th>
             {matrix.labels.map((label) => (
@@ -37,8 +37,8 @@ export function MatrixTable({
         </thead>
         <tbody>
           {matrix.labels.map((row) => (
-            <tr key={row} className="border-b border-black/10 dark:border-white/15">
-              <th scope="row" className="sticky left-0 z-10 max-w-32 bg-background p-2 text-left text-xs font-medium break-words">
+            <tr key={row} className="border-b border-line">
+              <th scope="row" className="sticky left-0 z-10 max-w-32 bg-surface p-2 text-left text-xs font-medium break-words">
                 <Link href={rowHref(row)} className="underline underline-offset-2">
                   {row}
                 </Link>
@@ -47,14 +47,14 @@ export function MatrixTable({
                 const cell = matrix.cells[row][column];
                 if (row === column) {
                   return (
-                    <td key={column} className="bg-black/[.04] p-2 text-center text-xs text-foreground/70 dark:bg-white/[.07]">
+                    <td key={column} className="bg-raised p-2 text-center text-xs text-muted">
                       {cell.n > 0 ? `${cell.n} mirror` : ""}
                     </td>
                   );
                 }
                 if (cell.n === 0) {
                   return (
-                    <td key={column} className="p-2 text-center text-foreground/40">
+                    <td key={column} className="p-2 text-center text-muted">
                       <span aria-label="No games">–</span>
                     </td>
                   );

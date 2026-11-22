@@ -81,6 +81,15 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - See `docs/deploy.md`. Migrate the live database before merging any change with a new file in `drizzle/`.
 - Backups run nightly from `/api/cron/backup` to a separate private Blob store. Never write them to the public screenshot store.
 
+## Design system (Ember Forge)
+- The site has one fixed dark theme. There is no theme switcher. Never add `dark:` variants, `prefers-color-scheme` handling or a second palette.
+- Tokens live in the `@theme` block of `src/app/globals.css`, because Tailwind 4 has no config file: surfaces (`background`, `surface`, `raised`, `raised-2`, `line`, `line-strong`), text (`foreground`, `muted`), accents (`ember`, `ember-soft`, `on-ember`, `brass`, `steel`, `win`, `loss`), type (`font-display`, `font-sans`, `text-hero`, `text-title`, `text-heading`, `text-stat`), spacing (`card`, `section`), radius (`chip`, `control`, `card`) and shadows (`plate`, `lift`, `ember`). Use tokens, never raw colours.
+- Every faction has a colour in `src/lib/design/factions.ts` and a matching `--color-faction-*` token. A test keeps them in step and checks WCAG AA contrast. Use `factionColour`, or `factionHex` where CSS variables aren't available.
+- Reusable components are in `src/components/ui`: `SectionHeading`, `StatTile`, `CountUp`, `Badge`, `FactionName`, `GameCard`, `ChartFrame`, `LegendSwatch` and `Sparkline`. The header is `src/components/site-header.tsx`. Use the `plate` and `plate-hover` utilities for cards.
+- Motion is subtle and must stop under `prefers-reduced-motion`. Animate shapes only (`chart-draw`, `chart-grow`), never text opacity, so contrast always holds.
+- Use only original shapes, icons and textures. Never use Games Workshop logos, artwork or official images.
+- Every chart has a table or text alternative and stays readable on a phone. Don't add a chart where a number or table is clearer.
+
 ## Commands
 
 - `pnpm dev`: start the development server on http://localhost:3000

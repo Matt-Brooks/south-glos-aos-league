@@ -40,14 +40,14 @@ export function RecordTable({
   testId?: string;
 }) {
   if (rows.length === 0) {
-    return <p className="text-sm text-foreground/70">No games to show.</p>;
+    return <p className="text-sm text-muted">No games to show.</p>;
   }
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Record by ${heading.toLowerCase()}`} data-testid={testId}>
       <table className="w-full text-sm">
-        <thead className="border-b border-black/20 dark:border-white/25">
+        <thead className="border-b border-line-strong">
           <tr>
-            <th scope="col" className="sticky left-0 bg-background px-2 py-1.5 text-left text-xs font-semibold">
+            <th scope="col" className="sticky left-0 bg-surface px-2 py-1.5 text-left text-xs font-semibold">
               {heading}
             </th>
             <th scope="col" className={th}>Played</th>
@@ -60,8 +60,8 @@ export function RecordTable({
         </thead>
         <tbody>
           {rows.map(({ key, label, labelNode, href, tally }) => (
-            <tr key={key} className="border-b border-black/10 dark:border-white/15">
-              <th scope="row" className="sticky left-0 max-w-32 bg-background px-2 py-1.5 text-left align-top font-medium break-words">
+            <tr key={key} className="border-b border-line">
+              <th scope="row" className="sticky left-0 max-w-32 bg-surface px-2 py-1.5 text-left align-top font-medium break-words">
                 {href ? (
                   <Link href={href} className="underline underline-offset-2">
                     {label ?? key}
