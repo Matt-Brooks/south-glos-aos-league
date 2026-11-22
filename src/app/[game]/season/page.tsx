@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Season recap" };
 function Section({ title, testId, children }: { title: string; testId: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2" data-testid={testId}>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       {children}
     </section>
   );
@@ -59,7 +59,7 @@ export default async function SeasonPage({
   if (!year) {
     return (
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-        <h1 className="text-2xl font-bold">Season recap</h1>
+        <h1 className="page-title">Season recap</h1>
         <p className="text-sm text-muted">No season has any confirmed games yet.</p>
       </main>
     );
@@ -69,7 +69,7 @@ export default async function SeasonPage({
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-bold">Season {year}{year === latest ? " so far" : ""}</h1>
+        <h1 className="page-title">Season {year}{year === latest ? " so far" : ""}</h1>
         <nav aria-label="Season" className="flex flex-wrap gap-2 text-sm">
           {years.map((option) => (
             <Link

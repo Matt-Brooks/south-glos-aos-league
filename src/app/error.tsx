@@ -16,7 +16,7 @@ export default function ErrorPage({
 
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-12 text-center" role="alert">
-      <h1 className="text-2xl font-bold">Something went wrong</h1>
+      <h1 className="page-title">Something went wrong</h1>
       <p className="text-sm text-muted">
         This page couldn&apos;t load. Your data is safe, so try again in a moment.
       </p>
@@ -25,7 +25,7 @@ export default function ErrorPage({
         <button type="button" onClick={reset} className="min-h-10 rounded bg-ember px-4 text-sm font-medium text-on-ember">
           Try again
         </button>
-        <GameLink className="inline-flex min-h-10 items-center rounded border border-line-strong px-4 text-sm font-medium">
+        <GameLink className="inline-flex min-h-10 items-center rounded-control border border-line-strong px-4 text-sm font-medium">
           Home
         </GameLink>
       </div>

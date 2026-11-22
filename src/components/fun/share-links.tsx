@@ -24,9 +24,9 @@ function CopyRow({ label, url, testId }: { label: string; url: string; testId: s
           readOnly
           value={url}
           onFocus={(event) => event.target.select()}
-          className="min-w-0 flex-1 rounded border border-line-strong bg-surface px-2 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-control border border-line-strong bg-surface px-2 py-2 text-sm"
         />
-        <button type="button" onClick={copy} aria-label={`Copy ${label.toLowerCase()}`} className="min-h-11 shrink-0 rounded border border-line-strong px-3 text-sm font-medium">
+        <button type="button" onClick={copy} aria-label={`Copy ${label.toLowerCase()}`} className="min-h-11 shrink-0 rounded-control border border-line-strong px-3 text-sm font-medium">
           {state === "copied" ? "Copied" : "Copy"}
         </button>
       </div>

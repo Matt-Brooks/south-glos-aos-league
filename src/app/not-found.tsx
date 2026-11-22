@@ -7,14 +7,14 @@ export default function NotFound() {
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-12 text-center">
       <p className="text-sm font-medium text-muted">404</p>
-      <h1 className="text-2xl font-bold">Lost in the Mortal Realms</h1>
+      <h1 className="page-title">Lost in the Mortal Realms</h1>
       <p className="text-sm text-muted">
         That page doesn&apos;t exist, or the game has been removed.
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <GameLink className="rounded bg-ember px-4 py-2 text-sm font-medium text-on-ember">Home</GameLink>
-        <GameLink path="/games" className="rounded border border-line-strong px-4 py-2 text-sm font-medium">All games</GameLink>
-        <GameLink path="/stats" className="rounded border border-line-strong px-4 py-2 text-sm font-medium">Stats</GameLink>
+        <GameLink path="/games" className="rounded-control border border-line-strong px-4 py-2 text-sm font-medium">All games</GameLink>
+        <GameLink path="/stats" className="rounded-control border border-line-strong px-4 py-2 text-sm font-medium">Stats</GameLink>
       </div>
     </main>
   );

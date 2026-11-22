@@ -34,7 +34,7 @@ export default async function PlanRollerPage({ params }: { params: GameParams })
 
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Plan roller</h1>
+      <h1 className="page-title">Plan roller</h1>
       <AdminView show={admin} />
       <PlanRoller years={years} />
     </main>

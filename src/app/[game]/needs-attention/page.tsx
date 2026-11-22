@@ -61,7 +61,7 @@ function Section({
   return (
     <section
       data-testid={`${idPrefix}-${section.kind}`}
-      className="rounded-lg border border-line p-4"
+      className="plate p-4"
     >
       {isSpearhead ? (
         <details>
@@ -108,14 +108,14 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
       <div>
-        <h1 className="text-2xl font-bold">Needs attention</h1>
+        <h1 className="page-title">Needs attention</h1>
         <AdminView show />
         <p className="text-sm text-muted" data-testid="gap-count">
           {total} gaps across {games.length} games
         </p>
       </div>
       <section className="space-y-2" data-testid="gaps-to-review">
-        <h2 className="text-lg font-semibold">To review</h2>
+        <h2 className="section-title">To review</h2>
         {review.length === 0 ? (
           <p className="text-sm text-muted">Nothing needs attention.</p>
         ) : (
@@ -125,7 +125,7 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
         )}
       </section>
       <section className="space-y-2" data-testid="gaps-accepted">
-        <h2 className="text-lg font-semibold">Accepted as unknown</h2>
+        <h2 className="section-title">Accepted as unknown</h2>
         <p className="text-sm text-muted">
           These {acceptedTotal} gaps in imported games can&apos;t be recovered. They stay marked as
           unknown or uncertain, and are never guessed.

@@ -35,7 +35,7 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
 
   return (
     <section className="space-y-3 border-t border-line pt-4" data-testid="unit-data-admin">
-      <h2 className="text-lg font-semibold">Unit data</h2>
+      <h2 className="section-title">Unit data</h2>
 
       {message && (
         <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">
@@ -93,7 +93,7 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
                           name="targetSourceId"
                           defaultValue={alias.closestSourceId ?? ""}
                           required
-                          className="w-full rounded border border-line-strong bg-surface px-2 py-1.5"
+                          className="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5"
                         >
                           <option value="" disabled>
                             Choose a unit
@@ -107,7 +107,7 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
                       </label>
                       <button
                         type="submit"
-                        className="rounded border border-line-strong px-3 py-1.5 text-sm"
+                        className="rounded-control border border-line-strong px-3 py-1.5 text-sm"
                       >
                         Confirm match
                       </button>
@@ -135,7 +135,7 @@ export default async function AdminPage({
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
-      <h1 className="text-2xl font-bold">Admin</h1>
+      <h1 className="page-title">Admin</h1>
       {admin ? (
         <>
           <AdminNav />
@@ -145,8 +145,8 @@ export default async function AdminPage({
             </p>
           )}
           <section className="space-y-2 border-t border-line pt-4">
-            <h2 className="text-lg font-semibold">Export</h2>
-            <a href="/admin/export/all.json" className="inline-block rounded border border-line-strong px-3 py-2 text-sm">
+            <h2 className="section-title">Export</h2>
+            <a href="/admin/export/all.json" className="inline-block rounded-control border border-line-strong px-3 py-2 text-sm">
               Download everything (JSON)
             </a>
             <details className="text-sm">
@@ -164,7 +164,7 @@ export default async function AdminPage({
             <CsrfField token={csrf!} />
             <button
               type="submit"
-              className="rounded border border-line-strong px-3 py-1.5 text-sm"
+              className="rounded-control border border-line-strong px-3 py-1.5 text-sm"
             >
               Sign out
             </button>
@@ -187,7 +187,7 @@ export default async function AdminPage({
               name="password"
               required
               autoComplete="current-password"
-              className="w-full rounded border border-line-strong bg-surface px-2 py-1.5"
+              className="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5"
             />
           </label>
           <button

@@ -65,7 +65,7 @@ export function ListEditor({
             setSaved(false);
           }}
           rows={14}
-          className="w-full rounded border border-line-strong bg-surface px-2 py-1.5 font-display tabular-nums text-base sm:text-sm"
+          className="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 font-display tabular-nums text-base sm:text-sm"
         />
       </label>
       <ListPreview result={result} override={override} onOverride={setOverride} names={names} />

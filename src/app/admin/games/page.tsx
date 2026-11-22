@@ -32,7 +32,7 @@ export default async function AdminGamesPage({
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Games</h1>
+      <h1 className="page-title">Games</h1>
       <AdminNav />
       {saved && <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">Game saved.</p>}
       <div className="flex flex-wrap gap-2 text-sm" aria-label="Filter by status">
@@ -72,7 +72,7 @@ export default async function AdminGamesPage({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {!game.deletedAt && (
-                    <Link href={`/admin/games/${game.id}`} className="rounded border border-line-strong px-3 py-2">
+                    <Link href={`/admin/games/${game.id}`} className="rounded-control border border-line-strong px-3 py-2">
                       Edit<span className="sr-only"> {title}</span>
                     </Link>
                   )}
@@ -80,7 +80,7 @@ export default async function AdminGamesPage({
                     <CsrfField token={csrf} />
                     <input type="hidden" name="gameId" value={game.id} />
                     <input type="hidden" name="deleted" value={game.deletedAt ? "false" : "true"} />
-                    <button type="submit" className="rounded border border-line-strong px-3 py-2">
+                    <button type="submit" className="rounded-control border border-line-strong px-3 py-2">
                       {game.deletedAt ? "Restore" : "Delete"}<span className="sr-only"> {title}</span>
                     </button>
                   </form>

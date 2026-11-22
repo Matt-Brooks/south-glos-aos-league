@@ -18,7 +18,7 @@ export default async function NewGamePage() {
 
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Record a game</h1>
+      <h1 className="page-title">Record a game</h1>
       <AdminNav />
       <GameWizard csrf={csrf} initial={emptyGameInput(randomUUID(), today, defaultHandbookYear(today, options.reference.handbooks))} {...options} />
     </main>

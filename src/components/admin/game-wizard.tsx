@@ -60,8 +60,8 @@ const GAME_CHOICES = [
 ] as const;
 
 const STEPS = ["Game", "Players", "Lists", "Scores", "Screenshots", "Review"];
-const field = "w-full rounded border border-line-strong bg-surface px-2 py-2 text-base ";
-const button = "min-h-11 rounded border border-line-strong px-4 text-sm font-medium disabled:opacity-50 ";
+const field = "w-full rounded-control border border-line-strong bg-surface px-2 py-2 text-base ";
+const button = "min-h-11 rounded-control border border-line-strong px-4 text-sm font-medium disabled:opacity-50 ";
 const primary = "min-h-11 rounded bg-ember px-4 text-sm font-medium text-on-ember disabled:opacity-50";
 
 const numberOrNull = (value: string) => {
@@ -88,7 +88,7 @@ function VpInput({ label, value, onChange }: { label: string; value: number | nu
       min={0}
       value={value ?? ""}
       onChange={(event) => onChange(numberOrNull(event.target.value))}
-      className="h-11 w-full min-w-0 rounded border border-line-strong bg-surface px-1 text-center text-base"
+      className="h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-1 text-center text-base"
     />
   );
 }
@@ -410,7 +410,7 @@ export function GameWizard(props: WizardProps) {
   if (!gameChosen) {
     return (
       <section className="space-y-3" data-ready={draftLoaded ? "true" : undefined} data-testid="game-choice">
-        <h2 className="text-lg font-semibold">Which game was it?</h2>
+        <h2 className="section-title">Which game was it?</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {GAME_CHOICES.map((choice) => (
             <button

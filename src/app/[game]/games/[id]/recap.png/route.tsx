@@ -8,11 +8,11 @@ import { SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-const INK = "#171717";
-const MUTED = "#6b6a65";
-const GRID = "#e1e0d9";
-const SURFACE = "#fcfcfb";
-const COLOURS = ["#1baf7a", "#6250d6"];
+const INK = "#f6f0e7";
+const MUTED = "#c0b7ad";
+const GRID = "#3d383d";
+const SURFACE = "#1d1a1e";
+const COLOURS = ["#f48a3f", "#86c2f5"];
 const CHART = { width: 540, height: 340 };
 const BOX = { left: 44, right: 430, top: 14, bottom: 300 };
 

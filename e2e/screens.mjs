@@ -30,7 +30,8 @@ const browser = await chromium.launch();
 for (const width of [390, 1440]) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
   for (const path of only.length > 0 ? only : PAGES) {
-    await page.goto(base + path, { waitUntil: "networkidle" });
+    await page.goto(base + path, { waitUntil: "load" });
+    await page.waitForTimeout(350);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

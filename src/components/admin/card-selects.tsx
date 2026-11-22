@@ -1,6 +1,6 @@
 import type { ReferenceCard } from "@/lib/reference/resolve";
 
-const field = "w-full rounded border border-line-strong bg-surface px-2 py-2 text-base ";
+const field = "w-full rounded-control border border-line-strong bg-surface px-2 py-2 text-base ";
 
 /** Two dropdowns of this handbook's cards. The other slot's card is disabled. */
 export function CardSelects({

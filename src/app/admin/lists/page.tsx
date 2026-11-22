@@ -15,7 +15,7 @@ export default async function AdminListsPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Lists (n={rows.length})</h1>
+      <h1 className="page-title">Lists (n={rows.length})</h1>
       <AdminNav />
       <ul className="divide-y divide-line">
         {rows.map((list) => (

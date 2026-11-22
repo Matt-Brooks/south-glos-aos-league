@@ -23,7 +23,7 @@ export default async function EditGamePage({ params }: { params: Promise<{ id: s
 
   return (
     <main className="mx-auto max-w-xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">
+      <h1 className="page-title">
         Edit {loaded.gameNumber !== null ? `Game ${loaded.gameNumber}` : loaded.input.mode === "spearhead" ? "Spearhead game" : "draft"}
       </h1>
       <AdminNav />

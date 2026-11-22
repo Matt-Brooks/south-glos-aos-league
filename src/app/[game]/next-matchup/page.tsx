@@ -40,9 +40,9 @@ export default async function NextMatchupPage({
 
   return (
     <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
-      <h1 className="text-2xl font-bold">Next matchup</h1>
+      <h1 className="page-title">Next matchup</h1>
 
-      <form method="get" className="space-y-3 rounded-lg border border-line p-3">
+      <form method="get" className="space-y-3 plate p-3">
         <input type="hidden" name="set" value="1" />
         <fieldset>
           <legend className="mb-1 text-sm font-medium">Who&apos;s available?</legend>

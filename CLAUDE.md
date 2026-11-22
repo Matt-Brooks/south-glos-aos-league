@@ -89,6 +89,8 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Motion is subtle and must stop under `prefers-reduced-motion`. Animate shapes only (`chart-draw`, `chart-grow`), never text opacity, so contrast always holds.
 - Use only original shapes, icons and textures. Never use Games Workshop logos, artwork or official images.
 - Every chart has a table or text alternative and stays readable on a phone. Don't add a chart where a number or table is clearer.
+- Interactive charts are client components in `src/components/charts`, built with Visx: `EloExplorer` (tooltips, brush, zoom presets, keyboard, click-through) and `RunningScore` (linked table highlight). Sparklines and small multiples stay plain SVG. `playerColours` gives each player a distinct colour from their most-played faction.
+- For design review, run a production server and use `node e2e/screens.mjs <folder> <base URL>` to screenshot key pages at 390px and 1440px.
 
 ## Commands
 

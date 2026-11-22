@@ -30,7 +30,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Audit log (n={total})</h1>
+      <h1 className="page-title">Audit log (n={total})</h1>
       <AdminNav />
       {rows.length === 0 ? (
         <p className="text-sm text-muted">Nothing has been logged yet.</p>

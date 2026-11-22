@@ -58,7 +58,7 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
               setYearName(event.target.value);
               setRolled(null);
             }}
-            className="w-full rounded border border-line-strong bg-surface px-2 py-2 text-base"
+            className="w-full rounded-control border border-line-strong bg-surface px-2 py-2 text-base"
           >
             {years.map((y) => <option key={y.year} value={y.year}>{y.year}</option>)}
           </select>
@@ -106,7 +106,7 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
       </div>
 
       <div className="space-y-4 border-t border-line pt-4">
-        <h2 className="text-lg font-semibold">Plan tracker</h2>
+        <h2 className="section-title">Plan tracker</h2>
         {current.unknownPlanGames > 0 && (
           <p className="text-xs text-muted" data-testid="unknown-plan-note">
             {current.unknownPlanGames} of {current.games} games this year have no known plan, so a plan
