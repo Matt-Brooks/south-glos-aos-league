@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { withDb } from "../src/db";
+import { closeDb, withDb } from "../src/db";
 import { refreshUnitData } from "../src/lib/unit-data/refresh";
 import { getUnitDataSource } from "../src/lib/unit-data/sources";
 
@@ -28,7 +28,9 @@ async function main() {
   console.log(`List names to review: ${summary.unmatchedNames}`);
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : "Unit refresh failed");
-  process.exit(1);
-});
+main()
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : "Unit refresh failed");
+    process.exitCode = 1;
+  })
+  .finally(closeDb);

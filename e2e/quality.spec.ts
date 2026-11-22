@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./helpers";
 
 const VIEWPORTS = [
   { name: "phone", width: 380, height: 800 },
@@ -40,17 +41,9 @@ const ADMIN_ROUTES = [
   "/admin/audit",
 ];
 
-async function signIn(page: Page) {
-  await page.goto("/admin");
-  await page.getByLabel("Password").fill("e2e-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-}
-
 async function check(page: Page, path: string) {
   const response = await page.goto(path);
   expect.soft(response?.status(), `${path} status`).toBe(path === "/this-page-does-not-exist" ? 404 : 200);
-  await page.waitForLoadState("networkidle");
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

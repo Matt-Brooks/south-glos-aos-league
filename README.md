@@ -28,7 +28,9 @@ The site runs at http://localhost:3000.
 | `pnpm lint` | Run ESLint |
 | `pnpm typecheck` | Check types |
 | `pnpm test` | Run unit tests |
-| `pnpm test:e2e` | Run browser tests on a throwaway local database |
+| `pnpm test:e2e` | Build for production and run browser tests on a throwaway local database |
+| `pnpm verify` | Lint, typecheck and unit tests |
+| `pnpm verify:all` | Everything, including browser tests |
 | `pnpm db:migrate` | Apply the migrations in `drizzle/` |
 | `pnpm db:generate` | Create a migration after a schema change |
 | `pnpm seed` | Load `data/`, adding new records and keeping existing ones |

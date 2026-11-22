@@ -45,6 +45,10 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - The importer fails on any battleplan or tactic name that isn't in the file or its aliases. It never creates one.
 - Lists from the admin need exactly two different cards from the game's handbook. Imported lists whose source records no tactics stay blank rather than guessed.
 
+## Performance
+- Don't add route-level `loading.tsx` files. In production builds they stopped search-param links from navigating. Use `LinkPending` inside links instead.
+- Keep test-only packages out of deployed functions. Check `.next/server/app/**/*.nft.json` if function size grows.
+
 ## Conventions
 - Every statistic shows its sample size (n). Flag n < 5 as low-sample.
 - Mobile-first layouts. Charts must be readable at 380px wide.
@@ -65,7 +69,9 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - `pnpm dev`: start the development server on http://localhost:3000
 - `pnpm test`: run unit tests once with Vitest
 - `pnpm test:coverage`: run unit tests with a coverage report
-- `pnpm test:e2e`: run Playwright end-to-end tests against a fresh local database on port 3100 (no Neon needed)
+- `pnpm verify`: lint, typecheck and unit tests
+- `pnpm verify:all`: everything, including browser tests
+- `pnpm test:e2e`: build for production and run Playwright against a fresh local database on port 3100 (no Neon needed). Tag any test that changes data with `@mutates`
 - `pnpm lint`: run ESLint
 - `pnpm db:migrate`: apply the SQL migrations in drizzle/ using `DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`
 - `pnpm db:push`: push the Drizzle schema directly. Don't use it on a database with data, because it skips the data steps in migrations

@@ -116,3 +116,14 @@ test("stats pages fit a 380px screen", async ({ page }) => {
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
 });
+
+test("filter links change the page in a production build", async ({ page }) => {
+  await page.goto("/season");
+  await expect(page.getByTestId("season-scope")).toContainText("3 standard games");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: "2025-26" }).click();
+  await expect(page).toHaveURL(/year=2025-26/);
+  await expect(page.getByTestId("season-scope")).toContainText("17 standard games");
+  await page.goBack();
+  await expect(page.getByTestId("season-scope")).toContainText("3 standard games");
+});

@@ -1,6 +1,5 @@
 "use client";
 
-import { put } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createScreenshotUpload, saveGameAction } from "@/app/admin/actions";
@@ -329,6 +328,7 @@ export function GameWizard(props: WizardProps) {
         setErrors([ticket.error]);
         return;
       }
+      const { put } = await import("@vercel/blob/client");
       const blob = await put(ticket.pathname, file, {
         access: "public",
         token: ticket.token,

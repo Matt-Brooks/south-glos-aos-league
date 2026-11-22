@@ -2,27 +2,48 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
+const chromium = { ...devices["Desktop Chrome"] };
+
+/** Tests that change the shared database carry this tag and run last, one at a time. */
+const MUTATES = /@mutates/;
 
 export default defineConfig({
   testDir: "./e2e",
-  // The tests share one local database and one of them changes it.
-  fullyParallel: false,
-  workers: 1,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  reporter: "list",
+  retries: process.env.CI ? 1 : 0,
+  workers: process.env.CI ? 2 : 4,
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "setup", testMatch: /auth\.setup\.ts/, use: chromium },
+    {
+      name: "read-only",
+      dependencies: ["setup"],
+      fullyParallel: true,
+      grepInvert: MUTATES,
+      use: chromium,
+    },
+    {
+      name: "mutating",
+      dependencies: ["read-only"],
+      fullyParallel: false,
+      workers: 1,
+      grep: MUTATES,
+      use: chromium,
+    },
+  ],
   webServer: {
-    command: `pnpm exec tsx scripts/e2e-db.ts && pnpm exec next dev --turbopack --port ${port}`,
+    // A production build is what users get, and it serves pages far faster.
+    command: `pnpm exec tsx scripts/e2e-db.ts && pnpm exec next build --turbopack && pnpm exec next start --port ${port}`,
     url: baseURL,
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 180_000,
     env: {
       PGLITE_DATA_DIR: ".e2e-db",
+      E2E_LOCAL_DB: "1",
       UNIT_DATA_SOURCE: "fixture",
       ADMIN_PASSWORD: "e2e-password",
       SESSION_SECRET: "e2e-session-secret-at-least-32-characters",

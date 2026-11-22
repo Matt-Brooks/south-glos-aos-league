@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { withDb } from "../src/db";
+import { closeDb, withDb } from "../src/db";
 import { loadImport } from "../src/import/load";
 import { readImportSources } from "../src/import/read-sources";
 import { formatSummary, hasErrors } from "../src/import/report";
@@ -37,7 +37,9 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(closeDb);

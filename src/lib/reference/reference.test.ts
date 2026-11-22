@@ -1,9 +1,6 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { seededDb } from "../../test/db";
 import { saveGameAction, saveListAction } from "@/app/admin/actions";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
@@ -57,7 +54,7 @@ Vengorian Lord (220)`;
 
 const sources = readImportSources();
 const data = buildImport(sources);
-const pg = drizzle(new PGlite(), { schema });
+const pg = seededDb();
 const db = pg as unknown as AppDb;
 let reference: ReferenceOptions;
 let matt: number;
@@ -105,8 +102,6 @@ async function expectRejected(input: GameInput, message: RegExp) {
 
 beforeAll(async () => {
   holder.db = db;
-  await migrate(pg, { migrationsFolder: join(process.cwd(), "drizzle") });
-  await loadImport(pg, data);
   reference = await fetchReferenceOptions(db);
   const players = await db.select().from(schema.players);
   const factions = await db.select().from(schema.factions);

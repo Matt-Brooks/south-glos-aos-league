@@ -1,4 +1,5 @@
 import { matchKey } from "../armies/names";
+import { groupBy } from "../group";
 
 export interface IndexedUnit {
   id: number;
@@ -40,11 +41,7 @@ export function buildUnitIndex(
   aliases: AliasRow[],
   version: UnitIndex["version"],
 ): UnitIndex {
-  const byKey = new Map<string, IndexedUnit[]>();
-  for (const unit of units) {
-    const key = matchKey(unit.name);
-    byKey.set(key, [...(byKey.get(key) ?? []), unit]);
-  }
+  const byKey = groupBy(units, (unit) => matchKey(unit.name));
   return {
     byKey,
     bySourceId: new Map(units.map((unit) => [unit.sourceId, unit])),

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "@/components/link-pending";
 import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { withDb } from "@/db";
@@ -70,6 +71,7 @@ export default async function SeasonPage({
               className={`rounded px-3 py-2 ${option === year ? "bg-foreground text-background" : "border border-black/20 dark:border-white/25"}`}
             >
               {option}
+              <LinkPending />
             </Link>
           ))}
         </nav>

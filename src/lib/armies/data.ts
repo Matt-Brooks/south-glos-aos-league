@@ -2,6 +2,7 @@ import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { isPublicGame } from "../games";
+import { groupBy } from "../group";
 import type { ArmyEnhancement, ArmyList, ArmyListUnit } from "./types";
 
 const {
@@ -65,10 +66,7 @@ export async function fetchArmyLists(db: AppDb): Promise<ArmyList[]> {
     units.set(row.listId, current);
   }
 
-  const tactics = new Map<number, string[]>();
-  for (const row of tacticRows) {
-    tactics.set(row.listId, [...(tactics.get(row.listId) ?? []), row.tactic]);
-  }
+  const tactics = groupBy(tacticRows, (row) => row.listId);
 
   const owners = new Map<number, string>();
   for (const row of seatRows) {
@@ -97,7 +95,7 @@ export async function fetchArmyLists(db: AppDb): Promise<ArmyList[]> {
     factionTerrainPoints: list.factionTerrainPoints,
     drops: list.drops,
     wounds: list.wounds,
-    tactics: tactics.get(list.id) ?? [],
+    tactics: (tactics.get(list.id) ?? []).map((row) => row.tactic),
     units: units.get(list.id) ?? [],
   }));
 }

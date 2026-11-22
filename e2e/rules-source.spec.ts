@@ -65,7 +65,7 @@ test("key pages fit a 380px screen", async ({ page }) => {
   }
 });
 
-test("only a signed-in admin can override a rules source", async ({ page }) => {
+test("only a signed-in admin can override a rules source", { tag: "@mutates" }, async ({ page }) => {
   await page.goto("/games");
   await page
     .getByTestId("game-2")

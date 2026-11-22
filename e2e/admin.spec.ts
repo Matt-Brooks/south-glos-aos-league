@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn, signInWithForm } from "./helpers";
 
 const LIST = `1000 Infantry 960/1000 pts
 Soulblight Gravelords
@@ -26,13 +27,6 @@ Vengorian Lord (220)
 Faction Terrain
 Cursed Sepulchre`;
 
-async function signIn(page: Page) {
-  await page.goto("/admin");
-  await page.getByLabel("Password").fill("e2e-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-}
-
 const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
 
 test("admin pages and exports need a session", async ({ page, request }) => {
@@ -45,13 +39,13 @@ test("admin pages and exports need a session", async ({ page, request }) => {
   expect((await request.get("/admin/export/games.csv")).status()).toBe(404);
 });
 
-test("the session cookie is httpOnly and sameSite strict", async ({ page, context }) => {
-  await signIn(page);
+test("the session cookie is httpOnly and sameSite strict", { tag: "@mutates" }, async ({ page, context }) => {
+  await signInWithForm(page);
   const cookie = (await context.cookies()).find((c) => c.name === "admin_session");
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict" });
 });
 
-test("record a game on a phone, from draft to the public stats", async ({ page }) => {
+test("record a game on a phone, from draft to the public stats", { tag: "@mutates" }, async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
   await signIn(page);
   await page.goto("/admin/games/new");
@@ -78,7 +72,9 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await page.getByLabel("Paste Matt's army list").fill(LIST);
   await expect(page.getByTestId("preview-points")).toContainText("960 points, adds up correctly");
   await expect(page.getByTestId("list-preview")).toContainText("Cursed Sepulchre");
-  await page.waitForTimeout(400);
+  await expect
+    .poll(() => page.evaluate(() => Object.values(localStorage).some((value) => value.includes("Vargheists (120)"))))
+    .toBe(true);
   await page.reload();
   await page.locator('[data-ready="true"]').waitFor();
   await expect(page.getByText("Restored your unsaved draft.")).toBeVisible();
@@ -202,7 +198,7 @@ test("dropdowns follow the handbook and unrecognised names must be resolved", as
   await page.evaluate(() => localStorage.clear());
 });
 
-test("edit a list and download exports", async ({ page }) => {
+test("edit a list and download exports", { tag: "@mutates" }, async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/lists");
   await page.getByRole("link", { name: "Gsg" }).first().click();
@@ -219,14 +215,15 @@ test("edit a list and download exports", async ({ page }) => {
   expect((await page.request.get("/admin/export/login_attempts.csv")).status()).toBe(404);
 });
 
-test("a mutation without a valid CSRF token is refused", async ({ page }) => {
+test("a mutation without a valid CSRF token is refused", { tag: "@mutates" }, async ({ page }) => {
   await signIn(page);
   await page.goto("/admin/games?status=confirmed");
   const form = page.locator("form").filter({ has: page.getByRole("button", { name: /^Delete/ }) }).first();
   await form.locator('input[name="csrf"]').evaluate((el: HTMLInputElement) => { el.value = "forged"; });
   const before = await page.getByRole("link", { name: /^Confirmed/ }).innerText();
+  const refused = page.waitForResponse((r) => r.request().method() === "POST");
   await form.getByRole("button", { name: /^Delete/ }).click();
-  await page.waitForTimeout(800);
+  await refused;
   await page.goto("/admin/games?status=confirmed");
   await expect(page.getByRole("link", { name: /^Confirmed/ })).toHaveText(before);
 });

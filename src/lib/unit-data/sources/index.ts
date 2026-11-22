@@ -1,3 +1,4 @@
+import { usesLocalDb } from "../../../db";
 import type { UnitDataSource } from "../types";
 import { createFixtureSource } from "./fixture";
 import { createGitHubSource } from "./github";
@@ -6,7 +7,7 @@ import { createGitHubSource } from "./github";
 export function getUnitDataSource(): UnitDataSource {
   if (
     process.env.UNIT_DATA_SOURCE === "fixture" &&
-    process.env.NODE_ENV !== "production"
+    (process.env.NODE_ENV !== "production" || usesLocalDb())
   ) {
     return createFixtureSource("b");
   }

@@ -17,6 +17,7 @@
 /blob-report/
 /playwright/.cache/
 /.e2e-db/
+/.e2e-auth.json
 
 # third-party data being audited, never committed
 /.scratch/
