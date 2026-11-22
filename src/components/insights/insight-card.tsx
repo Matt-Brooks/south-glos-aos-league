@@ -4,14 +4,15 @@ import { SampleSize } from "@/components/sample-size";
 import { formatPercent } from "@/lib/format";
 import type { Tally } from "@/lib/stats/record";
 
-/** One insight: the finding, its chart and its count. Admins also see data notes. */
+/** One insight: the finding, its chart, its count and how it was calculated. */
 export function InsightCard({
   id,
   title,
   headline,
   n,
   unit = "games",
-  caveat,
+  method,
+  adminNote,
   admin,
   children,
 }: {
@@ -20,7 +21,10 @@ export function InsightCard({
   headline: string;
   n: number;
   unit?: string;
-  caveat: ReactNode;
+  /** Definitions and method, shown to everyone. */
+  method: ReactNode;
+  /** Confidence and data coverage, shown only to admins. */
+  adminNote: ReactNode;
   admin: boolean;
   children: ReactNode;
 }) {
@@ -43,10 +47,14 @@ export function InsightCard({
         </p>
       </div>
       {children}
+      <p className="rounded bg-black/[.04] px-2 py-1.5 text-xs dark:bg-white/[.07]" data-testid={`method-${id}`}>
+        <span className="font-semibold">How this is calculated: </span>
+        {method}
+      </p>
       {admin && (
-        <p className="rounded bg-black/[.04] px-2 py-1.5 text-xs dark:bg-white/[.07]" data-testid={`caveat-${id}`}>
-          <span className="font-semibold">Data notes: </span>
-          {caveat}
+        <p className="rounded border border-black/10 px-2 py-1.5 text-xs dark:border-white/15" data-testid={`admin-note-${id}`}>
+          <span className="font-semibold">Admin notes: </span>
+          {adminNote}
         </p>
       )}
     </section>

@@ -43,6 +43,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - The data keeps every confidence value and note. This only controls what is displayed.
 - The public sees no confidence labels, match or parser notes, sources, or 'inferred' markers. High and Medium matches show nothing.
 - The one exception is a Low match: a small flag next to it and a short Data notes panel, on that game's page only.
+- Insight cards explain how each figure is calculated and define terms for everyone. Confidence, inferred data and coverage notes stay in the admin notes.
 - Admin-only details are decided on the server with `isAdmin` and never sent to the public, including in props to client components or through search.
 - `/<game>/needs-attention` returns 404 unless signed in as admin. Pages showing extra details to admins carry the `AdminView` indicator.
 

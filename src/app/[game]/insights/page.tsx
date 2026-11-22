@@ -173,12 +173,18 @@ export default async function InsightsPage({
               : `The player who went first won ${first.overall.wins} of ${first.n} games (${formatPercent(first.overall.winRate)}).`
           }
           n={first.n}
-          caveat={
+          method={
             <>
-              First player is game-level, and turn order can change each round. Sources:{" "}
-              {first.recorded} from BG Stats, {first.inferred} inferred
-              {first.missing > 0 ? `, and ${first.missing} games with no first player are left out` : ""}.{" "}
-                          </>
+                Compares the win rate of whoever took the first turn. First player is recorded once
+                per game, although turn order can change each round. Games with no recorded first
+                player are left out.
+              </>
+          }
+          adminNote={
+            <>
+                Sources: {first.recorded} from BG Stats, {first.inferred} inferred
+                {first.missing > 0 ? <>, and {first.missing} games with no first player are left out</> : ""}.
+              </>
           }
         >
           <RateBars rows={[{ key: "Went first", tally: first.overall }]} />
@@ -207,12 +213,16 @@ export default async function InsightsPage({
             }
             n={underdog.n}
             unit="rounds with an underdog"
-            caveat={
+            method={
               <>
                 The underdog is whoever is behind on cumulative score before a round. Round 1 and
-                the {underdog.levelRounds} rounds that started level have no underdog. This uses{" "}
-                {underdog.games} games, and rounds in one game aren&apos;t independent.
+                the {underdog.levelRounds} rounds that started level have no underdog. A comeback is
+                a game won by a player who trailed at the start of a round. This uses{" "}
+                {gameCount(underdog.games)} with all five rounds recorded.
               </>
+            }
+            adminNote={
+              <>Rounds in one game aren&apos;t independent.</>
             }
           >
             <ValueBars
@@ -257,11 +267,14 @@ export default async function InsightsPage({
                 : `The leader after round 2 won ${leaders.won} of ${leaders.n} games, drew ${leaders.drew} and lost ${leaders.lost}.`
             }
             n={leaders.n}
-            caveat={
+            method={
               <>
-                A swing is the VP gap between the players in one round. It shows how far a round
-                moved the score, not why.
+                The round 2 leader is whoever has the higher cumulative score after round 2. A swing
+                is the VP gap between the players in a single round.
               </>
+            }
+            adminNote={
+              <>A swing shows how far a round moved the score, not why.</>
             }
           >
             <ValueBars
@@ -308,7 +321,13 @@ export default async function InsightsPage({
                 : `${topPlans.map((row) => row.plan).join(" and ")} had the highest average combined score, at ${formatAverage(bestCombined)} VP from ${gameCount(topPlans.reduce((sum, row) => sum + row.n, 0))}.`
             }
             n={plans.n}
-            caveat={
+            method={
+              <>
+                Combined score is both players&apos; final VP added together, averaged across the
+                games on that plan. Only games with a confirmed battleplan are included.
+              </>
+            }
+            adminNote={
               <>
                 Only High-confidence plans are counted, so {plans.excluded} games with an uncertain
                 or unknown plan are left out. Points level and players differ between plans.
@@ -352,12 +371,19 @@ export default async function InsightsPage({
             }
             n={tactics.n}
             unit="list uses"
-            caveat={
+            method={
+              <>
+                Pick rate is the share of confirmed lists that chose a card. Scored shows how often a
+                picked card scored, where the game names its tactics. Game tactic VP is a
+                player&apos;s total for both cards in a game.
+              </>
+            }
+            adminNote={
               <>
                 Picks come from High-confidence lists, and players can change a card on the day.{" "}
-                {tactics.excluded} list uses are left out. Which tactics actually scored is named
-                for only {tactics.namedGames} {tactics.namedGames === 1 ? "game" : "games"}. Game tactic VP is the player&apos;s total for both
-                cards, and some round splits may be inferred from partly hidden screenshots.
+                {tactics.excluded} list uses are left out. Which tactics scored is named for only{" "}
+                {gameCount(tactics.namedGames)}, and some round splits may be inferred from partly
+                hidden screenshots.
               </>
             }
           >
@@ -434,14 +460,19 @@ export default async function InsightsPage({
                 : `${objectives.decidedByTactics.length} of ${objectives.decisive} winners didn't lead on objectives and needed their tactics to win.`
             }
             n={objectives.n}
-            caveat={
+            method={
               <>
-                Uses the {gameCount(objectives.n)} with a split
+                Uses the {gameCount(objectives.n)} that split each player&apos;s score into objectives
+                and battle tactics. A game counts as decided by tactics when the winner didn&apos;t
+                lead on objectives alone.
+              </>
+            }
+            adminNote={
+              <>
                 {roundGames.length > objectives.n
-                  ? `, leaving out ${gameCount(roundGames.length - objectives.n)} with round totals only`
+                  ? <>Leaves out {gameCount(roundGames.length - objectives.n)} with round totals only. </>
                   : ""}
-                . A game counts as decided by tactics when the winner didn&apos;t lead on objectives alone. That
-                ignores how objectives and tactics affect each other during play.
+                This ignores how objectives and tactics affect each other during play.
               </>
             }
           >
@@ -504,11 +535,17 @@ export default async function InsightsPage({
                 : "No games in this view have a points level."
             }
             n={levels.reduce((sum, row) => sum + row.n, 0)}
-            caveat={
+            method={
+              <>
+                Average VP is per player. Combined is both players&apos; scores added together, margin
+                is the gap between them, and first won is how often the first player won.
+              </>
+            }
+            adminNote={
               <>
                 {levels.length > 1
-                  ? "The league moved up in points over time, so level is mixed up with experience, handbook and army changes. Every game has one result, so compare a player's record across levels rather than an overall win rate. "
-                  : "Only one points level is in this view, so levels can't be compared. "}
+                  ? "The league moved up in points over time, so level is mixed up with experience, handbook and army changes."
+                  : "Only one points level is in this view, so levels can't be compared."}
               </>
             }
           >
@@ -592,7 +629,15 @@ export default async function InsightsPage({
             headline={`Index lists won ${rules.index.wins} of ${rules.index.n} and battletome lists won ${rules.battletome.wins} of ${rules.battletome.n}.`}
             n={rules.index.n + rules.battletome.n}
             unit="list uses"
-            caveat="This covers standard games with a matched or possible list. It describes results so far and doesn't show that either rules source is stronger."
+            method={
+              <>
+                A list counts as battletome if the game was on or after that faction&apos;s battletome
+                release, and index if it was before. Head to head covers games with one of each.
+              </>
+            }
+            adminNote={
+              <>This covers standard games with a matched or possible list.</>
+            }
           >
             <div className="grid grid-cols-2 gap-2">
               <GroupStats title="Index" group={rules.index} />
