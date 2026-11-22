@@ -1,3 +1,4 @@
+import { resolveName } from "../lib/reference/resolve";
 import { defaultRulesSource, type FactionRelease } from "../lib/rules-source";
 import { parseCsv } from "./csv";
 import {
@@ -24,6 +25,7 @@ import type {
   RawBgStats,
   RawList,
   RawMatchedGame,
+  RawReference,
   RawRoundPlayer,
   ValidationIssue,
 } from "./types";
@@ -50,6 +52,89 @@ export function calculateListPoints(list: ImportList): number {
     (list.battleFormationPoints ?? 0) +
     (list.manifestationLorePoints ?? 0)
   );
+}
+
+/** Checks the file itself, so a bad edit can't reach the database. */
+function validateReference(reference: RawReference, issues: ValidationIssue[]) {
+  const fail = (code: string, where: string, message: string) =>
+    issues.push({ severity: "error", code, where, message });
+  const repeats = (values: string[]) =>
+    [...new Set(values.filter((value, i) => values.indexOf(value) !== i))];
+
+  for (const season of repeats(reference.handbooks.map((h) => h.season))) {
+    fail("reference_duplicate", "reference file", `Handbook ${season} appears twice`);
+  }
+  for (const h of reference.handbooks) {
+    for (const name of repeats(h.battleplans.map((p) => p.name))) {
+      fail("reference_duplicate", h.season, `Battleplan "${name}" appears twice`);
+    }
+    for (const slot of repeats(h.battleplans.map((p) => `table ${p.table}, D6 ${p.d6}`))) {
+      fail("reference_duplicate", h.season, `Two battleplans use ${slot}`);
+    }
+    for (const name of repeats(h.battle_tactic_cards.map((c) => c.name))) {
+      fail("reference_duplicate", h.season, `Tactic card "${name}" appears twice`);
+    }
+    for (const card of h.battle_tactic_cards) {
+      if ([...card.tactics.map((t) => t.tier)].sort().join() !== "Affray,Domination,Strike") {
+        fail("reference_tiers", h.season, `Tactic card "${card.name}" needs one Affray, Strike and Domination tactic`);
+      }
+    }
+  }
+  const planNames = reference.handbooks.flatMap((h) => h.battleplans.map((p) => p.name));
+  const cardNames = reference.handbooks.flatMap((h) => h.battle_tactic_cards.map((c) => c.name));
+  for (const [alias, target] of Object.entries(reference.aliases.battleplans)) {
+    if (!planNames.includes(target)) {
+      fail("reference_alias", "aliases", `Battleplan alias "${alias}" points at unknown "${target}"`);
+    }
+  }
+  for (const [alias, target] of Object.entries(reference.aliases.battle_tactic_cards)) {
+    if (!cardNames.includes(target)) {
+      fail("reference_alias", "aliases", `Tactic card alias "${alias}" points at unknown "${target}"`);
+    }
+  }
+}
+
+/** The canonical card name. An unknown name is an error, never a new card. */
+function resolveCard(
+  name: string,
+  season: string | null,
+  reference: RawReference,
+  where: string,
+  issues: ValidationIssue[],
+): string {
+  const handbook = reference.handbooks.find((h) => h.season === season);
+  const canonical = handbook
+    ? resolveName(name, reference.aliases.battle_tactic_cards, handbook.battle_tactic_cards.map((c) => c.name))
+    : null;
+  if (canonical) return canonical;
+  issues.push({
+    severity: "error",
+    code: "unknown_tactic_card",
+    where,
+    message: `Tactic card "${name}" is not in the ${season ?? "unknown"} handbook or its aliases`,
+  });
+  return name;
+}
+
+function resolvePlan(
+  name: string,
+  season: string | null,
+  reference: RawReference,
+  where: string,
+  issues: ValidationIssue[],
+): string {
+  const handbook = reference.handbooks.find((h) => h.season === season);
+  const canonical = handbook
+    ? resolveName(name, reference.aliases.battleplans, handbook.battleplans.map((p) => p.name))
+    : null;
+  if (canonical) return canonical;
+  issues.push({
+    severity: "error",
+    code: "unknown_battleplan",
+    where,
+    message: `Battleplan "${name}" is not in the ${season ?? "unknown"} handbook or its aliases`,
+  });
+  return name;
 }
 
 function buildUnits(raw: RawList, where: string, issues: ValidationIssue[]) {
@@ -116,6 +201,7 @@ function buildList(
   raw: RawList,
   where: string,
   issues: ValidationIssue[],
+  reference: RawReference,
 ): ImportList {
   const faction = resolveFaction(raw.faction);
   if (!faction) {
@@ -127,7 +213,12 @@ function buildList(
     });
   }
 
-  const { tactics, repaired } = normaliseTactics(raw.battle_tactics);
+  const { tactics: repairedNames, repaired } = normaliseTactics(raw.battle_tactics);
+  const tactics = [
+    ...new Set(
+      repairedNames.map((name) => resolveCard(name, raw.generals_handbook, reference, where, issues)),
+    ),
+  ];
   if (repaired) {
     issues.push({
       severity: "warning",
@@ -162,6 +253,7 @@ function buildList(
       tactic,
       source: raw.battle_tactics_source ?? null,
     })),
+    tacticCards: null,
   };
 
   const calculated = calculateListPoints(list);
@@ -183,7 +275,7 @@ function registerList(
   where: string,
   issues: ValidationIssue[],
 ) {
-  const fingerprint = JSON.stringify({ ...list, tactics: undefined });
+  const fingerprint = JSON.stringify({ ...list, tactics: undefined, tacticCards: undefined });
   const existing = lists.get(list.sourceKey);
   if (!existing) {
     lists.set(list.sourceKey, { list, fingerprint });
@@ -209,6 +301,8 @@ function buildRounds(
   scores: Map<string, number | null>,
   where: string,
   issues: ValidationIssue[],
+  season: string | null,
+  reference: RawReference,
 ) {
   const rounds: ImportRound[] = [];
   const tacticsScored: ImportGame["tacticsScored"] = [];
@@ -236,9 +330,9 @@ function buildRounds(
     for (const [name, scoredIn] of Object.entries(
       rawPlayer.tactics_scored_by_round ?? {},
     )) {
-      const { tactics } = normaliseTactics([name]);
+      const tactic = resolveCard(name, season, reference, `${where} (${player})`, issues);
       for (const round of scoredIn) {
-        tacticsScored.push({ player, tactic: tactics[0], round });
+        tacticsScored.push({ player, tactic, round });
       }
     }
   }
@@ -292,6 +386,7 @@ function buildLeagueGames(
   lists: Map<string, { list: ImportList; fingerprint: string }>,
   releases: FactionRelease[],
   issues: ValidationIssue[],
+  reference: RawReference,
 ): ImportGame[] {
   const byDate = <T extends { date: string }>(rows: T[]) =>
     rows
@@ -415,7 +510,7 @@ function buildLeagueGames(
 
       let listKey: string | null = null;
       if (source.list) {
-        const list = buildList(source.list, `${where} (${seat.player})`, issues);
+        const list = buildList(source.list, `${where} (${seat.player})`, issues, reference);
         registerList(lists, list, where, issues);
         listKey = list.sourceKey;
         handbooks.add(list.handbookYear);
@@ -440,7 +535,11 @@ function buildLeagueGames(
     }
 
     const scores = new Map(seats.map((s) => [s.player, s.score]));
-    const { rounds, tacticsScored } = buildRounds(json, scores, where, issues);
+    const season = [...handbooks][0] ?? null;
+    const { rounds, tacticsScored } = buildRounds(json, scores, where, issues, season, reference);
+    const battleplan = json.battle_plan.name
+      ? resolvePlan(json.battle_plan.name, season, reference, where, issues)
+      : null;
 
     games.push({
       sourceKey: `league:${json.game_no}`,
@@ -449,8 +548,8 @@ function buildLeagueGames(
       recordedOn: playedOn !== json.date ? json.date : null,
       mode: "standard",
       pointsLevel: parsePointsLevel(row.board_points),
-      handbookYear: [...handbooks][0] ?? null,
-      battleplan: json.battle_plan.name,
+      handbookYear: season,
+      battleplan,
       battleplanMatchConfidence: json.battle_plan.match_confidence,
       battleplanMatchNotes: json.battle_plan.notes,
       firstPlayer,
@@ -575,6 +674,7 @@ function buildSpearheadGames(
 export function buildImport(sources: ImportSources): ImportData {
   const issues: ValidationIssue[] = [];
   const lists = new Map<string, { list: ImportList; fingerprint: string }>();
+  validateReference(sources.reference, issues);
 
   const factionReleases = sources.releases.flatMap((release) => {
     const faction = resolveFaction(release.faction);
@@ -603,6 +703,7 @@ export function buildImport(sources: ImportSources): ImportData {
     lists,
     factionReleases,
     issues,
+    sources.reference,
   );
   const spearhead = buildSpearheadGames(sources.bgStats, issues);
   const games = [...league, ...spearhead];
@@ -611,22 +712,18 @@ export function buildImport(sources: ImportSources): ImportData {
     ...new Set(games.flatMap((g) => g.players.map((p) => p.player))),
   ].sort();
 
-  const plans = new Map<string, { name: string; handbookYear: string }>();
-  for (const game of games) {
-    if (!game.battleplan) continue;
-    if (!game.handbookYear) {
+  // Tactics can be merged across games, so the two cards are settled here.
+  for (const { list } of lists.values()) {
+    if (list.tactics.length === 2) {
+      list.tacticCards = [list.tactics[0].tactic, list.tactics[1].tactic];
+    } else if (list.tactics.length > 0) {
       issues.push({
         severity: "error",
-        code: "handbook",
-        where: game.sourceKey,
-        message: `Battleplan ${game.battleplan} has no handbook year`,
+        code: "tactic_card_count",
+        where: `List "${list.name}"`,
+        message: `Needs exactly two different tactic cards but has [${list.tactics.map((t) => t.tactic).join(", ")}]`,
       });
-      continue;
     }
-    plans.set(`${game.battleplan}|${game.handbookYear}`, {
-      name: game.battleplan,
-      handbookYear: game.handbookYear,
-    });
   }
 
   return {
@@ -637,7 +734,7 @@ export function buildImport(sources: ImportSources): ImportData {
     })),
     factions: FACTIONS,
     factionReleases,
-    battleplans: [...plans.values()],
+    reference: sources.reference,
     lists: [...lists.values()].map((entry) => entry.list),
     games,
     issues,

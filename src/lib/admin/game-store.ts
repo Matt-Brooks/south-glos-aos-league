@@ -4,6 +4,11 @@ import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { ADMIN_FIRST_PLAYER_SOURCE } from "../confidence";
 import { formatList, parseList, type ParsedList } from "../list-parser";
+import { fetchReferenceOptions } from "../reference/queries";
+import {
+  cardProblems,
+  type ReferenceOptions,
+} from "../reference/resolve";
 import { defaultRulesSource } from "../rules-source";
 import {
   ROUND_NUMBERS,
@@ -106,6 +111,36 @@ const listColumns = (parsed: ParsedList, factionId: number, rawText: string) => 
   rawText,
 });
 
+const cardNames = (ids: number[], reference: ReferenceOptions) =>
+  ids.map((id) => reference.cards.find((card) => card.id === id)!.name);
+
+/** Points a kept list at new cards, keeping its tactic names in step. */
+async function setListCards(
+  tx: Tx,
+  list: { id: number; card1: number | null; card2: number | null },
+  ids: number[],
+  reference: ReferenceOptions,
+  who: string,
+) {
+  const previous = [list.card1, list.card2].filter((id): id is number => id !== null);
+  if (ids.length === 0 || [...previous].sort().join() === [...ids].sort().join()) return;
+  await tx
+    .update(lists)
+    .set({ tacticCard1Id: ids[0], tacticCard2Id: ids[1] })
+    .where(eq(lists.id, list.id));
+  await tx.delete(listTactics).where(eq(listTactics.listId, list.id));
+  await tx.insert(listTactics).values(
+    cardNames(ids, reference).map((tactic) => ({ listId: list.id, tactic, source: "Admin" })),
+  );
+  await tx.insert(auditLog).values({
+    who,
+    action: "update_list_cards",
+    entity: `list:${list.id}`,
+    before: { tacticCardIds: previous },
+    after: { tacticCardIds: ids },
+  });
+}
+
 /** Resolves the list for a seat, creating one from pasted text if needed. */
 async function resolveSeatList(
   tx: Tx,
@@ -115,12 +150,20 @@ async function resolveSeatList(
   factionNames: Map<number, string>,
   factionIds: Map<string, number>,
   who: string,
-  previous?: { listId: number | null; factionId: number | null },
+  previous: { listId: number | null; factionId: number | null } | undefined,
+  reference: ReferenceOptions,
 ): Promise<number | null> {
   if (seat.listMode === "none") return null;
   if (seat.listMode === "keep") {
     const [row] = await tx
-      .select({ id: lists.id, factionId: lists.factionId, name: factions.name })
+      .select({
+        id: lists.id,
+        factionId: lists.factionId,
+        name: factions.name,
+        handbookYear: lists.handbookYear,
+        card1: lists.tacticCard1Id,
+        card2: lists.tacticCard2Id,
+      })
       .from(lists)
       .innerJoin(factions, eq(lists.factionId, factions.id))
       .where(eq(lists.id, seat.listId!));
@@ -131,6 +174,12 @@ async function resolveSeatList(
         `Player ${seatIndex + 1} is playing ${factionNames.get(seat.factionId)} but the list is ${row.name}.`,
       ]);
     }
+    if (row.handbookYear !== input.handbookYear) {
+      throw new AdminInputError([
+        `Player ${seatIndex + 1}'s list is for handbook ${row.handbookYear}, but this game is ${input.handbookYear}.`,
+      ]);
+    }
+    await setListCards(tx, row, seat.tacticCardIds, reference, who);
     return row.id;
   }
 
@@ -151,14 +200,20 @@ async function resolveSeatList(
     .insert(lists)
     .values({
       ...listColumns(parsed, factionId, seat.listText),
+      tacticCard1Id: seat.tacticCardIds[0],
+      tacticCard2Id: seat.tacticCardIds[1],
       sourceKey: `admin:${randomUUID()}`,
       sourceApp: parsed.sourceApp ?? "Pasted in admin",
       postedAt: `${input.playedOn} 00:00:00`,
       postedBy: null,
-      handbookYear: parsed.handbookYear ?? input.handbookYear,
+      handbookYear: input.handbookYear,
     })
     .returning({ id: lists.id });
-  await writeListContents(tx, created.id, parsed);
+  // The chosen cards are stored, so an unrecognised pasted name never is.
+  await writeListContents(tx, created.id, {
+    ...parsed,
+    tactics: cardNames(seat.tacticCardIds, reference),
+  });
   await tx.insert(auditLog).values({
     who,
     action: "create_list",
@@ -200,7 +255,21 @@ export async function saveGame(
       throw new AdminInputError(["A saved game's mode can't be changed."]);
     }
 
+    const reference = await fetchReferenceOptions(tx);
+    const keptIds = input.seats.flatMap((seat) =>
+      seat.listMode === "keep" && seat.listId !== null ? [seat.listId] : [],
+    );
+    const keptRows =
+      keptIds.length === 0
+        ? []
+        : await tx
+            .select({ id: lists.id, card1: lists.tacticCard1Id })
+            .from(lists)
+            .where(inArray(lists.id, keptIds));
+
     const errors = validateGame(input, status, {
+      reference,
+      listsWithoutCards: new Set(keptRows.filter((row) => row.card1 === null).map((row) => row.id)),
       // A result with no score or faction came from the source, so it can stay.
       allowMissingScores:
         before?.seats.some((seat) => seat.score === null || seat.factionId === null) ?? false,
@@ -225,27 +294,7 @@ export async function saveGame(
       .innerJoin(factions, eq(factionReleases.factionId, factions.id));
 
     const isStandard = input.mode === "standard";
-    const planName = isStandard ? input.battleplan.trim() : "";
-    let battleplanId: number | null = null;
-    if (planName) {
-      const year = input.handbookYear!;
-      const planWhere = and(eq(battleplans.name, planName), eq(battleplans.handbookYear, year));
-      let [plan] = await tx.select({ id: battleplans.id }).from(battleplans).where(planWhere);
-      if (!plan) {
-        [plan] = await tx
-          .insert(battleplans)
-          .values({ name: planName, handbookYear: year })
-          .returning({ id: battleplans.id });
-        await tx.insert(auditLog).values({
-          who,
-          action: "create_battleplan",
-          entity: `battleplan:${plan.id}`,
-          before: null,
-          after: { name: planName, handbookYear: year },
-        });
-      }
-      battleplanId = plan.id;
-    }
+    const battleplanId = isStandard ? input.battleplanId : null;
 
     // A value the admin did not change keeps its recorded confidence.
     const planUnchanged = before?.game.battleplanId === battleplanId;
@@ -339,7 +388,7 @@ export async function saveGame(
     for (const [index, seat] of input.seats.entries()) {
       const playerId = seat.playerId!;
       const previous = before?.seats.find((row) => row.playerId === playerId);
-      const listId = await resolveSeatList(tx, seat, input, index, factionNames, factionIds, who, previous);
+      const listId = await resolveSeatList(tx, seat, input, index, factionNames, factionIds, who, previous, reference);
       const listUnchanged = !!previous && previous.listId === listId;
       const factionName = seat.factionId === null ? null : factionNames.get(seat.factionId)!;
       const computed =
@@ -427,9 +476,15 @@ export async function setGameDeleted(
 
 export async function saveList(
   db: AppDb,
-  params: { listId: number; text: string; pointsOverride: boolean; who: string },
+  params: {
+    listId: number;
+    text: string;
+    pointsOverride: boolean;
+    tacticCardIds: number[];
+    who: string;
+  },
 ): Promise<void> {
-  const { listId, text, pointsOverride, who } = params;
+  const { listId, text, pointsOverride, tacticCardIds, who } = params;
   const result = parseList(text);
   if (!result.ok) throw new AdminInputError([result.error]);
   const { list: parsed, calculatedPoints, pointsMatch } = result;
@@ -445,6 +500,16 @@ export async function saveList(
   await db.transaction(async (tx) => {
     const [row] = await tx.select().from(lists).where(eq(lists.id, listId)).for("update");
     if (!row) throw new AdminInputError(["That list no longer exists."]);
+    if (parsed.handbookYear && parsed.handbookYear !== row.handbookYear) {
+      throw new AdminInputError([
+        `This list is for handbook ${row.handbookYear}, but the text says ${parsed.handbookYear}.`,
+      ]);
+    }
+    const reference = await fetchReferenceOptions(tx);
+    // Only a list with no recorded cards, and none in its text, can stay without.
+    const allowNone = row.tacticCard1Id === null && parsed.tactics.length === 0;
+    const problems = cardProblems("This list", tacticCardIds, row.handbookYear, reference, allowNone);
+    if (problems.length > 0) throw new AdminInputError(problems);
     const [faction] = await tx
       .select({ id: factions.id })
       .from(factions)
@@ -474,13 +539,14 @@ export async function saveList(
       .update(lists)
       .set({
         ...listColumns(parsed, faction.id, text),
-        handbookYear: parsed.handbookYear ?? row.handbookYear,
+        tacticCard1Id: tacticCardIds[0] ?? null,
+        tacticCard2Id: tacticCardIds[1] ?? null,
       })
       .where(eq(lists.id, listId));
     await writeListContents(
       tx,
       listId,
-      parsed,
+      { ...parsed, tactics: cardNames(tacticCardIds, reference) },
       new Map(previousTactics.map((t) => [t.tactic, t.source])),
     );
     await tx.insert(auditLog).values({
@@ -493,6 +559,7 @@ export async function saveList(
         points: parsed.points,
         calculatedPoints,
         pointsOverride: !pointsMatch,
+        tacticCardIds,
         text,
       },
     });
@@ -545,7 +612,18 @@ export async function fetchListForEdit(db: AppDb, listId: number) {
           .map((e) => ({ name: e.name, points: e.points, includedInUnitPoints: e.includedInUnitPoints })),
       })),
     });
-  return { id: row.list.id, name: row.list.name, points: row.list.points, faction: row.faction, text, uses };
+  return {
+    id: row.list.id,
+    name: row.list.name,
+    points: row.list.points,
+    faction: row.faction,
+    handbookYear: row.list.handbookYear,
+    tacticCardIds: [row.list.tacticCard1Id, row.list.tacticCard2Id].filter(
+      (id): id is number => id !== null,
+    ),
+    text,
+    uses,
+  };
 }
 
 /** Loads a saved game into the wizard's shape, without inventing any values. */
@@ -558,7 +636,13 @@ export async function fetchGameInput(db: AppDb, gameId: number) {
   if (!game) return null;
   const [seatRows, roundRows, scoredRows, shotRows] = await Promise.all([
     db
-      .select({ seat: gamePlayers, listName: lists.name, listPoints: lists.points })
+      .select({
+        seat: gamePlayers,
+        listName: lists.name,
+        listPoints: lists.points,
+        card1: lists.tacticCard1Id,
+        card2: lists.tacticCard2Id,
+      })
       .from(gamePlayers)
       .leftJoin(lists, eq(gamePlayers.listId, lists.id))
       .where(eq(gamePlayers.gameId, gameId))
@@ -577,7 +661,7 @@ export async function fetchGameInput(db: AppDb, gameId: number) {
       ? []
       : await db.select().from(listTactics).where(inArray(listTactics.listId, listIds));
 
-  const seats = seatRows.map(({ seat }): SeatInput => {
+  const seats = seatRows.map(({ seat, card1, card2 }): SeatInput => {
     const cells = emptyRounds();
     for (const row of roundRows.filter((r) => r.playerId === seat.playerId)) {
       cells[row.round - 1] = { objectives: row.objectives, tactics: row.tactics, total: row.total };
@@ -588,6 +672,7 @@ export async function fetchGameInput(db: AppDb, gameId: number) {
       listMode: seat.listId === null ? "none" : "keep",
       listId: seat.listId,
       listText: "",
+      tacticCardIds: [card1, card2].filter((id): id is number => id !== null),
       pointsOverride: false,
       rounds: cells,
       tacticsScored: scoredRows
@@ -603,7 +688,7 @@ export async function fetchGameInput(db: AppDb, gameId: number) {
     mode: game.game.mode,
     pointsLevel: game.game.pointsLevel,
     handbookYear: game.game.handbookYear,
-    battleplan: game.battleplan ?? "",
+    battleplanId: game.game.battleplanId,
     firstPlayerId: game.game.firstPlayerId,
     scoring,
     seats,
@@ -617,7 +702,7 @@ export async function fetchGameInput(db: AppDb, gameId: number) {
     gameNumber: game.game.gameNumber,
     battleplanConfidence: game.game.battleplanMatchConfidence,
     keptLists: Object.fromEntries(
-      seatRows.flatMap(({ seat, listName, listPoints }) =>
+      seatRows.flatMap(({ seat, listName, listPoints, card1 }) =>
         seat.listId === null
           ? []
           : [[seat.playerId, {
@@ -625,6 +710,7 @@ export async function fetchGameInput(db: AppDb, gameId: number) {
               name: listName ?? "List",
               points: listPoints ?? 0,
               confidence: seat.listMatchConfidence,
+              hasCards: card1 !== null,
               tactics: tacticRows.filter((t) => t.listId === seat.listId).map((t) => t.tactic),
             }]],
       ),

@@ -52,11 +52,14 @@ let matt: number;
 let kurt: number;
 let soulblight: number;
 let skaven: number;
+let roots: number;
+let paths: number;
+let intercept: number;
 let counter = 0;
 
 function fullGame(over: Partial<GameInput> = {}): GameInput {
-  const game = emptyGameInput(`test-${++counter}`, "2026-11-20");
-  game.battleplan = "Roiling Roots";
+  const game = emptyGameInput(`test-${++counter}`, "2026-11-20", "2025-26");
+  game.battleplanId = roots;
   game.firstPlayerId = matt;
   game.seats[0] = {
     ...game.seats[0],
@@ -89,6 +92,11 @@ beforeAll(async () => {
   kurt = players.find((p) => p.name === "Kurt")!.id;
   soulblight = factions.find((f) => f.name === "Soulblight Gravelords")!.id;
   skaven = factions.find((f) => f.name === "Skaven")!.id;
+  const plans = await db.select().from(schema.battleplans);
+  const cards = await db.select().from(schema.battleTacticCards);
+  roots = plans.find((p) => p.name === "Roiling Roots")!.id;
+  paths = cards.find((c) => c.name === "Master the Paths")!.id;
+  intercept = cards.find((c) => c.name === "Intercept and Recover")!.id;
 });
 
 describe("score calculations", () => {
@@ -172,6 +180,7 @@ describe("saving games", () => {
     const input = fullGame();
     input.seats[0].listMode = "text";
     input.seats[0].listText = LIST;
+    input.seats[0].tacticCardIds = [intercept, paths];
     const id = await saveGame(db, { input, status: "draft", who: "admin" });
 
     expect((await gameRow(id)).gameNumber).toBeNull();
@@ -212,19 +221,11 @@ describe("saving games", () => {
     const input = fullGame();
     input.seats[1].listMode = "text";
     input.seats[1].listText = LIST;
+    input.seats[1].tacticCardIds = [intercept, paths];
     await expect(saveGame(db, { input, status: "draft", who: "admin" })).rejects.toBeInstanceOf(AdminInputError);
     expect(await db.select().from(schema.lists)).toHaveLength(before);
   });
 
-  it("adds a new battleplan once and logs it", async () => {
-    const name = "Brand New Plan";
-    await saveGame(db, { input: fullGame({ battleplan: name }), status: "draft", who: "admin" });
-    await saveGame(db, { input: fullGame({ battleplan: name }), status: "draft", who: "admin" });
-    const plans = await db.select().from(schema.battleplans).where(eq(schema.battleplans.name, name));
-    expect(plans).toHaveLength(1);
-    const logged = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `battleplan:${plans[0].id}`));
-    expect(logged).toHaveLength(1);
-  });
 });
 
 describe("editing imported games", () => {
@@ -328,7 +329,7 @@ describe("editing lists", () => {
     const listId = seat.listId!;
     const before = await db.select().from(schema.listUnits).where(eq(schema.listUnits.listId, listId));
     const loaded = await fetchListForEdit(db, listId);
-    await saveList(db, { listId, text: loaded!.text, pointsOverride: false, who: "admin" });
+    await saveList(db, { listId, text: loaded!.text, pointsOverride: false, tacticCardIds: loaded!.tacticCardIds, who: "admin" });
     const after = await db.select().from(schema.listUnits).where(eq(schema.listUnits.listId, listId));
     const shape = (rows: typeof before) => rows.map(({ id: _id, ...unit }) => unit).sort((a, b) => a.position - b.position);
     expect(shape(after)).toEqual(shape(before));
@@ -336,12 +337,15 @@ describe("editing lists", () => {
 
   it("blocks a points mismatch and a faction change", async () => {
     const seats = await db.select().from(schema.gamePlayers);
-    const seat = seats.find((s) => s.listId !== null && s.factionId !== soulblight)!;
+    const earlier = await db.select().from(schema.lists).where(eq(schema.lists.handbookYear, "2025-26"));
+    const seat = seats.find(
+      (s) => s.factionId !== soulblight && earlier.some((l) => l.id === s.listId && l.tacticCard1Id !== null),
+    )!;
     const listId = seat.listId!;
-    const { text } = (await fetchListForEdit(db, listId))!;
+    const { text, tacticCardIds } = (await fetchListForEdit(db, listId))!;
     const wrong = text.replace(/\((\d+)\)/, (_m, n) => `(${Number(n) + 5})`);
-    await expect(saveList(db, { listId, text: wrong, pointsOverride: false, who: "admin" })).rejects.toThrow("adds up");
-    await expect(saveList(db, { listId, text: LIST, pointsOverride: true, who: "admin" })).rejects.toThrow("different faction");
+    await expect(saveList(db, { listId, text: wrong, pointsOverride: false, tacticCardIds, who: "admin" })).rejects.toThrow("adds up");
+    await expect(saveList(db, { listId, text: LIST, pointsOverride: true, tacticCardIds, who: "admin" })).rejects.toThrow("different faction");
   });
 });
 

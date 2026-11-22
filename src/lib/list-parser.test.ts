@@ -75,8 +75,15 @@ describe("parseList", () => {
     expect(withTactics("Scouting Force and Smokescreen")).toEqual(["Scouting Force", "Smokescreen"]);
     expect(withTactics("Intercept and Recover and Master The Paths")).toEqual([
       "Intercept and Recover",
-      "Master the Paths",
+      "Master The Paths",
     ]);
+  });
+
+  it("reads a battleplan line exactly as written", () => {
+    const text = FIXTURE.replace("Drops: 2", "Battleplan: Rooling Roots\nDrops: 2");
+    expect(parsed(text).battleplan).toBe("Rooling Roots");
+    expect(parsed(text).unparsed).toEqual([]);
+    expect(parsed(FIXTURE).battleplan).toBeNull();
   });
 
   it("adds every costed part to the total", () => {

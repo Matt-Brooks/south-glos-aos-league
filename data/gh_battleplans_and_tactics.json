@@ -1,0 +1,441 @@
+{
+  "edition": 4,
+  "handbooks": [
+    {
+      "id": "ghb-2025-26",
+      "name": "General's Handbook 2025-26",
+      "season": "2025-26",
+      "realm_theme": "Ghyran (Scourge of Ghyran)",
+      "legal_from": "2025-06-11",
+      "legal_from_note": "Warhammer Age of Sigmar app content from 11 June 2025 per Warhammer Community; exact shelf date not verified",
+      "battleplan_selection": "Roll a D6: 1-3 use table 1, 4-6 use table 2; roll again on that table",
+      "battleplans": [
+        {
+          "table": 1,
+          "d6": 1,
+          "name": "Passing Seasons",
+          "underdog_rule": "Rounds 2 and 4: may use Burgeoning Rejuvenation. Rounds 3 and 5: Powerful Resurgence applies."
+        },
+        {
+          "table": 1,
+          "d6": 2,
+          "name": "Paths of the Fey",
+          "underdog_rule": "Must use The Spirit Paths Open. Both players may use Stumbling Forth."
+        },
+        {
+          "table": 1,
+          "d6": 3,
+          "name": "Roiling Roots",
+          "underdog_rule": "Must use Tangling Tendrils."
+        },
+        {
+          "table": 1,
+          "d6": 4,
+          "name": "Cyclic Shifts",
+          "underdog_rule": "May use Unpredictable Evolution."
+        },
+        {
+          "table": 1,
+          "d6": 5,
+          "name": "Surge of Slaughter",
+          "underdog_rule": "May use Defence of the Realm."
+        },
+        {
+          "table": 1,
+          "d6": 6,
+          "name": "Linked Ley Lines",
+          "underdog_rule": "Army has Rooted in the Realm and Full of Life."
+        },
+        {
+          "table": 2,
+          "d6": 1,
+          "name": "Noxious Nexus",
+          "underdog_rule": "May use Caustic Sap."
+        },
+        {
+          "table": 2,
+          "d6": 2,
+          "name": "The Liferoots",
+          "underdog_rule": "May use Life Begets Life."
+        },
+        {
+          "table": 2,
+          "d6": 3,
+          "name": "Bountiful Equinox",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 4,
+          "name": "Lifecycle",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 5,
+          "name": "Creeping Corruption",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 6,
+          "name": "Grasp of Thorns",
+          "underdog_rule": null
+        }
+      ],
+      "battle_tactic_cards": [
+        {
+          "name": "Master the Paths",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Cut Off the Head",
+              "condition_paraphrased": "An enemy HERO has been destroyed this battle."
+            },
+            {
+              "tier": "Strike",
+              "name": "Seize the Paths",
+              "condition_paraphrased": "You have more friendly units in neutral territory than enemy units."
+            },
+            {
+              "tier": "Domination",
+              "name": "Envelop and Strangle",
+              "condition_paraphrased": "Three different friendly units are each within 9\" of a different battlefield corner, and only one of those corners is in friendly territory."
+            }
+          ]
+        },
+        {
+          "name": "Restless Energy",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Water with Blood",
+              "condition_paraphrased": "You control an objective your opponent controlled at the start of your turn."
+            },
+            {
+              "tier": "Strike",
+              "name": "Invasive Species",
+              "condition_paraphrased": "You control every objective in enemy territory that can be controlled."
+            },
+            {
+              "tier": "Domination",
+              "name": "All Roots Entwined",
+              "condition_paraphrased": "You control every objective on the battlefield that can be controlled."
+            }
+          ]
+        },
+        {
+          "name": "Intercept and Recover",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Stolen Seedpod",
+              "condition_paraphrased": "At least 1 enemy unit carrying a Ghyranite Treasure has been destroyed."
+            },
+            {
+              "tier": "Strike",
+              "name": "Contraband Aqua Ghyranis",
+              "condition_paraphrased": "At least 2 enemy units carrying a Ghyranite Treasure have been destroyed."
+            },
+            {
+              "tier": "Domination",
+              "name": "Ley Line Taproot",
+              "condition_paraphrased": "At least 3 enemy units carrying a Ghyranite Treasure have been destroyed."
+            }
+          ]
+        },
+        {
+          "name": "Wrathful Cycles",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Defiant Surge",
+              "condition_paraphrased": "You control more objectives than your opponent."
+            },
+            {
+              "tier": "Strike",
+              "name": "Daring Resurgence",
+              "condition_paraphrased": "You are the underdog this battle round and at least half your units on the battlefield used a FIGHT ability this turn."
+            },
+            {
+              "tier": "Domination",
+              "name": "Master of Strategy",
+              "condition_paraphrased": "A different friendly unit is in each large quarter, you control more objectives, and no enemy units contest your controlled objectives."
+            }
+          ]
+        },
+        {
+          "name": "Scouting Force",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Raiding Party",
+              "condition_paraphrased": "3 or more friendly scout units are wholly outside friendly territory."
+            },
+            {
+              "tier": "Strike",
+              "name": "Bold Explorers",
+              "condition_paraphrased": "3 or more objectives or non-FACTION TERRAIN features you control are contested by friendly scouts, all in enemy territory."
+            },
+            {
+              "tier": "Domination",
+              "name": "Courageous Adventurers",
+              "condition_paraphrased": "A friendly scout unit set up in an earlier turn contests a non-FACTION TERRAIN feature you control, in enemy territory and more than 6\" from friendly territory."
+            }
+          ]
+        },
+        {
+          "name": "Attuned to Ghyran",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Sacred Centrality",
+              "condition_paraphrased": "At least 2 friendly units not in combat are within 3\" of the battlefield centre."
+            },
+            {
+              "tier": "Strike",
+              "name": "Fey Strikes",
+              "condition_paraphrased": "At least 2 friendly lure units retreat and at least 2 other friendly units charge, one ending in combat with an enemy unit those lure units retreated from."
+            },
+            {
+              "tier": "Domination",
+              "name": "Purification Rites",
+              "condition_paraphrased": "No enemy units are in friendly or neutral territory."
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "Errata was applied to Restless Energy (Strike, Domination), Scouting Force (setup, Strike, Domination) and Attuned to Ghyran (Strike); conditions here follow the Wahapedia text with errata applied.",
+        "Underdog rules for The Liferoots (partial), Bountiful Equinox, Lifecycle, Creeping Corruption and Grasp of Thorns were not fully captured; null means not captured, not that none exists."
+      ],
+      "sources": [
+        "https://wahapedia.ru/aos4/the-rules/general-s-handbook-2025-26",
+        "https://www.warhammer-community.com/en-gb/articles/1tvkzyji/scourge-of-ghyran-get-ready-to-sack-or-save-the-realm-of-life/"
+      ]
+    },
+    {
+      "id": "ghb-2026-27",
+      "name": "General's Handbook 2026-27",
+      "season": "2026-27",
+      "realm_theme": "Aqshy (fury and rage)",
+      "legal_from": "2026-07-04",
+      "legal_from_note": "Shelf date 4 July 2026; pre-order 20 June 2026",
+      "battleplan_selection": "Roll a D6: 1-3 use table 1, 4-6 use table 2; roll again on that table",
+      "battleplans": [
+        {
+          "table": 1,
+          "d6": 1,
+          "name": "Into the Fire",
+          "underdog_rule": "While you are the underdog, your army has the Determined Defenders ability."
+        },
+        {
+          "table": 1,
+          "d6": 2,
+          "name": "Bloodstained Coasts",
+          "underdog_rule": null
+        },
+        {
+          "table": 1,
+          "d6": 3,
+          "name": "Avalanche of Ash",
+          "underdog_rule": "If you are the underdog, you must use the Collapsing Pass ability."
+        },
+        {
+          "table": 1,
+          "d6": 4,
+          "name": "Caverns of Slaughter",
+          "underdog_rule": "If you are the underdog, you can use the Shifting Passages ability."
+        },
+        {
+          "table": 1,
+          "d6": 5,
+          "name": "What's Yours Is Ours",
+          "underdog_rule": "If you are the underdog, you can use the All the Rage ability."
+        },
+        {
+          "table": 1,
+          "d6": 6,
+          "name": "Hidden Under Ash-Clouds",
+          "underdog_rule": "At the start of each battle round, the underdog picks whether the ash-clouds are low-lying."
+        },
+        {
+          "table": 2,
+          "d6": 1,
+          "name": "Warped Ruins",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 2,
+          "name": "Curse of the Gnaw",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 3,
+          "name": "Seize the Embers",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 4,
+          "name": "Treacherous Ground",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 5,
+          "name": "Escape from the Coast",
+          "underdog_rule": null
+        },
+        {
+          "table": 2,
+          "d6": 6,
+          "name": "Power of the Realms",
+          "underdog_rule": null
+        }
+      ],
+      "battle_tactic_cards": [
+        {
+          "name": "Blazing Onslaught",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Master of Arms",
+              "condition_paraphrased": "The same enemy unit took damage in 3 different phases this turn."
+            },
+            {
+              "tier": "Strike",
+              "name": "Break Their Defences",
+              "condition_paraphrased": "You control the enemy hideout."
+            },
+            {
+              "tier": "Domination",
+              "name": "No Survivors",
+              "condition_paraphrased": "2 or more enemy units were destroyed this turn and you control the enemy hideout."
+            }
+          ]
+        },
+        {
+          "name": "Siege of Ashes",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Form a Wall",
+              "condition_paraphrased": "2 or more friendly units are near your territory and close together."
+            },
+            {
+              "tier": "Strike",
+              "name": "Outpost Resupply",
+              "condition_paraphrased": "You control an objective in enemy territory contested by a unit that did not move and a unit that charged."
+            },
+            {
+              "tier": "Domination",
+              "name": "Repel the Attackers",
+              "condition_paraphrased": "3 or more friendly units not in combat are near the centre of the battlefield."
+            }
+          ]
+        },
+        {
+          "name": "Flanking Firestorm",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Ambuscade",
+              "condition_paraphrased": "2 or more objectives or non-FACTION TERRAIN features you control are each contested by a separate friendly unit far from your territory that was not set up this turn."
+            },
+            {
+              "tier": "Strike",
+              "name": "Surround the Enemy",
+              "condition_paraphrased": "2 or more friendly units set up earlier are near different battlefield corners and outside your territory."
+            },
+            {
+              "tier": "Domination",
+              "name": "Claim What's Yours",
+              "condition_paraphrased": "You have more units in enemy territory than they have there, plus a friendly HERO wholly within enemy territory."
+            }
+          ]
+        },
+        {
+          "name": "Smokescreen",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Keep the Enemy Close",
+              "condition_paraphrased": "You control an objective contested by at least one enemy unit."
+            },
+            {
+              "tier": "Strike",
+              "name": "Feign Weakness",
+              "condition_paraphrased": "More friendly units were destroyed this turn than enemy units."
+            },
+            {
+              "tier": "Domination",
+              "name": "Execute the Plan",
+              "condition_paraphrased": "You control every objective in enemy territory."
+            }
+          ]
+        },
+        {
+          "name": "Burning for Vengeance",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Search Every Inch",
+              "condition_paraphrased": "Each large quarter of the battlefield holds a friendly unit that is far from the centre and mostly not newly set up."
+            },
+            {
+              "tier": "Strike",
+              "name": "Quick Pursuit",
+              "condition_paraphrased": "3 or more friendly units not in combat are near the enemy fugitive, or no enemy fugitive is on the battlefield."
+            },
+            {
+              "tier": "Domination",
+              "name": "Bring Them In",
+              "condition_paraphrased": "3 or more friendly units are in combat with the fugitive, or the fugitive is gone and 3 or more friendly units contest a distant objective."
+            }
+          ]
+        },
+        {
+          "name": "Legend of the Parch",
+          "tactics": [
+            {
+              "tier": "Affray",
+              "name": "Daring Rescue",
+              "condition_paraphrased": "A friendly charging unit destroyed an enemy unit that was in combat at the start of the turn."
+            },
+            {
+              "tier": "Strike",
+              "name": "Command from the Front",
+              "condition_paraphrased": "2 or more friendly HEROES are on the battlefield, all near a visible enemy unit, and none were slain this turn."
+            },
+            {
+              "tier": "Domination",
+              "name": "Hero of Legend",
+              "condition_paraphrased": "You control a distant objective you did not control at the start of the turn and a friendly HERO is contesting it."
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "Underdog rules for battleplans 7 to 12 and Bloodstained Coasts were not captured; null means not captured.",
+        "Tactic conditions are paraphrased, not copied from the handbook."
+      ],
+      "sources": [
+        "https://wahapedia.ru/aos4/the-rules/general-s-handbook-2026-27",
+        "https://spruesandbrews.com/2026/06/20/generals-handbook-2026-27-review-warhammer-age-of-sigmar/"
+      ]
+    }
+  ],
+  "aliases": {
+    "battleplans": {
+      "What's Yours is Ours": "What's Yours Is Ours"
+    },
+    "battle_tactic_cards": {
+      "Master The Paths": "Master the Paths",
+      "Legend of The Parch": "Legend of the Parch"
+    }
+  },
+  "generated": "2026-11-22"
+}

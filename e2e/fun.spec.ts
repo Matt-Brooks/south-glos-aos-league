@@ -38,29 +38,6 @@ test("plan roller rolls only unplayed plans and is honest about unknowns", async
   await expect(page.getByTestId("rolled-plan")).toBeVisible();
 });
 
-test("a plan added in admin can be rolled, then removed", async ({ page }) => {
-  await page.goto("/admin");
-  await page.getByLabel("Password").fill("e2e-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-
-  await page.goto("/admin/battleplans");
-  await page.getByLabel("Handbook year").selectOption("2026-27");
-  await page.getByLabel("Battleplans, one per line").fill("E2E Rollable\nSeize the Embers");
-  await page.getByRole("button", { name: "Add battleplans" }).click();
-  await expect(page.getByText("Added 1. Skipped 1 already listed.")).toBeVisible();
-
-  await page.goto("/plan-roller");
-  await chooseYear(page, "2026-27");
-  await expect(page.getByTestId("plans-unplayed")).toContainText("E2E Rollable");
-  await page.getByRole("button", { name: "Roll a battleplan" }).click();
-  await expect(page.getByTestId("rolled-plan")).toContainText("E2E Rollable");
-
-  await page.goto("/admin/battleplans");
-  await page.getByRole("button", { name: "Remove E2E Rollable" }).click();
-  await expect(page.getByTestId("admin-plans-2026-27")).not.toContainText("E2E Rollable");
-});
-
 test("next matchup suggests least-played pairs and optional factions", async ({ page }) => {
   await page.goto("/next-matchup");
   const cards = page.getByTestId("pairings").getByRole("listitem");
@@ -129,4 +106,26 @@ test("new pages fit a 380px screen", async ({ page }) => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
+});
+
+test("a game shows its underdog rule and each card's tactics", async ({ page }) => {
+  const id = await gameId(page, 12);
+  await page.goto(`/games/${id}`);
+  await expect(page.getByTestId("underdog-rule")).toContainText("Must use Tangling Tendrils.");
+  const cards = page.getByTestId("tactic-cards").first();
+  await expect(cards).toContainText("Affray");
+  await expect(cards).toContainText("Strike");
+  await expect(cards).toContainText("Domination");
+});
+
+test("stats show battleplan and tactic card usage with sample sizes", async ({ page }) => {
+  await page.goto("/stats");
+  await expect(page.getByTestId("plan-usage")).toContainText("Roiling Roots");
+  await expect(page.getByTestId("plan-usage")).toContainText("n=");
+  await expect(page.getByTestId("plan-usage-note")).toContainText("not counted");
+  await expect(page.getByTestId("card-usage")).toContainText("Master the Paths");
+  await expect(page.getByTestId("card-usage-note")).toContainText("not counted");
+  await page.setViewportSize({ width: 380, height: 800 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });

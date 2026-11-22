@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -41,6 +42,12 @@ export const rulesSourceBasis = pgEnum("rules_source_basis", [
   "manual",
 ]);
 
+export const battleTacticTier = pgEnum("battle_tactic_tier", [
+  "affray",
+  "strike",
+  "domination",
+]);
+
 export const players = pgTable("players", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   name: text("name").notNull().unique(),
@@ -76,18 +83,74 @@ export const factionReleases = pgTable(
   ],
 );
 
+/** Reference data. Loaded only from data/gh_battleplans_and_tactics.json. */
+export const handbooks = pgTable("handbooks", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  slug: text("slug").notNull().unique(),
+  /** For example 2026-27. Games, lists, plans and cards refer to this. */
+  season: text("season").notNull().unique(),
+  name: text("name").notNull(),
+  realmTheme: text("realm_theme"),
+  legalFrom: date("legal_from", { mode: "string" }).notNull(),
+  legalFromNote: text("legal_from_note"),
+  battleplanSelection: text("battleplan_selection"),
+});
+
 export const battleplans = pgTable(
   "battleplans",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     name: text("name").notNull(),
-    handbookYear: text("handbook_year").notNull(),
+    handbookYear: text("handbook_year")
+      .notNull()
+      .references(() => handbooks.season),
+    tableNumber: integer("table_number").notNull(),
+    d6: integer("d6").notNull(),
+    underdogRule: text("underdog_rule"),
     notes: text("notes"),
   },
-  (t) => [unique("battleplans_name_year_unique").on(t.name, t.handbookYear)],
+  (t) => [
+    unique("battleplans_name_year_unique").on(t.name, t.handbookYear),
+    // Lets a game's foreign key include the handbook.
+    unique("battleplans_year_id_unique").on(t.handbookYear, t.id),
+    check("battleplans_d6_check", sql`${t.d6} BETWEEN 1 AND 6`),
+    check("battleplans_table_check", sql`${t.tableNumber} >= 1`),
+  ],
 );
 
-export const lists = pgTable("lists", {
+export const battleTacticCards = pgTable(
+  "battle_tactic_cards",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    handbookYear: text("handbook_year")
+      .notNull()
+      .references(() => handbooks.season),
+    name: text("name").notNull(),
+  },
+  (t) => [
+    unique("battle_tactic_cards_name_year_unique").on(t.name, t.handbookYear),
+    // Lets a list's foreign keys include the handbook.
+    unique("battle_tactic_cards_year_id_unique").on(t.handbookYear, t.id),
+  ],
+);
+
+export const battleTactics = pgTable(
+  "battle_tactics",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    cardId: integer("card_id")
+      .notNull()
+      .references(() => battleTacticCards.id, { onDelete: "cascade" }),
+    tier: battleTacticTier("tier").notNull(),
+    name: text("name").notNull(),
+    condition: text("condition").notNull(),
+  },
+  (t) => [unique("battle_tactics_card_tier_unique").on(t.cardId, t.tier)],
+);
+
+export const lists = pgTable(
+  "lists",
+  {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   /** Stable import identity, so re-running the seed updates the same row. */
   sourceKey: text("source_key").notNull().unique(),
@@ -110,10 +173,30 @@ export const lists = pgTable("lists", {
   factionTerrainPoints: integer("faction_terrain_points"),
   drops: integer("drops"),
   wounds: integer("wounds"),
-  handbookYear: text("handbook_year"),
+  handbookYear: text("handbook_year").references(() => handbooks.season),
   /** The pasted list text. Null for imported lists, which have no original. */
   rawText: text("raw_text"),
-});
+  /** Both null only for an imported list whose source records no tactics. */
+  tacticCard1Id: integer("tactic_card_1_id"),
+  tacticCard2Id: integer("tactic_card_2_id"),
+  },
+  (t) => [
+    foreignKey({
+      name: "lists_tactic_card_1_handbook_fk",
+      columns: [t.handbookYear, t.tacticCard1Id],
+      foreignColumns: [battleTacticCards.handbookYear, battleTacticCards.id],
+    }),
+    foreignKey({
+      name: "lists_tactic_card_2_handbook_fk",
+      columns: [t.handbookYear, t.tacticCard2Id],
+      foreignColumns: [battleTacticCards.handbookYear, battleTacticCards.id],
+    }),
+    check(
+      "lists_two_different_cards_check",
+      sql`(${t.tacticCard1Id} IS NULL AND ${t.tacticCard2Id} IS NULL) OR (${t.tacticCard1Id} IS NOT NULL AND ${t.tacticCard2Id} IS NOT NULL AND ${t.tacticCard1Id} <> ${t.tacticCard2Id} AND ${t.handbookYear} IS NOT NULL)`,
+    ),
+  ],
+);
 
 export const listUnits = pgTable(
   "list_units",
@@ -175,8 +258,8 @@ export const games = pgTable(
     recordedOn: date("recorded_on", { mode: "string" }),
     mode: gameMode("mode").notNull(),
     pointsLevel: integer("points_level"),
-    handbookYear: text("handbook_year"),
-    battleplanId: integer("battleplan_id").references(() => battleplans.id),
+    handbookYear: text("handbook_year").references(() => handbooks.season),
+    battleplanId: integer("battleplan_id"),
     battleplanMatchConfidence: matchConfidence("battleplan_match_confidence"),
     battleplanMatchNotes: text("battleplan_match_notes"),
     firstPlayerId: integer("first_player_id").references(() => players.id),
@@ -190,6 +273,15 @@ export const games = pgTable(
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [
+    foreignKey({
+      name: "games_battleplan_handbook_fk",
+      columns: [t.handbookYear, t.battleplanId],
+      foreignColumns: [battleplans.handbookYear, battleplans.id],
+    }),
+    check(
+      "games_battleplan_needs_handbook_check",
+      sql`${t.battleplanId} IS NULL OR ${t.handbookYear} IS NOT NULL`,
+    ),
     check(
       "games_points_level_check",
       sql`${t.pointsLevel} IS NULL OR ${t.pointsLevel} IN (1000, 1250, 1500, 2000)`,

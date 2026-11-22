@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -9,7 +8,6 @@ import * as schema from "../../db/schema";
 import { loadImport } from "../../import/load";
 import { readImportSources } from "../../import/read-sources";
 import { buildImport } from "../../import/transform";
-import { addBattleplans, normalisePlanName, parsePlanLines, removeBattleplan } from "../admin/battleplans";
 import { fetchArmyLists } from "../armies/data";
 import type { ArmyList } from "../armies/types";
 import { fetchAllRounds, fetchGames, type GameView, type RoundRow, type SeatView } from "../games";
@@ -138,16 +136,6 @@ describe("plan roller", () => {
   it("returns null with nothing to roll", () => {
     expect(rollPlan([], () => 0)).toBeNull();
     expect(rollPlan(["only"], () => 12345)).toBe("only");
-  });
-});
-
-describe("plan names", () => {
-  it("normalises spacing and curly apostrophes", () => {
-    expect(normalisePlanName("  What’s   Yours is Ours ")).toBe("What's Yours is Ours");
-  });
-
-  it("reads pasted lists, dropping bullets, blanks and repeats", () => {
-    expect(parsePlanLines("1. Alpha\r\n\n- Beta\n• Gamma\nalpha\n")).toEqual(["Alpha", "Beta", "Gamma"]);
   });
 });
 
@@ -379,34 +367,16 @@ describe("with the league data", () => {
     rounds = await fetchAllRounds(db);
   });
 
-  it("seeds every plan named in the data", async () => {
+  it("offers all 12 plans from each handbook", async () => {
     const plans = await db.select().from(schema.battleplans);
-    const of = (year: string) => plans.filter((p) => p.handbookYear === year).map((p) => p.name).sort();
-    expect(of("2025-26")).toEqual([
-      "Bountiful Equinox", "Creeping Corruption", "Cyclic Shifts", "Linked Ley Lines",
-      "Passing Seasons", "Roiling Roots", "Surge of Slaughter", "The Liferoots",
-    ]);
-    expect(of("2026-27")).toEqual(["Seize the Embers", "What's Yours is Ours"]);
+    for (const year of ["2025-26", "2026-27"]) {
+      expect(plans.filter((p) => p.handbookYear === year)).toHaveLength(12);
+    }
   });
 
   it("flags the games with no known plan in each year", () => {
     expect(yearPlanStatus("2025-26", [], games)).toMatchObject({ games: 17, unknownPlanGames: 4 });
     expect(yearPlanStatus("2026-27", [], games)).toMatchObject({ games: 3, unknownPlanGames: 1 });
-  });
-
-  it("adds plans once, audits them and protects used plans", async () => {
-    const first = await addBattleplans(db, { year: "2026-27", text: "New Plan\nseize the embers\nWhat’s Yours is Ours", who: "admin" });
-    expect(first).toEqual({ added: ["New Plan"], skipped: ["seize the embers", "What's Yours is Ours"] });
-    const again = await addBattleplans(db, { year: "2026-27", text: "New Plan", who: "admin" });
-    expect(again.added).toEqual([]);
-    expect(await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "add_battleplans"))).toHaveLength(1);
-
-    const plans = await db.select().from(schema.battleplans);
-    await removeBattleplan(db, { id: plans.find((p) => p.name === "New Plan")!.id, who: "admin" });
-    await expect(
-      removeBattleplan(db, { id: plans.find((p) => p.name === "Seize the Embers")!.id, who: "admin" }),
-    ).rejects.toThrow("used by");
-    expect((await db.select().from(schema.battleplans)).some((p) => p.name === "Seize the Embers")).toBe(true);
   });
 
   it("computes every award from real data with a holder in standard games", () => {

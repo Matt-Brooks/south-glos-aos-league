@@ -4,9 +4,11 @@ import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { EloCharts } from "@/components/stats-charts";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
+import { UsageTable } from "@/components/usage-table";
 import { withDb } from "@/db";
 import { formatDate } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
+import { fetchListCardNames } from "@/lib/reference/queries";
 import { eloHistory } from "@/lib/stats/elo";
 import {
   leagueRecords,
@@ -15,6 +17,7 @@ import {
   type GameRecord,
   type Streaks,
 } from "@/lib/stats/league";
+import { battleplanUsage, tacticCardUsage } from "@/lib/stats/reference-usage";
 import {
   handbookYears,
   parseStatsFilters,
@@ -80,12 +83,16 @@ export default async function StatsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseStatsFilters(await searchParams);
-  const allGames = await withDb((db) => fetchGames(db));
+  const [allGames, cardsByList] = await withDb((db) =>
+    Promise.all([fetchGames(db), fetchListCardNames(db)]),
+  );
   const games = scopeGames(allGames, filters);
   const table = leagueTable(games);
   const records = leagueRecords(games);
   const streaks = leagueStreaks(games);
   const elo = eloHistory(games);
+  const planUsage = battleplanUsage(games);
+  const cardUsage = tacticCardUsage(games, cardsByList);
   const playerHref = (player: string) =>
     statsHref(`/players/${encodeURIComponent(player)}`, filters);
 
@@ -124,6 +131,31 @@ export default async function StatsPage({
           <RecordCard title="Lowest score" records={records.lowestScores} unit="VP" />
         </div>
       </section>
+
+      {filters.mode === "standard" && (
+        <>
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">Battleplans</h2>
+            <p className="text-xs text-foreground/70" data-testid="plan-usage-note">
+              From {planUsage.n} games with a High-confidence plan <SampleSize n={planUsage.n} />.{" "}
+              {planUsage.excluded > 0 && `${planUsage.excluded} with an uncertain or unknown plan are not counted. `}
+              Every game has one winner, so win rate here is how often the first player won
+              {planUsage.inferredFirst > 0 && `, including ${planUsage.inferredFirst} games where first player was inferred`}.
+            </p>
+            <UsageTable heading="Battleplan" recordHeading="First player W-L-T" rows={planUsage.rows} testId="plan-usage" />
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-semibold">Battle tactic cards</h2>
+            <p className="text-xs text-foreground/70" data-testid="card-usage-note">
+              From {cardUsage.n} armies with a High-confidence list and two recorded cards <SampleSize n={cardUsage.n} />.{" "}
+              {cardUsage.excluded > 0 && `${cardUsage.excluded} with an uncertain list or no recorded cards are not counted. `}
+              {cardUsage.mirrorGames > 0 && `Win rates leave out ${cardUsage.mirrorGames} cases where both players took the same card.`}
+            </p>
+            <UsageTable heading="Card" recordHeading="W-L-T" rows={cardUsage.rows} testId="card-usage" />
+          </section>
+        </>
+      )}
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Streaks</h2>

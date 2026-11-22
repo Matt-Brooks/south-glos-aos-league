@@ -63,7 +63,7 @@ export default async function GamePage({
     getCsrfToken(),
   ]);
   if (!detail) notFound();
-  const { game, armies, rounds, tacticsScored, screenshots } = detail;
+  const { game, armies, rounds, tacticsScored, screenshots, underdogRule, tacticCards } = detail;
   const winner = winnerLabel(game);
   const scores = game.seats
     .map((seat) => `${seat.player} ${seat.score ?? "–"}`)
@@ -109,6 +109,12 @@ export default async function GamePage({
           </HeaderFact>
           <HeaderFact label="Battleplan">
             <PlanMatch game={game} />
+            {underdogRule && (
+              <span className="mt-1 block text-xs break-words text-foreground/70" data-testid="underdog-rule">
+                <span className="font-medium">Underdog: </span>
+                {underdogRule}
+              </span>
+            )}
           </HeaderFact>
           <HeaderFact label="First player">
             <FirstPlayerMatch game={game} />
@@ -126,6 +132,7 @@ export default async function GamePage({
             seat={seat}
             army={seat.listId === null ? undefined : armies.get(seat.listId)}
             unitIndex={unitIndex}
+            tacticCards={seat.listId === null ? undefined : tacticCards.get(seat.listId)}
           >
             {csrf && seat.listId !== null && (
               <form

@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "../db";
 import * as schema from "../db/schema";
 import type { Confidence } from "../import/types";
+import { fetchListCards, type TacticCardView } from "./reference/queries";
 import type { RulesSource, RulesSourceBasis } from "./rules-source";
 
 const {
@@ -108,6 +109,10 @@ export interface GameDetail {
   rounds: RoundRow[];
   tacticsScored: { player: string; tactic: string; round: number }[];
   screenshots: { id: number; kind: "plan" | "score"; path: string }[];
+  /** The underdog rule of this game's battleplan, when it has one. */
+  underdogRule: string | null;
+  /** Each list's chosen cards with their tactics. */
+  tacticCards: Map<number, TacticCardView[]>;
 }
 
 export type RulesFilter = "all" | RulesSource;
@@ -419,7 +424,7 @@ export async function fetchGameDetail(
   const listIds = [
     ...new Set(game.seats.flatMap((s) => (s.listId === null ? [] : [s.listId]))),
   ];
-  const [armies, roundRows, scoredRows, screenshotRows] = await Promise.all([
+  const [armies, roundRows, scoredRows, screenshotRows, cards, planRows] = await Promise.all([
     fetchArmies(db, listIds),
     db
       .select({
@@ -452,6 +457,12 @@ export async function fetchGameDetail(
       .from(screenshots)
       .where(eq(screenshots.gameId, gameId))
       .orderBy(asc(screenshots.id)),
+    fetchListCards(db, listIds),
+    db
+      .select({ underdogRule: battleplans.underdogRule })
+      .from(games)
+      .innerJoin(battleplans, eq(games.battleplanId, battleplans.id))
+      .where(eq(games.id, gameId)),
   ]);
 
   return {
@@ -460,5 +471,7 @@ export async function fetchGameDetail(
     rounds: roundRows,
     tacticsScored: scoredRows,
     screenshots: screenshotRows,
+    underdogRule: planRows[0]?.underdogRule ?? null,
+    tacticCards: cards,
   };
 }

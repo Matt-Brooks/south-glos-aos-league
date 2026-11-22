@@ -1,14 +1,18 @@
 import type { ListParseResult } from "@/lib/list-parser";
+import type { PastedListNames } from "@/lib/reference/resolve";
 
 /** Shows what was understood from a pasted list before it can be saved. */
 export function ListPreview({
   result,
   override,
   onOverride,
+  names,
 }: {
   result: ListParseResult;
   override: boolean;
   onOverride: (value: boolean) => void;
+  /** How the pasted names matched this handbook. */
+  names?: PastedListNames | null;
 }) {
   if (!result.ok) {
     return (
@@ -60,7 +64,18 @@ export function ListPreview({
           </ul>
         </div>
       ))}
-      <p>Tactics: {list.tactics.length > 0 ? list.tactics.join(", ") : "none listed"}</p>
+      <p>Tactics in text: {list.tactics.length > 0 ? list.tactics.join(", ") : "none listed"}</p>
+      {names && names.unrecognisedCards.length > 0 && (
+        <p data-testid="unrecognised-cards" className="font-medium text-red-700 dark:text-red-400">
+          Unrecognised: {names.unrecognisedCards.join(", ")}. Pick the right cards from the dropdowns.
+        </p>
+      )}
+      {names?.battleplan && (
+        <p data-testid={names.battleplanUnrecognised ? "unrecognised-plan" : undefined} className={names.battleplanUnrecognised ? "font-medium text-red-700 dark:text-red-400" : ""}>
+          Battleplan in text: {names.battleplan}
+          {names.battleplanUnrecognised ? " (unrecognised). Pick the right one from the dropdown." : ""}
+        </p>
+      )}
       <p>
         Terrain: {list.factionTerrain ?? "none"}
         {list.factionTerrainPoints === null ? "" : ` (${list.factionTerrainPoints})`}
