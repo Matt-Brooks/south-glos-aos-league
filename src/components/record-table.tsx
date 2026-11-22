@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SampleSize } from "@/components/sample-size";
+import { Sparkline } from "@/components/ui/sparkline";
 import { formatAverage, formatPercent, formatSigned } from "@/lib/format";
 import type { Tally } from "@/lib/stats/record";
 
@@ -11,6 +12,9 @@ export interface RecordRow {
   labelNode?: ReactNode;
   href?: string;
   tally: Tally;
+  /** Rating over time, drawn as a sparkline when given. */
+  trend?: number[];
+  trendColour?: string;
 }
 
 function Average({ value, tally }: { value: string; tally: Tally }) {
@@ -43,7 +47,7 @@ export function RecordTable({
     return <p className="text-sm text-muted">No games to show.</p>;
   }
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Record by ${heading.toLowerCase()}`} data-testid={testId}>
+    <div className="plate overflow-x-auto" tabIndex={0} role="region" aria-label={`Record by ${heading.toLowerCase()}`} data-testid={testId}>
       <table className="w-full text-sm">
         <thead className="border-b border-line-strong">
           <tr>
@@ -56,10 +60,11 @@ export function RecordTable({
             <th scope="col" className={th}>Avg for</th>
             <th scope="col" className={th}>Avg against</th>
             <th scope="col" className={th}>Avg margin</th>
+            {rows.some((row) => row.trend) && <th scope="col" className={`${th} hidden md:table-cell`}>Trend</th>}
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, label, labelNode, href, tally }) => (
+          {rows.map(({ key, label, labelNode, href, tally, trend, trendColour }) => (
             <tr key={key} className="border-b border-line">
               <th scope="row" className="sticky left-0 max-w-32 bg-surface px-2 py-1.5 text-left align-top font-medium break-words">
                 {href ? (
@@ -76,6 +81,7 @@ export function RecordTable({
               <td className={td}><Average value={formatAverage(tally.averageFor)} tally={tally} /></td>
               <td className={td}><Average value={formatAverage(tally.averageAgainst)} tally={tally} /></td>
               <td className={td}><Average value={formatSigned(tally.averageMargin)} tally={tally} /></td>
+              {trend && <td className={`${td} hidden md:table-cell`}><Sparkline values={trend} colour={trendColour} /></td>}
             </tr>
           ))}
         </tbody>

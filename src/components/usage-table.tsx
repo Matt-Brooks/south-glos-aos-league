@@ -19,7 +19,7 @@ export function UsageTable({
 }) {
   if (rows.length === 0) return <p className="text-sm text-muted">Nothing to show for these filters.</p>;
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${heading} usage`} data-testid={testId}>
+    <div className="plate overflow-x-auto" tabIndex={0} role="region" aria-label={`${heading} usage`} data-testid={testId}>
       <table className="w-full text-sm">
         <thead className="border-b border-line-strong">
           <tr>

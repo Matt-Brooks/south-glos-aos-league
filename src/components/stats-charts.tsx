@@ -44,9 +44,11 @@ function EloPanel({
   history,
   player,
   domain,
+  colour,
 }: {
   history: EloHistory;
   player: string;
+  colour: string;
   domain: ReturnType<typeof ratingDomain>;
 }) {
   const height = 180;
@@ -66,7 +68,7 @@ function EloPanel({
   const firstDate = steps[1]?.playedOn;
 
   return (
-    <figure className="min-w-0" data-testid={`elo-${player}`}>
+    <figure className="plate min-w-0 p-3" data-testid={`elo-${player}`}>
       <figcaption className="mb-1 text-sm font-semibold">{player}</figcaption>
       <svg
         viewBox={`0 0 ${WIDTH} ${height}`}
@@ -87,8 +89,8 @@ function EloPanel({
         {others.map((name) => (
           <polyline key={name} points={line(name)} fill="none" stroke="var(--chart-axis)" strokeWidth="1" strokeLinejoin="round" />
         ))}
-        <polyline points={line(player)} fill="none" stroke="var(--chart-line)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={x(steps.length - 1)} cy={y(final)} r="4" fill="var(--chart-line)" stroke="var(--color-surface)" strokeWidth="2" />
+        <polyline points={line(player)} fill="none" stroke={colour} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="chart-draw" />
+        <circle cx={x(steps.length - 1)} cy={y(final)} r="4" fill={colour} stroke="var(--color-surface)" strokeWidth="2" />
         <text x={right + 8} y={y(final) + 4} fontSize="12" fontWeight="600" fill="var(--color-foreground)">
           {Math.round(final)}
         </text>
@@ -116,7 +118,13 @@ function EloPanel({
 }
 
 /** One panel per player on a shared scale, with the others as grey context. */
-export function EloCharts({ history }: { history: EloHistory }) {
+export function EloCharts({
+  history,
+  colours,
+}: {
+  history: EloHistory;
+  colours: Record<string, string>;
+}) {
   if (history.steps.length < 2) {
     return <p className="text-sm text-muted">No games to rate.</p>;
   }
@@ -125,13 +133,13 @@ export function EloCharts({ history }: { history: EloHistory }) {
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={`grid gap-3 md:grid-cols-2 ${players.length % 3 === 0 ? "xl:grid-cols-3" : "xl:grid-cols-4"}`}>
         {players.map((player) => (
-          <EloPanel key={player} history={history} player={player} domain={domain} />
+          <EloPanel key={player} history={history} player={player} domain={domain} colour={colours[player] ?? "var(--chart-line)"} />
         ))}
       </div>
       <details className="text-sm">
-        <summary className="cursor-pointer font-medium">Show ratings as a table</summary>
+        <summary className="cursor-pointer font-medium text-ember-soft">Show ratings as a table</summary>
         <div className="mt-2 max-h-80 overflow-auto" tabIndex={0} role="region" aria-label="Ratings table">
           <table className="w-full text-right tabular-nums">
             <thead className="sticky top-0 bg-surface text-xs text-muted">
@@ -186,7 +194,7 @@ export function RoundAverageChart({
 
   return (
     <div className="space-y-2" data-testid="round-average-chart">
-      <div className="md:max-w-md">
+      <div className="plate p-3 md:max-w-md">
         <svg
           viewBox={`0 0 ${WIDTH} ${height}`}
           className="block h-auto w-full"
@@ -208,6 +216,8 @@ export function RoundAverageChart({
             strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
+            pathLength={1}
+            className="chart-draw"
           />
           {points.map((point) => (
             <circle key={point.round} cx={x(point.round)} cy={y(point.average!)} r="4" fill="var(--chart-line)" stroke="var(--color-surface)" strokeWidth="2" />
@@ -230,7 +240,7 @@ export function RoundAverageChart({
         </svg>
       </div>
       <details className="text-sm">
-        <summary className="cursor-pointer font-medium">Show as a table</summary>
+        <summary className="cursor-pointer font-medium text-ember-soft">Show as a table</summary>
         <table className="mt-2 w-full max-w-xs text-right tabular-nums">
           <thead className="text-xs text-muted">
             <tr>

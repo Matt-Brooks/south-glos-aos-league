@@ -7,11 +7,15 @@ import { gamePath, type LeagueGame } from "@/lib/game-scope";
 import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { EmptyState } from "@/components/empty-state";
+import { EloExplorer } from "@/components/charts/elo-explorer";
 import { EloCharts } from "@/components/stats-charts";
+import { ChartFrame } from "@/components/ui/chart-frame";
+import { StatTile } from "@/components/ui/stat-tile";
+import { playerColours } from "@/lib/design/players";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { UsageTable } from "@/components/usage-table";
 import { withDb } from "@/db";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 import { fetchListCardNames } from "@/lib/reference/queries";
 import { eloHistory } from "@/lib/stats/elo";
@@ -46,7 +50,7 @@ function RecordCard({
 }) {
   const shown = records.slice(0, 3);
   return (
-    <div className="rounded-lg border border-line p-3">
+    <div className="plate p-3">
       <h3 className="text-xs text-muted">{title}</h3>
       {records.length === 0 ? (
         <p className="text-sm text-muted">No scored games</p>
@@ -104,13 +108,20 @@ export default async function StatsPage({
   const elo = eloHistory(game, games);
   const planUsage = battleplanUsage(game, games);
   const cardUsage = tacticCardUsage(game, games, cardsByList);
+  const colours = playerColours(game, games);
+  const summaries = Object.fromEntries(
+    games.map((item) => [item.id, item.seats.map((seat) => `${seat.player} ${seat.score ?? "–"}`).join(" v ")]),
+  );
+  const trend = (player: string) => elo.steps.map((step) => step.ratings[player]);
+  const leader = table[0];
+  const topRating = elo.final[0];
   const playerHref = (player: string) =>
     statsHref(`/players/${encodeURIComponent(player)}`, filters);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
-        <h1 className="text-2xl font-bold">Stats</h1>
+        <h1 className="page-title">Stats</h1>
         <AdminView show={admin} />
         <StatsFilterBar path="/stats" filters={filters} handbooks={handbookYears(game, allGames)} />
         <p className="text-sm text-muted" data-testid="stats-scope">
@@ -124,8 +135,15 @@ export default async function StatsPage({
         </EmptyState>
       ) : (
       <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="stats-tiles">
+        <StatTile label="Games" count={games.length} />
+        <StatTile label="Leader" value={leader?.player ?? "–"} accent="var(--color-brass)" detail={leader ? `${formatPercent(leader.tally.winRate)} from ${leader.tally.n} games` : undefined} />
+        <StatTile label="Top rating" count={Math.round(topRating?.rating ?? 0)} accent="var(--color-steel)" detail={topRating?.player} />
+        <StatTile label="Biggest win" value={records.biggestWins[0] ? `${records.biggestWins[0].value} VP` : "–"} accent="var(--color-win)" detail={records.biggestWins[0]?.summary} />
+      </div>
+
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">League table</h2>
+        <h2 className="section-title">League table</h2>
         <RecordTable
           heading="Player"
           testId="league-table"
@@ -133,13 +151,15 @@ export default async function StatsPage({
             key: row.player,
             href: playerHref(row.player),
             tally: row.tally,
+            trend: trend(row.player),
+            trendColour: colours[row.player],
           }))}
         />
       </section>
 
       {records.scoredGames > 0 && (
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Records</h2>
+        <h2 className="section-title">Records</h2>
         <p className="text-xs text-muted">
           From games with both scores recorded <SampleSize n={records.scoredGames} />
         </p>
@@ -155,7 +175,7 @@ export default async function StatsPage({
       {game === "aos" && (
         <>
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Battleplans</h2>
+            <h2 className="section-title">Battleplans</h2>
             <p className="text-xs text-muted" data-testid="plan-usage-note">
               From <SampleSize n={planUsage.n} />. Every game has one winner, so win rate here is how often the first player won.
               {admin && ` Uses High-confidence plans only. ${planUsage.excluded} with an uncertain or unknown plan are not counted, and ${planUsage.inferredFirst} counted games have an inferred first player.`}
@@ -164,7 +184,7 @@ export default async function StatsPage({
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Battle tactic cards</h2>
+            <h2 className="section-title">Battle tactic cards</h2>
             <p className="text-xs text-muted" data-testid="card-usage-note">
               From {cardUsage.n} {cardUsage.n === 1 ? "army" : "armies"}.{" "}
               {admin && `Uses High-confidence lists with two recorded cards. ${cardUsage.excluded} others are not counted. `}
@@ -176,8 +196,8 @@ export default async function StatsPage({
       )}
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Streaks</h2>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Streaks">
+        <h2 className="section-title">Streaks</h2>
+        <div className="plate overflow-x-auto" tabIndex={0} role="region" aria-label="Streaks">
           <table className="w-full text-sm" data-testid="streaks">
             <thead className="border-b border-line-strong text-xs">
               <tr>
@@ -204,21 +224,18 @@ export default async function StatsPage({
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Elo rating over time</h2>
+        <h2 className="section-title">Elo rating over time</h2>
         <p className="text-xs text-muted">
           Everyone starts at 1000 for the selected games. K=32, and a tie counts as 0.5.
-          Grey lines show the other players.
+          In each player&apos;s panel, grey lines show the other players.
         </p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="elo-final">
-          {elo.final.map((row) => (
-            <li key={row.player} className="inline-flex items-center gap-1.5">
-              <span className="font-medium">{row.player}</span>
-              <span className="tabular-nums">{Math.round(row.rating)}</span>
-              <SampleSize n={row.n} compact />
-            </li>
-          ))}
-        </ul>
-        <EloCharts history={elo} />
+        {elo.steps.length > 1 && (
+          <ChartFrame note="Hover or tap a point for that game. Click a point to open it, or pick a player to highlight them.">
+            <EloExplorer game={game} steps={elo.steps} final={elo.final} colours={colours} summaries={summaries} />
+          </ChartFrame>
+        )}
+        <h3 className="pt-2 text-sm font-semibold">Each player</h3>
+        <EloCharts history={elo} colours={colours} />
       </section>
       </>
       )}
