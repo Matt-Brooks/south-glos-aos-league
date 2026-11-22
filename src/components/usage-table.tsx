@@ -17,13 +17,13 @@ export function UsageTable({
   testId: string;
   recordHeading: string;
 }) {
-  if (rows.length === 0) return <p className="text-sm text-foreground/70">Nothing to show for these filters.</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted">Nothing to show for these filters.</p>;
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${heading} usage`} data-testid={testId}>
+    <div className="plate overflow-x-auto" tabIndex={0} role="region" aria-label={`${heading} usage`} data-testid={testId}>
       <table className="w-full text-sm">
-        <thead className="border-b border-black/20 dark:border-white/25">
+        <thead className="border-b border-line-strong">
           <tr>
-            <th scope="col" className="sticky left-0 bg-background px-1.5 py-1.5 text-left align-bottom text-xs font-semibold">{heading}</th>
+            <th scope="col" className="sticky left-0 bg-surface px-1.5 py-1.5 text-left align-bottom text-xs font-semibold">{heading}</th>
             <th scope="col" className={th}>Used</th>
             <th scope="col" className={th}>Share</th>
             <th scope="col" className={th}>{recordHeading}</th>
@@ -32,8 +32,8 @@ export function UsageTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.name} className="border-b border-black/10 dark:border-white/15">
-              <th scope="row" className="sticky left-0 max-w-28 bg-background px-1.5 py-1.5 sm:max-w-none text-left align-top font-medium break-words">{row.name}</th>
+            <tr key={row.name} className="border-b border-line">
+              <th scope="row" className="sticky left-0 max-w-28 bg-surface px-1.5 py-1.5 sm:max-w-none text-left align-top font-medium break-words">{row.name}</th>
               <td className={td}><SampleSize n={row.used} compact /></td>
               <td className={td}>{formatPercent(row.share)}</td>
               <td className={td}>{row.record.wins}-{row.record.losses}-{row.record.ties}</td>

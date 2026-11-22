@@ -1,3 +1,4 @@
+import { factionColour } from "@/lib/design/factions";
 import { routeGame } from "@/lib/game-route";
 import { gamePath, otherGame } from "@/lib/game-scope";
 import type { Metadata } from "next";
@@ -57,25 +58,25 @@ export default async function FactionPage({
   const profile = factionProfile(game, faction, games);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
         <Link href={statsHref("/head-to-head", filters)} className="text-sm underline underline-offset-2">
           Head to head
         </Link>
-        <h1 className="text-2xl font-bold">{faction}</h1>
+        <h1 className="page-title border-l-4 pl-3" style={{ borderLeftColor: factionColour(faction) }}>{faction}</h1>
         <StatsFilterBar path={path} filters={filters} handbooks={handbookYears(game, allGames)} />
       </div>
 
       {profile.overall.n === 0 && profile.mirrorGames === 0 ? (
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           No games with this faction for these filters.
         </p>
       ) : (
         <>
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Record</h2>
+            <h2 className="section-title">Record</h2>
             {profile.mirrorGames > 0 && (
-              <p className="text-xs text-foreground/70">
+              <p className="text-xs text-muted">
                 {profile.mirrorGames} mirror games are not counted, because they always add one
                 win and one loss.
               </p>
@@ -84,7 +85,7 @@ export default async function FactionPage({
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Who plays it</h2>
+            <h2 className="section-title">Who plays it</h2>
             <RecordTable
               heading="Player"
               testId="faction-players"
@@ -97,12 +98,13 @@ export default async function FactionPage({
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold">Opponents faced</h2>
+            <h2 className="section-title">Opponents faced</h2>
             <RecordTable
               heading="Opponent faction"
               testId="faction-opponents"
               rows={profile.byOpponentFaction.map((row) => ({
                 key: row.key,
+                accent: factionColour(row.key),
                 tally: row.tally,
                 href:
                   row.key === "Not recorded"

@@ -32,7 +32,7 @@ export function NavLinks({ admin }: { admin: boolean }) {
     ["/admin", "Admin"],
   ];
   return (
-    <nav aria-label="Main" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <nav aria-label="Main" className="-mx-4 flex gap-x-4 overflow-x-auto px-4 text-sm [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
       {links.map(([href, label]) => {
         const current = pathname === href || pathname.startsWith(`${href}/`);
         return (
@@ -40,7 +40,7 @@ export function NavLinks({ admin }: { admin: boolean }) {
             key={href}
             href={href}
             aria-current={current ? "page" : undefined}
-            className={`inline-block py-1 ${current ? "font-semibold underline underline-offset-4" : ""}`}
+            className={`inline-block shrink-0 border-b-2 py-1.5 whitespace-nowrap ${current ? "border-ember font-semibold text-foreground" : "border-transparent text-muted hover:border-line-strong hover:text-foreground"}`}
           >
             {label}
             <LinkPending />

@@ -33,26 +33,26 @@ export function InsightCard({
       id={id}
       aria-labelledby={`${id}-title`}
       data-testid={`insight-${id}`}
-      className="min-w-0 scroll-mt-4 space-y-3 rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="plate min-w-0 scroll-mt-4 space-y-3 p-4"
     >
       <div className="space-y-1">
-        <h2 id={`${id}-title`} className="text-sm font-semibold text-foreground/70">
+        <h2 id={`${id}-title`} className="font-display text-base font-semibold tracking-wide text-ember-soft uppercase">
           {title}
         </h2>
-        <p className="text-lg leading-snug font-bold" data-testid={`headline-${id}`}>
+        <p className="font-display text-2xl leading-tight font-semibold" data-testid={`headline-${id}`}>
           {headline}
         </p>
-        <p className="text-xs text-foreground/70" data-testid={`count-${id}`}>
+        <p className="text-xs text-muted" data-testid={`count-${id}`}>
           {n} {unit}
         </p>
       </div>
       {children}
-      <p className="rounded bg-black/[.04] px-2 py-1.5 text-xs dark:bg-white/[.07]" data-testid={`method-${id}`}>
+      <p className="rounded bg-raised px-2 py-1.5 text-xs" data-testid={`method-${id}`}>
         <span className="font-semibold">How this is calculated: </span>
         {method}
       </p>
       {admin && (
-        <p className="rounded border border-black/10 px-2 py-1.5 text-xs dark:border-white/15" data-testid={`admin-note-${id}`}>
+        <p className="rounded border border-line px-2 py-1.5 text-xs" data-testid={`admin-note-${id}`}>
           <span className="font-semibold">Admin notes: </span>
           {adminNote}
         </p>
@@ -69,7 +69,7 @@ export interface RateRow {
 
 /** Win rates as bars against a 50% marker, with the record and n in text. */
 export function RateBars({ rows }: { rows: RateRow[] }) {
-  if (rows.length === 0) return <p className="text-sm text-foreground/70">No games to show.</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted">No games to show.</p>;
   return (
     <ul className="space-y-2">
       {rows.map(({ key, href, tally }) => (
@@ -86,18 +86,18 @@ export function RateBars({ rows }: { rows: RateRow[] }) {
             </span>
             <span className="inline-flex items-center gap-1.5 tabular-nums">
               <span className="font-semibold">{formatPercent(tally.winRate)}</span>
-              <span className="text-foreground/70">
+              <span className="text-muted">
                 {tally.wins}-{tally.losses}-{tally.ties}
               </span>
               <SampleSize n={tally.n} compact />
             </span>
           </div>
-          <div className="relative mt-0.5 h-2 rounded-sm bg-black/[.06] dark:bg-white/10">
+          <div className="relative mt-0.5 h-2 rounded-sm bg-raised">
             <div
-              className="h-2 rounded-sm"
+              className="h-2 origin-left rounded-sm transition-[width] duration-300"
               style={{ width: `${(tally.winRate ?? 0) * 100}%`, background: "var(--chart-line)" }}
             />
-            <span aria-hidden="true" className="absolute -top-0.5 left-1/2 h-3 w-px bg-foreground/60" />
+            <span aria-hidden="true" className="absolute -top-0.5 left-1/2 h-3 w-px bg-muted" />
           </div>
         </li>
       ))}
@@ -111,7 +111,7 @@ export function ValueBars({
 }: {
   rows: { key: string; value: number; max: number; display: string; n?: number }[];
 }) {
-  if (rows.length === 0) return <p className="text-sm text-foreground/70">Nothing to show.</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted">Nothing to show.</p>;
   return (
     <ul className="space-y-2">
       {rows.map((row) => (
@@ -123,7 +123,7 @@ export function ValueBars({
               {row.n !== undefined && <SampleSize n={row.n} compact />}
             </span>
           </div>
-          <div className="mt-0.5 h-2 rounded-sm bg-black/[.06] dark:bg-white/10">
+          <div className="mt-0.5 h-2 rounded-sm bg-raised">
             <div
               className="h-2 rounded-sm"
               style={{
@@ -150,7 +150,7 @@ export function Split({
 }) {
   return (
     <details open={open} className="text-sm">
-      <summary className="cursor-pointer font-medium">{title}</summary>
+      <summary className="cursor-pointer font-medium text-ember-soft">{title}</summary>
       <div className="mt-2">{children}</div>
     </details>
   );

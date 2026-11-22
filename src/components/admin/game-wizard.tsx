@@ -60,9 +60,9 @@ const GAME_CHOICES = [
 ] as const;
 
 const STEPS = ["Game", "Players", "Lists", "Scores", "Screenshots", "Review"];
-const field = "w-full rounded border border-black/20 bg-background px-2 py-2 text-base dark:border-white/25";
-const button = "min-h-11 rounded border border-black/20 px-4 text-sm font-medium disabled:opacity-50 dark:border-white/25";
-const primary = "min-h-11 rounded bg-foreground px-4 text-sm font-medium text-background disabled:opacity-50";
+const field = "w-full rounded-control border border-line-strong bg-surface px-2 py-2 text-base ";
+const button = "min-h-11 rounded-control border border-line-strong px-4 text-sm font-medium disabled:opacity-50 ";
+const primary = "min-h-11 rounded bg-ember px-4 text-sm font-medium text-on-ember disabled:opacity-50";
 
 const numberOrNull = (value: string) => {
   if (value.trim() === "") return null;
@@ -88,7 +88,7 @@ function VpInput({ label, value, onChange }: { label: string; value: number | nu
       min={0}
       value={value ?? ""}
       onChange={(event) => onChange(numberOrNull(event.target.value))}
-      className="h-11 w-full min-w-0 rounded border border-black/20 bg-background px-1 text-center text-base dark:border-white/25"
+      className="h-11 w-full min-w-0 rounded-control border border-line-strong bg-surface px-1 text-center text-base"
     />
   );
 }
@@ -410,7 +410,7 @@ export function GameWizard(props: WizardProps) {
   if (!gameChosen) {
     return (
       <section className="space-y-3" data-ready={draftLoaded ? "true" : undefined} data-testid="game-choice">
-        <h2 className="text-lg font-semibold">Which game was it?</h2>
+        <h2 className="section-title">Which game was it?</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {GAME_CHOICES.map((choice) => (
             <button
@@ -420,7 +420,7 @@ export function GameWizard(props: WizardProps) {
                 setMode(choice.mode);
                 setGameChosen(true);
               }}
-              className="min-h-14 rounded-lg border border-foreground px-4 font-semibold"
+              className="min-h-14 rounded-lg border border-ember px-4 font-semibold"
             >
               {GAME_LABELS[choice.game]}
             </button>
@@ -438,13 +438,13 @@ export function GameWizard(props: WizardProps) {
         </p>
         <div className="mt-1 flex gap-1" aria-hidden>
           {visibleSteps.map((index, i) => (
-            <span key={index} className={`h-1.5 flex-1 rounded ${i <= position ? "bg-foreground" : "bg-black/10 dark:bg-white/15"}`} />
+            <span key={index} className={`h-1.5 flex-1 rounded ${i <= position ? "bg-ember" : "bg-raised-2 "}`} />
           ))}
         </div>
       </div>
 
       {restored && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded bg-black/[.05] px-3 py-2 text-sm dark:bg-white/10">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-3 py-2 text-sm">
           <span>Restored your unsaved draft.</span>
           <button type="button" onClick={discard} className="underline underline-offset-2">
             Discard it
@@ -458,7 +458,7 @@ export function GameWizard(props: WizardProps) {
             <input type="date" value={game.playedOn} onChange={(e) => changeDate(e.target.value)} className={field} />
           </Field>
           <p className="flex items-center justify-between gap-2 text-sm" data-testid="wizard-game">
-            <span><span className="text-foreground/70">Game: </span><span className="font-semibold">{GAME_LABELS[gameOfMode(game.mode)]}</span></span>
+            <span><span className="text-muted">Game: </span><span className="font-semibold">{GAME_LABELS[gameOfMode(game.mode)]}</span></span>
             {gameId === undefined && (
               <button type="button" onClick={() => setGameChosen(false)} className="underline underline-offset-2">
                 Change game
@@ -500,7 +500,7 @@ export function GameWizard(props: WizardProps) {
       {step === 1 && (
         <section className="space-y-4">
           {game.seats.map((seat, index) => (
-            <fieldset key={index} className="space-y-3 rounded border border-black/10 p-3 dark:border-white/15">
+            <fieldset key={index} className="space-y-3 rounded border border-line p-3">
               <legend className="px-1 text-sm font-semibold">Player {index + 1}</legend>
               <Field label={`Player ${index + 1} name`}>
                 <select value={seat.playerId ?? ""} onChange={(e) => {
@@ -538,7 +538,7 @@ export function GameWizard(props: WizardProps) {
               <div key={index} className="space-y-2">
                 <h2 className="font-semibold">{playerName(seat.playerId)}&apos;s list</h2>
                 {seat.listMode === "keep" && kept ? (
-                  <div className="space-y-2 rounded border border-black/10 p-3 text-sm dark:border-white/15">
+                  <div className="space-y-2 rounded border border-line p-3 text-sm">
                     <p className="break-words">{kept.name} · {kept.points} pts</p>
                     <ConfidenceBadge confidence={kept.confidence ?? "None"} label="List match" />
                     <div>
@@ -554,7 +554,7 @@ export function GameWizard(props: WizardProps) {
                         value={seat.listText}
                         rows={7}
                         onChange={(e) => changeListText(index, e.target.value)}
-                        className={`${field} font-mono`}
+                        className={`${field} font-display tabular-nums`}
                       />
                     </Field>
                     {kept && (
@@ -581,7 +581,7 @@ export function GameWizard(props: WizardProps) {
                       }}
                     />
                     {seat.listMode === "keep" && seat.listId !== null && listsWithoutCards.has(seat.listId) && seat.tacticCardIds.length === 0 && (
-                      <p className="text-xs text-foreground/70">No cards are recorded for this imported list, so they can stay blank.</p>
+                      <p className="text-xs text-muted">No cards are recorded for this imported list, so they can stay blank.</p>
                     )}
                   </>
                 )}
@@ -610,7 +610,7 @@ export function GameWizard(props: WizardProps) {
             ))
           ) : (
             ROUND_NUMBERS.map((round) => (
-              <fieldset key={round} className="space-y-2 rounded border border-black/10 p-3 dark:border-white/15">
+              <fieldset key={round} className="space-y-2 rounded border border-line p-3">
                 <legend className="px-1 text-sm font-semibold">Round {round}</legend>
                 {game.seats.map((seat, index) => {
                   const name = playerName(seat.playerId);
@@ -620,7 +620,7 @@ export function GameWizard(props: WizardProps) {
                     <div key={index} className="space-y-1">
                       <p className="flex justify-between text-sm font-medium">
                         <span>{name}</span>
-                        <span className="tabular-nums text-foreground/70">
+                        <span className="tabular-nums text-muted">
                           Round {roundTotal(cell, game.scoring) ?? "–"} · Total {runningTotals(seat, game.scoring)[round - 1]}
                         </span>
                       </p>
@@ -649,7 +649,7 @@ export function GameWizard(props: WizardProps) {
               </fieldset>
             ))
           )}
-          <p data-testid="final-score" className="rounded bg-black/[.05] px-3 py-2 text-sm font-semibold dark:bg-white/10">
+          <p data-testid="final-score" className="rounded bg-raised px-3 py-2 text-sm font-semibold">
             Final: {game.seats.map((seat, index) => `${playerName(seat.playerId)} ${scores[index] ?? "–"}`).join(" v ")}
           </p>
         </section>
@@ -693,14 +693,14 @@ export function GameWizard(props: WizardProps) {
       {step === 5 && (
         <section className="space-y-3 text-sm" data-testid="review">
           <dl className="grid grid-cols-2 gap-2">
-            <div><dt className="text-xs text-foreground/70">Date</dt><dd>{game.playedOn}</dd></div>
-            <div><dt className="text-xs text-foreground/70">Game</dt><dd>{GAME_LABELS[gameOfMode(game.mode)]}</dd></div>
-            {!isSpearhead && <div><dt className="text-xs text-foreground/70">Points</dt><dd>{game.pointsLevel ?? "Not recorded"}</dd></div>}
-            {!isSpearhead && <div><dt className="text-xs text-foreground/70">Handbook</dt><dd>{game.handbookYear ?? "Not recorded"}</dd></div>}
-            {!isSpearhead && <div><dt className="text-xs text-foreground/70">Battleplan</dt><dd className="break-words">{plansForYear.find((plan) => plan.id === game.battleplanId)?.name ?? "Not recorded"}</dd></div>}
-            <div><dt className="text-xs text-foreground/70">First player</dt><dd>{game.firstPlayerId === null ? "Not recorded" : playerName(game.firstPlayerId)}</dd></div>
+            <div><dt className="text-xs text-muted">Date</dt><dd>{game.playedOn}</dd></div>
+            <div><dt className="text-xs text-muted">Game</dt><dd>{GAME_LABELS[gameOfMode(game.mode)]}</dd></div>
+            {!isSpearhead && <div><dt className="text-xs text-muted">Points</dt><dd>{game.pointsLevel ?? "Not recorded"}</dd></div>}
+            {!isSpearhead && <div><dt className="text-xs text-muted">Handbook</dt><dd>{game.handbookYear ?? "Not recorded"}</dd></div>}
+            {!isSpearhead && <div><dt className="text-xs text-muted">Battleplan</dt><dd className="break-words">{plansForYear.find((plan) => plan.id === game.battleplanId)?.name ?? "Not recorded"}</dd></div>}
+            <div><dt className="text-xs text-muted">First player</dt><dd>{game.firstPlayerId === null ? "Not recorded" : playerName(game.firstPlayerId)}</dd></div>
           </dl>
-          <ul className="divide-y divide-black/10 rounded border border-black/10 dark:divide-white/15 dark:border-white/15">
+          <ul className="divide-y divide-line rounded border border-line">
             {game.seats.map((seat, index) => {
               const parsed = parsedLists[index];
               const listLabel = seat.listMode === "keep"
@@ -709,11 +709,11 @@ export function GameWizard(props: WizardProps) {
               return (
                 <li key={index} className="p-2">
                   <p className="font-medium">{playerName(seat.playerId)}: {scores[index] ?? "no score"}</p>
-                  <p className="text-xs text-foreground/70 break-words">
+                  <p className="text-xs text-muted break-words">
                     {factions.find((f) => f.id === seat.factionId)?.name ?? "No faction"} · {listLabel}
                   </p>
                   {seat.listMode !== "none" && (
-                    <p className="text-xs text-foreground/70 break-words">
+                    <p className="text-xs text-muted break-words">
                       Cards: {seat.tacticCardIds.map((id) => reference.cards.find((c) => c.id === id)?.name).join(", ") || "not recorded"}
                     </p>
                   )}
@@ -724,7 +724,7 @@ export function GameWizard(props: WizardProps) {
           <Field label="Notes">
             <textarea value={game.notes} rows={3} onChange={(e) => update({ notes: e.target.value })} className={field} />
           </Field>
-          <p className="text-xs text-foreground/70">Drafts stay private. Confirmed games appear on the public site and count in the stats.</p>
+          <p className="text-xs text-muted">Drafts stay private. Confirmed games appear on the public site and count in the stats.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" disabled={pending} onClick={() => save("draft")} className={button}>Save as draft</button>
             <button type="button" disabled={pending} onClick={() => save("confirmed")} className={primary}>{pending ? "Saving…" : "Save as confirmed"}</button>
@@ -733,7 +733,7 @@ export function GameWizard(props: WizardProps) {
       )}
 
       {errors.length > 0 && (
-        <ul role="alert" className="space-y-1 rounded border border-red-700/40 p-2 text-sm text-red-700 dark:text-red-400">
+        <ul role="alert" className="space-y-1 rounded border border-loss/40 p-2 text-sm text-loss">
           {errors.map((error) => <li key={error}>{error}</li>)}
         </ul>
       )}

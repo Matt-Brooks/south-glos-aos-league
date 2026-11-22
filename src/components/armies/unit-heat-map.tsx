@@ -21,18 +21,18 @@ export function UnitHeatMap({
   return (
     <div className="space-y-2">
       <HeatLegend label="Share of lists with the unit:" />
-      <p className="text-xs text-foreground/70">
+      <p className="text-xs text-muted">
         Numbers are copies in that list. Two copies still count as one list.
       </p>
-      <div className="max-h-[75vh] overflow-auto rounded border border-black/10 dark:border-white/15" tabIndex={0} role="region" aria-label="Units by list" data-testid="unit-heat-map">
+      <div className="plate max-h-[75vh] overflow-auto" tabIndex={0} role="region" aria-label="Units by list" data-testid="unit-heat-map">
         <table className="border-separate border-spacing-0 text-xs">
           <thead>
             <tr>
-              <th scope="col" className="sticky top-0 left-0 z-30 w-36 min-w-36 border-b border-black/20 bg-background p-2 text-left align-bottom font-semibold dark:border-white/25">
+              <th scope="col" className="sticky top-0 left-0 z-30 w-36 min-w-36 border-b border-line-strong bg-surface p-2 text-left align-bottom font-semibold">
                 Unit
               </th>
               {lists.map((list) => (
-                <th key={list.id} scope="col" className="sticky top-0 z-20 border-b border-black/20 bg-background p-1 align-bottom font-medium dark:border-white/25">
+                <th key={list.id} scope="col" className="sticky top-0 z-20 border-b border-line-strong bg-surface p-1 align-bottom font-medium">
                   <Link
                     href={`/aos/lists/${list.id}`}
                     title={`${list.player}: ${list.name}`}
@@ -47,14 +47,14 @@ export function UnitHeatMap({
           <tbody>
             {rows.map((row) => (
               <tr key={row.key}>
-                <th scope="row" className="sticky left-0 z-10 w-36 max-w-36 min-w-36 border-b border-black/10 bg-background p-2 text-left font-medium break-words dark:border-white/15">
+                <th scope="row" className="sticky left-0 z-10 w-36 max-w-36 min-w-36 border-b border-line bg-surface p-2 text-left font-medium break-words">
                   <UnitLabel name={row.name} index={unitIndex} faction={faction} />
-                  <span className="block font-normal text-foreground/70">
+                  <span className="block font-normal text-muted">
                     {row.listsWith} of {lists.length} ({formatPercent(row.frequency)})
                   </span>
                 </th>
                 {row.counts.map((count, index) => (
-                  <td key={lists[index].id} className="border-b border-black/10 p-0.5 dark:border-white/15">
+                  <td key={lists[index].id} className="border-b border-line p-0.5">
                     <span
                       role="img"
                       aria-label={

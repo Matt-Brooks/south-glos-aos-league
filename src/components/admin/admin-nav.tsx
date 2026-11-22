@@ -12,7 +12,7 @@ export function AdminNav() {
   return (
     <nav aria-label="Admin" className="flex flex-wrap gap-2 text-sm">
       {LINKS.map(([href, label]) => (
-        <Link key={href} href={href} className="rounded border border-black/20 px-3 py-2 dark:border-white/25">
+        <Link key={href} href={href} className="rounded-control border border-line-strong px-3 py-2">
           {label}
         </Link>
       ))}

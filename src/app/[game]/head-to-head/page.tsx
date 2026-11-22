@@ -1,4 +1,5 @@
 import { routeGame, type GameParams } from "@/lib/game-route";
+import { factionColour } from "@/lib/design/factions";
 import { gamePath } from "@/lib/game-scope";
 import type { Metadata } from "next";
 import { MatrixTable } from "@/components/matrix-table";
@@ -38,20 +39,20 @@ export default async function HeadToHeadPage({
   };
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
-        <h1 className="text-2xl font-bold">Head to head</h1>
+        <h1 className="page-title">Head to head</h1>
         <StatsFilterBar path="/head-to-head" filters={filters} handbooks={handbookYears(game, allGames)} />
-        <p className="text-sm text-foreground/70">
+        <p className="text-sm text-muted">
           Records read as row v column, in wins, losses and ties.
         </p>
       </div>
 
       {players.labels.length > 0 && (
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Players</h2>
-        <p className="text-xs text-foreground/70">
-          Select a record to see those games <SampleSize n={players.n} />
+        <h2 className="section-title">Players</h2>
+        <p className="text-xs text-muted">
+          <SampleSize n={players.n} />. Select a record to see those games.
         </p>
         <MatrixTable
           matrix={players}
@@ -65,15 +66,16 @@ export default async function HeadToHeadPage({
 
       {factions.labels.length > 0 && (
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Factions</h2>
-        <p className="text-xs text-foreground/70">
-          Games with a faction on both sides <SampleSize n={factions.n} />
+        <h2 className="section-title">Factions</h2>
+        <p className="text-xs text-muted">
+          <SampleSize n={factions.n} /> with a faction on both sides.
         </p>
         <MatrixTable
           matrix={factions}
           corner="Faction"
           testId="faction-matrix"
           verticalHeadings
+          rowAccent={factionColour}
           rowHref={(faction) => statsHref(`/factions/${encodeURIComponent(faction)}`, filters)}
         />
       </section>

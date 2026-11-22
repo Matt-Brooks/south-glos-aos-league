@@ -11,22 +11,22 @@ export function TacticCards({
   certain: boolean;
 }) {
   if (!cards || cards.length === 0) {
-    return <p className="text-sm text-foreground/70">Battle tactic cards unknown.</p>;
+    return <p className="text-sm text-muted">Battle tactic cards unknown.</p>;
   }
   return (
     <div className="space-y-2" data-testid="tactic-cards">
       <h3 className="text-sm font-semibold">{certain ? "Battle tactic cards" : "Possibly these battle tactic cards"}</h3>
       {cards.map((card) => (
-        <details key={card.id} open className="rounded border border-black/10 p-2 dark:border-white/15">
+        <details key={card.id} open className="rounded border border-line p-2">
           <summary className="cursor-pointer text-sm font-medium">{card.name}</summary>
           <dl className="mt-1 space-y-1.5">
             {card.tactics.map((tactic) => (
               <div key={tactic.tier} className="text-sm">
                 <dt>
-                  <span className="text-xs text-foreground/70">{TIER_LABELS[tactic.tier]}: </span>
+                  <span className="text-xs text-muted">{TIER_LABELS[tactic.tier]}: </span>
                   <span className="font-medium">{tactic.name}</span>
                 </dt>
-                <dd className="text-xs break-words text-foreground/80">{tactic.condition}</dd>
+                <dd className="text-xs break-words text-muted">{tactic.condition}</dd>
               </div>
             ))}
           </dl>

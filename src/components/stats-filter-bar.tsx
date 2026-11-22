@@ -15,10 +15,10 @@ function Option({
     <Link
       href={href}
       aria-current={active ? "true" : undefined}
-      className={`rounded-full border px-3 py-1.5 text-sm ${
+      className={`rounded-control border px-3 py-1.5 text-sm font-medium ${
         active
-          ? "border-foreground bg-foreground text-background"
-          : "border-black/20 dark:border-white/25"
+          ? "border-ember bg-ember text-on-ember"
+          : "border-line-strong bg-surface text-muted hover:text-foreground"
       }`}
     >
       {children}

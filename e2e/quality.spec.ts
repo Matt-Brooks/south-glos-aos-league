@@ -79,20 +79,17 @@ for (const viewport of VIEWPORTS) {
   }
 }
 
-test("the theme toggle persists and applies before first paint", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveClass(/light/);
-  await expect(async () => {
-    await page.getByLabel("Colour theme").selectOption("dark");
-    await expect(page.locator("html")).toHaveClass(/dark/, { timeout: 500 });
-  }).toPass();
-  await page.goto("/aos/stats");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(background).toBe("rgb(10, 10, 10)");
-  await page.getByLabel("Colour theme").selectOption("light");
-  await expect(page.locator("html")).toHaveClass(/light/);
-});
+for (const colorScheme of SCHEMES) {
+  test(`the site has one look when the system prefers ${colorScheme}`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    await page.goto("/aos/stats");
+    await expect(page.getByLabel("Colour theme")).toHaveCount(0);
+    const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(background).toBe("rgb(19, 17, 20)");
+    await context.close();
+  });
+}
 
 test("keyboard users can skip the navigation and reach scrolling tables", async ({ page }) => {
   await page.goto("/aos/stats");

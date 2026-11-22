@@ -11,7 +11,7 @@ export function SampleSize({
   unit?: string;
 }) {
   return (
-    <span className="text-xs whitespace-nowrap text-foreground/70">
+    <span className="text-xs whitespace-nowrap text-muted">
       {compact ? `n=${n}` : `${n} ${unit}${n === 1 ? "" : "s"}`}
     </span>
   );

@@ -30,14 +30,14 @@ export default async function SharePage({
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
       <Link href={gamePath(scope, `/games/${game.id}`)} className="text-sm underline underline-offset-2">Back to {title}</Link>
-      <h1 className="text-2xl font-bold">Share {title}</h1>
+      <h1 className="page-title">Share {title}</h1>
       <Image
         src={imagePath}
         alt={`Recap card for ${title}: ${game.seats.map((s) => `${s.player} ${s.score ?? "no score"}`).join(" v ")}`}
         width={RECAP_WIDTH}
         height={RECAP_HEIGHT}
         unoptimized
-        className="h-auto w-full rounded-lg border border-black/10 dark:border-white/15"
+        className="h-auto w-full plate"
       />
       <ShareLinks pagePath={gamePath(scope, `/games/${game.id}`)} imagePath={imagePath} title={title} />
     </main>

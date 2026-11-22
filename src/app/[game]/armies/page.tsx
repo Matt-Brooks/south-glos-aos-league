@@ -26,6 +26,7 @@ import {
   unitWinRates,
 } from "@/lib/armies/analysis";
 import { fetchArmyLists } from "@/lib/armies/data";
+import { factionColour } from "@/lib/design/factions";
 import { formatAverage, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 import { unitCardProps } from "@/lib/unit-data/card-props";
@@ -68,9 +69,9 @@ export default async function ArmiesPage({
 
   if (!faction) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <h1 className="text-2xl font-bold">Armies</h1>
-        <p className="mt-2 text-sm text-foreground/70">No lists have been imported.</p>
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <h1 className="page-title">Armies</h1>
+        <p className="mt-2 text-sm text-muted">No lists have been imported.</p>
       </main>
     );
   }
@@ -84,21 +85,22 @@ export default async function ArmiesPage({
   const factionHref = (name: string) => gamePath(game, `/armies?faction=${encodeURIComponent(name)}`);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
-        <h1 className="text-2xl font-bold">Armies</h1>
+        <h1 className="page-title">Armies</h1>
         <nav aria-label="Faction" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {factions.map(([name, count]) => (
             <Link
               key={name}
               href={factionHref(name)}
               aria-current={name === faction ? "true" : undefined}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-control border px-3 py-1.5 text-sm whitespace-nowrap ${
                 name === faction
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-black/20 dark:border-white/25"
+                  ? "border-ember bg-raised-2 font-semibold"
+                  : "border-line-strong bg-surface text-muted hover:text-foreground"
               }`}
             >
+              <span aria-hidden="true" className="inline-block size-2 rotate-45 rounded-[1px]" style={{ background: factionColour(name) }} />
               {name} ({count})
             </Link>
           ))}
@@ -122,12 +124,12 @@ export default async function ArmiesPage({
       </div>
 
       <section id="frequency" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Unit frequency</h2>
+        <h2 className="section-title">Unit frequency</h2>
         <UnitHeatMap lists={lists} rows={frequency} unitIndex={unitIndex} faction={faction} />
       </section>
 
       <section id="pairs" className="scroll-mt-4 space-y-3">
-        <h2 className="text-lg font-semibold">Units taken together</h2>
+        <h2 className="section-title">Units taken together</h2>
         <CooccurrenceMap
           labels={pairs.labels}
           counts={pairs.counts}
@@ -137,7 +139,7 @@ export default async function ArmiesPage({
         <div>
           <h3 className="text-sm font-semibold">Top 10 pairs</h3>
           {pairs.pairs.length === 0 ? (
-            <p className="text-sm text-foreground/70">No pairs to show.</p>
+            <p className="text-sm text-muted">No pairs to show.</p>
           ) : (
             <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm" data-testid="top-pairs">
               {pairs.pairs.slice(0, 10).map((pair) => (
@@ -147,7 +149,7 @@ export default async function ArmiesPage({
                     {" + "}
                     <UnitLabel name={pair.b} index={unitIndex} faction={faction} />
                   </span>{" "}
-                  <span className="whitespace-nowrap text-foreground/70">
+                  <span className="whitespace-nowrap text-muted">
                     {pair.count} of {pairs.n} ({formatPercent(pair.share)})
                   </span>
                 </li>
@@ -155,7 +157,7 @@ export default async function ArmiesPage({
             </ol>
           )}
           {pairs.pairs.length > 10 && (
-            <p className="mt-1 text-xs text-foreground/70">
+            <p className="mt-1 text-xs text-muted">
               Ties are in alphabetical order, so other pairs may have the same count.
             </p>
           )}
@@ -163,7 +165,7 @@ export default async function ArmiesPage({
       </section>
 
       <section id="choices" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Choices</h2>
+        <h2 className="section-title">Choices</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <ChoiceBars title="Enhancements" testId="choice-enhancements" chart={choiceChart(lists, enhancementsOf)} />
           <ChoiceBars title="Formations and Armies of Renown" testId="choice-formations" chart={choiceChart(lists, formationOf)} />
@@ -173,22 +175,22 @@ export default async function ArmiesPage({
           <ChoiceBars title="Faction terrain" chart={choiceChart(lists, (list) => [list.factionTerrain])} />
           <ChoiceBars title="Tactics pairs" testId="choice-tactics" chart={choiceChart(lists, tacticsPairOf)} />
           <ChoiceBars title="Drops" chart={choiceChart(lists, (list) => [list.drops === null ? null : String(list.drops)])} />
-          <div className="rounded-lg border border-black/10 p-3 dark:border-white/15" data-testid="wounds">
+          <div className="plate p-3" data-testid="wounds">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <h3 className="text-sm font-semibold">Wounds</h3>
               <SampleSize n={wounds.n} unit="list" />
             </div>
             {wounds.n === 0 ? (
-              <p className="mt-1 text-sm text-foreground/70">None recorded.</p>
+              <p className="mt-1 text-sm text-muted">None recorded.</p>
             ) : (
               <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
-                <div><dt className="text-xs text-foreground/70">Lowest</dt><dd className="text-lg font-bold">{wounds.min}</dd></div>
-                <div><dt className="text-xs text-foreground/70">Average</dt><dd className="text-lg font-bold">{formatAverage(wounds.average)}</dd></div>
-                <div><dt className="text-xs text-foreground/70">Highest</dt><dd className="text-lg font-bold">{wounds.max}</dd></div>
+                <div><dt className="text-xs text-muted">Lowest</dt><dd className="text-lg font-bold">{wounds.min}</dd></div>
+                <div><dt className="text-xs text-muted">Average</dt><dd className="text-lg font-bold">{formatAverage(wounds.average)}</dd></div>
+                <div><dt className="text-xs text-muted">Highest</dt><dd className="text-lg font-bold">{wounds.max}</dd></div>
               </dl>
             )}
             {wounds.missing > 0 && (
-              <p className="mt-2 text-xs text-foreground/70">
+              <p className="mt-2 text-xs text-muted">
                 {wounds.missing} {wounds.missing === 1 ? "list doesn't" : "lists don't"} record wounds.
               </p>
             )}
@@ -197,15 +199,15 @@ export default async function ArmiesPage({
       </section>
 
       <section id="points" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Points breakdown</h2>
+        <h2 className="section-title">Points breakdown</h2>
         <PointsBars
           items={lists.map((list) => ({ list, points: pointsBreakdown(list, heroes) }))}
         />
       </section>
 
       <section id="win-rates" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Unit win rate when included</h2>
-        <p className="text-xs text-foreground/70" data-testid="win-rate-note">
+        <h2 className="section-title">Unit win rate when included</h2>
+        <p className="text-xs text-muted" data-testid="win-rate-note">
           From {winRates.gamesUsed} games.
           {admin && ` High-confidence list matches only. ${winRates.gamesExcluded} with a lower-confidence match are not counted.`}
         </p>

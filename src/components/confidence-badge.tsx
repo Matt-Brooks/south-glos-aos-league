@@ -1,10 +1,10 @@
 import type { Confidence } from "@/import/types";
 
 const styles: Record<Confidence, string> = {
-  High: "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100",
-  Medium: "bg-yellow-100 text-yellow-900 dark:bg-yellow-900/50 dark:text-yellow-100",
-  Low: "bg-orange-100 text-orange-900 dark:bg-orange-900/50 dark:text-orange-100",
-  None: "bg-black/10 text-foreground dark:bg-white/15",
+  High: "bg-win/15 text-win  ",
+  Medium: "bg-brass/15 text-brass  ",
+  Low: "bg-ember/15 text-ember-soft  ",
+  None: "bg-raised-2 text-foreground ",
 };
 
 const pill = "inline-block rounded px-1.5 py-0.5 text-xs font-medium";
@@ -36,7 +36,7 @@ export function ConfidenceBadge({
       >
         {confidence}
       </summary>
-      <p className="mt-1 rounded bg-black/[.05] p-2 text-xs font-normal break-words whitespace-normal dark:bg-white/10">
+      <p className="mt-1 rounded bg-raised p-2 text-xs font-normal break-words whitespace-normal">
         {note}
       </p>
     </details>

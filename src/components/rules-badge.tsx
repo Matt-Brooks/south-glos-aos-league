@@ -15,9 +15,9 @@ function tooltipText({ faction, release }: Props): string {
 }
 
 const styles = {
-  index: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100",
-  battletome: "bg-sky-100 text-sky-900 dark:bg-sky-900/50 dark:text-sky-100",
-  unknown: "bg-black/5 text-foreground dark:bg-white/10",
+  index: "bg-brass/15 text-brass  ",
+  battletome: "bg-steel/15 text-steel  ",
+  unknown: "bg-raised text-foreground ",
 };
 
 const labels = { index: "Index", battletome: "Battletome", unknown: "Rules unknown" };
@@ -40,13 +40,13 @@ export function RulesBadge(props: Props) {
         <span
           id={tooltipId}
           role="tooltip"
-          className="absolute top-full left-0 z-20 mt-1 hidden w-56 rounded-md max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:w-auto bg-neutral-900 px-2.5 py-1.5 text-xs font-normal text-white shadow-lg group-focus-within:block group-hover:block"
+          className="absolute top-full left-0 z-20 mt-1 hidden w-56 rounded-md max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:w-auto bg-raised-2 px-2.5 py-1.5 text-xs font-normal text-foreground shadow-lg group-focus-within:block group-hover:block"
         >
           {tooltipText(props)}
         </span>
       </span>
       {props.rulesSourceBasis === "manual" && (
-        <span className="text-xs text-foreground/70">✓ confirmed</span>
+        <span className="text-xs text-muted">✓ confirmed</span>
       )}
     </span>
   );

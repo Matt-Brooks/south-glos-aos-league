@@ -25,7 +25,7 @@ export function UnitChangeLog({ summary }: { summary: UnitChangeSummary }) {
         {summary.baseline && " This was the first load, so there are no changes to compare."}
       </p>
       {summary.licenceChanged && (
-        <p className="rounded bg-yellow-100 px-2 py-1 text-xs text-yellow-900 dark:bg-yellow-900/50 dark:text-yellow-100">
+        <p className="rounded bg-brass/15 px-2 py-1 text-xs text-brass">
           Source licence changed from {summary.licenceChanged.from} to {summary.licenceChanged.to}.
         </p>
       )}

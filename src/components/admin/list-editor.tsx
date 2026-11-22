@@ -65,7 +65,7 @@ export function ListEditor({
             setSaved(false);
           }}
           rows={14}
-          className="w-full rounded border border-black/20 bg-background px-2 py-1.5 font-mono text-base sm:text-sm dark:border-white/25"
+          className="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 font-display tabular-nums text-base sm:text-sm"
         />
       </label>
       <ListPreview result={result} override={override} onOverride={setOverride} names={names} />
@@ -79,13 +79,13 @@ export function ListEditor({
         }}
       />
       {allowNone && cardIds.length === 0 && (
-        <p className="text-xs text-foreground/70">This list has no recorded cards, so it can stay without them.</p>
+        <p className="text-xs text-muted">This list has no recorded cards, so it can stay without them.</p>
       )}
       {problems.map((problem) => (
-        <p key={problem} className="text-sm text-red-700 dark:text-red-400">{problem}</p>
+        <p key={problem} className="text-sm text-loss">{problem}</p>
       ))}
       {errors.map((error) => (
-        <p key={error} role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p key={error} role="alert" className="text-sm text-loss">
           {error}
         </p>
       ))}
@@ -94,7 +94,7 @@ export function ListEditor({
         type="button"
         onClick={save}
         disabled={blocked || pending}
-        className="min-h-11 rounded bg-foreground px-4 text-sm font-medium text-background disabled:opacity-50"
+        className="min-h-11 rounded bg-ember px-4 text-sm font-medium text-on-ember disabled:opacity-50"
       >
         {pending ? "Saving…" : "Save list"}
       </button>

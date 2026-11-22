@@ -9,7 +9,7 @@ export function UnitDataAttribution({ index }: { index: UnitIndex }) {
   return (
     <footer
       data-testid="unit-data-attribution"
-      className="border-t border-black/10 pt-3 text-xs text-foreground/70 dark:border-white/15"
+      className="border-t border-line pt-3 text-xs text-muted"
     >
       <p>
         Unit data from{" "}
