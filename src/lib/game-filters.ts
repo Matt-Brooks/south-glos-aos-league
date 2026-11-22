@@ -1,3 +1,4 @@
+import { forGame, gamePath, type LeagueGame } from "./game-scope";
 import {
   filterGamesByRules,
   parseRulesFilter,
@@ -23,7 +24,6 @@ export interface GameFilters {
   player: string;
   faction: string;
   opponent: string;
-  mode: "standard" | "spearhead" | null;
   points: number | null;
   handbook: string;
   plan: string;
@@ -49,7 +49,6 @@ const yesNo = (value: string): YesNo =>
 
 /** Reads filters from the URL. Anything invalid is ignored. */
 export function parseGameFilters(params: RawSearchParams): GameFilters {
-  const mode = one(params.mode);
   const points = one(params.points);
   const sort = one(params.sort) as SortKey;
   return {
@@ -57,7 +56,6 @@ export function parseGameFilters(params: RawSearchParams): GameFilters {
     player: one(params.player),
     faction: one(params.faction),
     opponent: one(params.opponent),
-    mode: mode === "standard" || mode === "spearhead" ? mode : null,
     points: /^(1000|1250|1500|2000)$/.test(points) ? Number(points) : null,
     handbook: one(params.handbook),
     plan: one(params.plan),
@@ -83,7 +81,6 @@ export function filtersToQuery(filters: GameFilters): string {
   add("player", filters.player);
   add("faction", filters.faction);
   add("opponent", filters.opponent);
-  add("mode", filters.mode);
   add("points", filters.points);
   add("handbook", filters.handbook);
   add("plan", filters.plan);
@@ -105,7 +102,6 @@ export function activeFilterCount(filters: GameFilters): number {
     filters.player,
     filters.faction,
     filters.opponent,
-    filters.mode,
     filters.points,
     filters.handbook,
     filters.plan,
@@ -120,7 +116,7 @@ export function activeFilterCount(filters: GameFilters): number {
 }
 
 /** The URL for a column heading: flips direction if already sorted by it. */
-export function sortHref(filters: GameFilters, key: SortKey): string {
+export function sortHref(game: LeagueGame, filters: GameFilters, key: SortKey): string {
   const naturalDir: SortDirection =
     key === "plan" || key === "winner" ? "asc" : "desc";
   const dir =
@@ -130,7 +126,8 @@ export function sortHref(filters: GameFilters, key: SortKey): string {
         : "asc"
       : naturalDir;
   const query = filtersToQuery({ ...filters, sort: key, dir });
-  return query ? `/games?${query}` : "/games";
+  const path = gamePath(game, "/games");
+  return query ? `${path}?${query}` : path;
 }
 
 export function buildSearchText(
@@ -166,15 +163,15 @@ function matchesSeats(game: GameView, filters: GameFilters): boolean {
 }
 
 export function applyGameFilters(
+  scope: LeagueGame,
   games: GameView[],
   filters: GameFilters,
   listText: Map<number, string> = new Map(),
 ): GameView[] {
   const terms = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
 
-  return filterGamesByRules(games, filters.rules).filter((game) => {
+  return filterGamesByRules(forGame(scope, games), filters.rules).filter((game) => {
     if (!matchesSeats(game, filters)) return false;
-    if (filters.mode && game.mode !== filters.mode) return false;
     if (filters.points && game.pointsLevel !== filters.points) return false;
     if (filters.handbook && game.handbookYear !== filters.handbook) return false;
     if (filters.plan && game.battleplan !== filters.plan) return false;
@@ -254,7 +251,8 @@ export interface FilterOptions {
   firstPlayers: string[];
 }
 
-export function filterOptions(games: GameView[]): FilterOptions {
+export function filterOptions(scope: LeagueGame, input: GameView[]): FilterOptions {
+  const games = forGame(scope, input);
   const unique = <T>(values: (T | null)[]) =>
     [...new Set(values.filter((value): value is T => value !== null))];
   const text = (values: (string | null)[]) => unique(values).sort();

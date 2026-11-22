@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Link from "next/link";
+import { GameLink, GameSwitch } from "@/components/game-switch";
 import { NavLinks } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SITE_NAME } from "@/lib/site";
@@ -55,11 +55,12 @@ export default function RootLayout({
         <header className="border-b border-black/10 dark:border-white/15">
           <div className="mx-auto max-w-5xl space-y-2 px-4 py-4">
             <div className="flex items-start justify-between gap-3">
-              <Link href="/" className="block min-w-0 text-lg font-semibold">
+              <GameLink className="block min-w-0 text-lg font-semibold">
                 {SITE_NAME}
-              </Link>
+              </GameLink>
               <ThemeToggle />
             </div>
+            <GameSwitch />
             <NavLinks />
           </div>
         </header>

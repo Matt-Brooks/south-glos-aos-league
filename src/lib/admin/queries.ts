@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, isNotNull, isNull, sql, type SQL } from "dri
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { fetchReferenceOptions } from "../reference/queries";
+import { auditEntityGame, fetchGameLookup } from "./game-column";
 
 const { auditLog, battleplans, factions, gamePlayers, games, lists, players } = schema;
 
@@ -94,7 +95,7 @@ export async function fetchAdminLists(db: AppDb) {
 export const AUDIT_PAGE_SIZE = 50;
 
 export async function fetchAuditPage(db: AppDb, page: number) {
-  const [rows, [{ total }]] = await Promise.all([
+  const [rows, [{ total }], lookup] = await Promise.all([
     db
       .select()
       .from(auditLog)
@@ -102,6 +103,10 @@ export async function fetchAuditPage(db: AppDb, page: number) {
       .limit(AUDIT_PAGE_SIZE)
       .offset((page - 1) * AUDIT_PAGE_SIZE),
     db.select({ total: count() }).from(auditLog),
+    fetchGameLookup(db),
   ]);
-  return { rows, total };
+  return {
+    rows: rows.map((row) => ({ ...row, game: auditEntityGame(row.entity, lookup) })),
+    total,
+  };
 }

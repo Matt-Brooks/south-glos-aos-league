@@ -62,7 +62,7 @@ export function PointsBars({
         {items.map(({ list, points }) => (
           <li key={list.id} className="min-w-0 space-y-2 rounded-lg border border-black/10 p-3 dark:border-white/15">
             <p className="flex justify-between gap-2 text-sm">
-              <Link href={`/lists/${list.id}`} className="min-w-0 font-medium break-words underline underline-offset-2">
+              <Link href={`/aos/lists/${list.id}`} className="min-w-0 font-medium break-words underline underline-offset-2">
                 {list.name}
               </Link>
               <span className="shrink-0 tabular-nums">{list.points} pts</span>

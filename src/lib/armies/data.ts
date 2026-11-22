@@ -1,3 +1,4 @@
+import { modeOf, type LeagueGame } from "../game-scope";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
@@ -16,7 +17,7 @@ const {
 } = schema;
 
 /** Every list with its units, enhancements, tactics and player. */
-export async function fetchArmyLists(db: AppDb): Promise<ArmyList[]> {
+export async function fetchArmyLists(db: AppDb, game: LeagueGame): Promise<ArmyList[]> {
   const [listRows, unitRows, enhancementRows, tacticRows, seatRows] =
     await Promise.all([
       db
@@ -35,7 +36,7 @@ export async function fetchArmyLists(db: AppDb): Promise<ArmyList[]> {
         .from(gamePlayers)
         .innerJoin(players, eq(gamePlayers.playerId, players.id))
         .innerJoin(schema.games, eq(gamePlayers.gameId, schema.games.id))
-        .where(and(isNotNull(gamePlayers.listId), isPublicGame))
+        .where(and(isNotNull(gamePlayers.listId), isPublicGame, eq(schema.games.mode, modeOf(game))))
         .orderBy(asc(gamePlayers.gameId)),
     ]);
 

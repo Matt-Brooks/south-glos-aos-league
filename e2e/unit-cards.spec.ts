@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-const sons = "/armies?faction=Sons%20of%20Behemat";
+const sons = "/aos/armies?faction=Sons%20of%20Behemat";
 const FOOTER = /Unit stats as of 1 Nov 2026 \(current data, which may differ from the rules when this game was played\)/;
 
 test("hovering a unit shows its card, footer and points note", async ({ page }) => {
-  await page.goto("/games?mode=standard&player=Kurt&from=2026-11-05&to=2026-11-05");
+  await page.goto("/aos/games?player=Kurt&from=2026-11-05&to=2026-11-05");
   await page.getByRole("link", { name: "View Game 19", exact: true }).click();
   await page
     .getByTestId("seat-Kurt")
@@ -30,7 +30,7 @@ test("list points stay as written when current data differs", async ({ page }) =
 });
 
 test("units with no match are plain text", async ({ page }) => {
-  await page.goto("/armies?faction=Lumineth%20Realm-lords");
+  await page.goto("/aos/armies?faction=Lumineth%20Realm-lords");
   const map = page.getByTestId("unit-heat-map");
   await expect(map).toContainText("Vanari Bladelords");
   await expect(map.getByRole("button", { name: "Vanari Bladelords" })).toHaveCount(0);

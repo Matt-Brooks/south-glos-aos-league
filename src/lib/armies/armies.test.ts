@@ -1,7 +1,8 @@
+import { fetchBothGames } from "../../test/games";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
-import { fetchGames, type GameView, type SeatView } from "../games";
+import { type GameView, type SeatView } from "../games";
 import {
   choiceChart,
   diffLists,
@@ -264,7 +265,7 @@ describe("unit win rates", () => {
     seat({ playerId: 2, player: "Matt", faction: "Seraphon", ...over });
 
   it("counts a game once even with two copies of a unit", () => {
-    const { rows, gamesUsed } = unitWinRates([withBoth, onlyB], [
+    const { rows, gamesUsed } = unitWinRates("aos", [withBoth, onlyB], [
       game(1, [seat({ listId: withBoth.id, isWinner: true, score: 60 }), opponent({ score: 40 })]),
       game(2, [seat({ listId: onlyB.id, score: 40 }), opponent({ isWinner: true, score: 60 })]),
     ]);
@@ -274,7 +275,7 @@ describe("unit win rates", () => {
   });
 
   it("leaves out matches below High and says how many", () => {
-    const result = unitWinRates([withBoth], [
+    const result = unitWinRates("aos", [withBoth], [
       game(1, [seat({ listId: withBoth.id, isWinner: true, listMatchConfidence: "Medium" }), opponent({})]),
     ]);
     expect(result).toMatchObject({ gamesUsed: 0, gamesExcluded: 1, rows: [] });
@@ -336,8 +337,8 @@ describe("armies on the real data", () => {
   let games: GameView[];
 
   beforeAll(async () => {
-    lists = await fetchArmyLists(db as unknown as AppDb);
-    games = await fetchGames(db as unknown as AppDb);
+    lists = await fetchArmyLists(db as unknown as AppDb, "aos");
+    games = await fetchBothGames(db as unknown as AppDb);
   });
 
   const faction = (name: string) => lists.filter((l) => l.faction === name);
@@ -391,7 +392,7 @@ describe("armies on the real data", () => {
 
   it("uses only High-confidence list matches for win rates", () => {
     const totals = [...new Set(lists.map((l) => l.faction))].map((name) =>
-      unitWinRates(faction(name), games),
+      unitWinRates("aos", faction(name), games),
     );
     expect(totals.reduce((n, r) => n + r.gamesUsed, 0)).toBe(33);
     expect(totals.reduce((n, r) => n + r.gamesExcluded, 0)).toBe(6);

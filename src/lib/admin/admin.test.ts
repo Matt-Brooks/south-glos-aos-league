@@ -1,3 +1,4 @@
+import { fetchBothGames } from "../../test/games";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seededDb } from "../../test/db";
@@ -7,7 +8,7 @@ import { loadImport } from "../../import/load";
 import { readImportSources } from "../../import/read-sources";
 import { buildImport } from "../../import/transform";
 import { fetchArmyLists } from "../armies/data";
-import { fetchAllRounds, fetchGames } from "../games";
+import { fetchAllRounds, fetchGameById } from "../games";
 import { exportAllJson, exportTableCsv, toCsv } from "./export";
 import {
   emptyGameInput,
@@ -170,7 +171,7 @@ describe("validateGame", () => {
 
 describe("saving games", () => {
   it("keeps a draft off the public site, then publishes it when confirmed", async () => {
-    const publicCount = (await fetchGames(db)).length;
+    const publicCount = (await fetchBothGames(db)).length;
     const input = fullGame();
     input.seats[0].listMode = "text";
     input.seats[0].listText = LIST;
@@ -178,18 +179,18 @@ describe("saving games", () => {
     const id = await saveGame(db, { input, status: "draft", who: "admin" });
 
     expect((await gameRow(id)).gameNumber).toBeNull();
-    expect(await fetchGames(db)).toHaveLength(publicCount);
-    expect(await fetchGames(db, id)).toHaveLength(0);
-    expect((await fetchAllRounds(db)).has(id)).toBe(false);
-    expect((await fetchArmyLists(db)).some((l) => l.name === "Admin Test")).toBe(false);
+    expect(await fetchBothGames(db)).toHaveLength(publicCount);
+    expect(await fetchGameById(db, id)).toBeNull();
+    expect((await fetchAllRounds(db, "aos")).has(id)).toBe(false);
+    expect((await fetchArmyLists(db, "aos")).some((l) => l.name === "Admin Test")).toBe(false);
 
     const saved = await fetchGameInput(db, id);
     await saveGame(db, { gameId: id, input: saved!.input, status: "confirmed", who: "admin" });
-    const [game] = await fetchGames(db, id);
+    const game = (await fetchGameById(db, id))!;
     expect(game.gameNumber).toBe(21);
     expect(game.seats.find((s) => s.playerId === matt)).toMatchObject({ score: 65, isWinner: true, isFirst: true, listMatchConfidence: "High", rulesSource: "battletome" });
-    expect((await fetchAllRounds(db)).get(id)).toHaveLength(10);
-    expect((await fetchArmyLists(db)).some((l) => l.name === "Admin Test")).toBe(true);
+    expect((await fetchAllRounds(db, "aos")).get(id)).toHaveLength(10);
+    expect((await fetchArmyLists(db, "aos")).some((l) => l.name === "Admin Test")).toBe(true);
 
     const entries = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `game:${id}`));
     expect(entries.map((e) => e.action).sort()).toEqual(["create_game", "update_game"]);
@@ -290,10 +291,10 @@ describe("editing imported games", () => {
 describe("soft delete", () => {
   it("hides a game everywhere and restores it", async () => {
     const game = await byNumber(3);
-    const count = (await fetchGames(db)).length;
+    const count = (await fetchBothGames(db)).length;
     await setGameDeleted(db, { gameId: game.id, deleted: true, who: "admin" });
-    expect(await fetchGames(db)).toHaveLength(count - 1);
-    expect((await fetchAllRounds(db)).has(game.id)).toBe(false);
+    expect(await fetchBothGames(db)).toHaveLength(count - 1);
+    expect((await fetchAllRounds(db, "aos")).has(game.id)).toBe(false);
     expect(await seatsOf(game.id)).toHaveLength(2);
     const loaded = await fetchGameInput(db, game.id);
     await expect(
@@ -301,7 +302,7 @@ describe("soft delete", () => {
     ).rejects.toThrow("Restore");
 
     await setGameDeleted(db, { gameId: game.id, deleted: false, who: "admin" });
-    expect(await fetchGames(db)).toHaveLength(count);
+    expect(await fetchBothGames(db)).toHaveLength(count);
     const log = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `game:${game.id}`));
     expect(log.map((e) => e.action)).toEqual(expect.arrayContaining(["delete_game", "restore_game"]));
   });

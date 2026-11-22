@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "../game-scope";
 import type { GameView } from "../games";
 import { perspectives, playersIn, type PlayerGame } from "./scope";
 
@@ -26,6 +27,7 @@ function addResult(cell: MatrixCell, entry: PlayerGame) {
 }
 
 function buildMatrix(
+  scope: LeagueGame,
   games: GameView[],
   labels: string[],
   keyOf: (seat: PlayerGame["seat"]) => string | null,
@@ -38,8 +40,8 @@ function buildMatrix(
   );
   let n = 0;
 
-  for (const game of games) {
-    const sides = perspectives(game);
+  for (const game of forGame(scope, games)) {
+    const sides = perspectives(scope, game);
     const keys = sides.map((side) => keyOf(side.seat));
     if (sides.length !== 2 || keys.some((key) => key === null || !cells[key])) {
       continue;
@@ -61,20 +63,21 @@ function buildMatrix(
 }
 
 export function playerMatrix(
+  scope: LeagueGame,
   games: GameView[],
-  players: string[] = playersIn(games),
+  players: string[] = playersIn(scope, games),
 ): Matrix {
-  return buildMatrix(games, [...players].sort(), (seat) => seat.player);
+  return buildMatrix(scope, games, [...players].sort(), (seat) => seat.player);
 }
 
 /** Only factions that appear in these games, with games lacking one skipped. */
-export function factionMatrix(games: GameView[]): Matrix {
+export function factionMatrix(scope: LeagueGame, games: GameView[]): Matrix {
   const labels = [
     ...new Set(
-      games.flatMap((game) =>
+      forGame(scope, games).flatMap((game) =>
         game.seats.flatMap((seat) => (seat.faction ? [seat.faction] : [])),
       ),
     ),
   ].sort();
-  return buildMatrix(games, labels, (seat) => seat.faction);
+  return buildMatrix(scope, games, labels, (seat) => seat.faction);
 }

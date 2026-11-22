@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "./game-scope";
 import type { Confidence } from "../import/types";
 import { firstPlayerConfidence } from "./confidence";
 import { gameTitle, type GameView } from "./games";
@@ -47,9 +48,9 @@ const SECTIONS: { kind: GapKind; title: string }[] = [
  * plans or rounds, so those are not gaps for that mode. Rules sources are not
  * listed: they are either date-based or already confirmed.
  */
-export function buildAttention(games: GameView[]): GapSection[] {
+export function buildAttention(scope: LeagueGame, games: GameView[]): GapSection[] {
   const found = new Map<GapKind, Gap[]>(SECTIONS.map((s) => [s.kind, []]));
-  const ordered = [...games].sort(
+  const ordered = forGame(scope, games).sort(
     (a, b) => a.playedOn.localeCompare(b.playedOn) || a.id - b.id,
   );
 

@@ -40,7 +40,7 @@ describe("stats edge cases", () => {
   });
 
   it("skips games that aren't two-player or involve an unlisted player", () => {
-    const history = eloHistory(
+    const history = eloHistory("aos", 
       [game([seat("A", 1)]), game([seat("A", 2, { isWinner: true }), seat("Z", 1)])],
       ["A", "B"],
     );
@@ -49,20 +49,20 @@ describe("stats edge cases", () => {
   });
 
   it("handles no games", () => {
-    expect(leagueTable([])).toEqual([]);
-    expect(leagueStreaks([])).toEqual([]);
-    expect(handbookYears([])).toEqual([]);
-    expect(eloHistory([]).final).toEqual([]);
+    expect(leagueTable("aos", [])).toEqual([]);
+    expect(leagueStreaks("aos", [])).toEqual([]);
+    expect(handbookYears("aos", [])).toEqual([]);
+    expect(eloHistory("aos", []).final).toEqual([]);
   });
 
   it("gives a player with no games a null win rate and sorts them last", () => {
-    const table = leagueTable([game([seat("A", 2, { isWinner: true }), seat("B", 1)])], ["C", "B", "A"]);
+    const table = leagueTable("aos", [game([seat("A", 2, { isWinner: true }), seat("B", 1)])], ["C", "B", "A"]);
     expect(table.map((row) => row.player)).toEqual(["A", "B", "C"]);
     expect(table[2].tally.winRate).toBeNull();
   });
 
   it("leaves mirror matches out of a faction's record", () => {
-    const profile = factionProfile("Skaven", [
+    const profile = factionProfile("aos", "Skaven", [
       game([seat("A", 2, { isWinner: true }), seat("B", 1)]),
       game([seat("A", 2, { isWinner: true }), seat("B", 1, { faction: "Seraphon" })]),
       game([seat("A", 2, { isWinner: true }), seat("B", 1, { faction: null })]),
@@ -73,11 +73,11 @@ describe("stats edge cases", () => {
   });
 
   it("reads filters from the URL and drops handbooks for Spearhead", () => {
-    expect(parseStatsFilters({ mode: "spearhead", handbook: "2025-26" })).toEqual({ mode: "spearhead", handbook: null });
-    expect(parseStatsFilters({ handbook: ["2026-27", "x"] })).toEqual({ mode: "standard", handbook: "2026-27" });
-    expect(parseStatsFilters({ handbook: "<script>" }).handbook).toBeNull();
-    expect(statsQuery({ mode: "standard", handbook: null })).toBe("");
-    expect(statsHref("/stats", { mode: "spearhead", handbook: null })).toBe("/stats?mode=spearhead");
+    expect(parseStatsFilters("spearhead", { handbook: "2025-26" })).toEqual({ game: "spearhead", handbook: null });
+    expect(parseStatsFilters("aos", { handbook: ["2026-27", "x"] })).toEqual({ game: "aos", handbook: "2026-27" });
+    expect(parseStatsFilters("aos", { handbook: "<script>" }).handbook).toBeNull();
+    expect(statsQuery({ game: "aos", handbook: null })).toBe("");
+    expect(statsHref("/stats", { game: "spearhead", handbook: null })).toBe("/spearhead/stats");
   });
 });
 
@@ -173,7 +173,7 @@ describe("accepted unknown gaps", () => {
   it("keeps imported gaps out of the review list but still counts them", () => {
     const imported = game([seat("A", 2, { isWinner: true }), seat("B", 1)]);
     const recorded = game([seat("A", 2, { isWinner: true }), seat("B", 1)]);
-    const sections = buildAttention([imported, recorded]);
+    const sections = buildAttention("aos", [imported, recorded]);
     const all = sections.flatMap((section) => section.gaps);
     const { review, accepted } = partitionGaps(sections, (id) => id === imported.id);
     const reviewGaps = review.flatMap((section) => section.gaps);
@@ -185,7 +185,7 @@ describe("accepted unknown gaps", () => {
   });
 
   it("has nothing to review when every gap is accepted", () => {
-    const sections = buildAttention([game([seat("A", 2), seat("B", 1)])]);
+    const sections = buildAttention("aos", [game([seat("A", 2), seat("B", 1)])]);
     expect(partitionGaps(sections, () => true).review).toEqual([]);
   });
 });

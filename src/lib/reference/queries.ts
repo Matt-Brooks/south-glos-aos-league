@@ -1,3 +1,4 @@
+import type { LeagueGame } from "../game-scope";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import referenceFile from "../../../data/gh_battleplans_and_tactics.json";
@@ -94,7 +95,12 @@ export async function fetchListCards(
 }
 
 /** Card names per list, for usage statistics. */
-export async function fetchListCardNames(db: Db): Promise<Map<number, string[]>> {
+export async function fetchListCardNames(
+  db: Db,
+  game: LeagueGame,
+): Promise<Map<number, string[]>> {
+  // Lists and battle tactic cards belong to Age of Sigmar games only.
+  if (game !== "aos") return new Map();
   const rows = await db
     .select({ id: lists.id, card1: lists.tacticCard1Id, card2: lists.tacticCard2Id })
     .from(lists);

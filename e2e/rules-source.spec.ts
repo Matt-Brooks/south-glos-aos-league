@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("games browser shows badges with a release date tooltip", async ({
   page,
 }) => {
-  await page.goto("/games");
+  await page.goto("/aos/games");
   const game2 = page.getByTestId("game-2");
   const badge = game2.getByText("Index", { exact: true });
   await expect(badge).toBeVisible();
@@ -14,23 +14,23 @@ test("games browser shows badges with a release date tooltip", async ({
 });
 
 test("the rules source filter narrows the games", async ({ page }) => {
-  await page.goto("/games");
+  await page.goto("/aos/games");
   await expect(page.getByTestId("game-count")).toHaveText(
-    "Showing 99 of 99 games",
+    "Showing 20 of 20 games",
   );
   await page.getByText("Filters and sorting").click();
   await page.getByLabel("Rules source").selectOption("index");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page).toHaveURL(/\/games\?rules=index$/);
   await expect(page.getByTestId("game-count")).toHaveText(
-    "Showing 9 of 99 games",
+    "Showing 9 of 20 games",
   );
   await expect(page.getByTestId("game-1")).toHaveCount(0);
   await expect(page.getByTestId("game-2")).toBeVisible();
 });
 
 test("game 18 shows both lists confirmed with no warning", async ({ page }) => {
-  await page.goto("/games");
+  await page.goto("/aos/games");
   const game18 = page.getByTestId("game-18");
   await expect(game18.getByText("✓ confirmed")).toHaveCount(2);
   await expect(game18).not.toContainText(/check this/i);
@@ -41,7 +41,7 @@ test("game 18 shows both lists confirmed with no warning", async ({ page }) => {
 test("insights states sample sizes and does not over-claim", async ({
   page,
 }) => {
-  await page.goto("/insights");
+  await page.goto("/aos/insights");
   await expect(page.getByTestId("rules-index")).toContainText("n=9");
   await expect(page.getByTestId("rules-index")).toContainText("33%");
   await expect(page.getByTestId("rules-battletome")).toContainText("n=30");
@@ -56,7 +56,7 @@ test("insights states sample sizes and does not over-claim", async ({
 
 test("key pages fit a 380px screen", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  for (const path of ["/games", "/insights", "/needs-attention", "/admin"]) {
+  for (const path of ["/aos/games", "/aos/insights", "/aos/needs-attention", "/admin"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -66,7 +66,7 @@ test("key pages fit a 380px screen", async ({ page }) => {
 });
 
 test("only a signed-in admin can override a rules source", { tag: "@mutates" }, async ({ page }) => {
-  await page.goto("/games");
+  await page.goto("/aos/games");
   await page
     .getByTestId("game-2")
     .getByRole("link", { name: "View Game 2" })

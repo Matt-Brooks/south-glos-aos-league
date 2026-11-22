@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { GameLink } from "@/components/game-switch";
 import { useEffect } from "react";
 
 export default function ErrorPage({
@@ -25,9 +25,9 @@ export default function ErrorPage({
         <button type="button" onClick={reset} className="min-h-10 rounded bg-foreground px-4 text-sm font-medium text-background">
           Try again
         </button>
-        <Link href="/" className="inline-flex min-h-10 items-center rounded border border-black/20 px-4 text-sm font-medium dark:border-white/25">
+        <GameLink className="inline-flex min-h-10 items-center rounded border border-black/20 px-4 text-sm font-medium dark:border-white/25">
           Home
-        </Link>
+        </GameLink>
       </div>
     </main>
   );

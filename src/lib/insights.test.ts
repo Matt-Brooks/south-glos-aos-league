@@ -58,7 +58,7 @@ const mixed = (indexWon: boolean | "tie") =>
 
 describe("compareRulesSources", () => {
   it("calculates n, win rate, ties and average score", () => {
-    const result = compareRulesSources([mixed(true), mixed(false), mixed("tie")]);
+    const result = compareRulesSources("aos", [mixed(true), mixed(false), mixed("tie")]);
     expect(result.index).toMatchObject({
       n: 3,
       wins: 1,
@@ -79,7 +79,7 @@ describe("compareRulesSources", () => {
   });
 
   it("ignores Spearhead games and seats with no list", () => {
-    const result = compareRulesSources([
+    const result = compareRulesSources("aos", [
       game([seat({ isWinner: true })], { mode: "spearhead" }),
       game([seat({ listId: null, isWinner: true })]),
     ]);
@@ -90,7 +90,7 @@ describe("compareRulesSources", () => {
   });
 
   it("leaves blank scores out of the average", () => {
-    const result = compareRulesSources([
+    const result = compareRulesSources("aos", [
       game([seat({ score: null }), seat({ score: 40 })]),
     ]);
     expect(result.index.n).toBe(2);
@@ -99,12 +99,12 @@ describe("compareRulesSources", () => {
   });
 
   it("says plainly when the sample is low", () => {
-    const { caveats } = compareRulesSources([mixed(true)]);
+    const { caveats } = compareRulesSources("aos", [mixed(true)]);
     expect(caveats[0]).toContain("Low sample");
   });
 
   it("calls under 30 small and does not claim either side is stronger", () => {
-    const { caveats } = compareRulesSources(
+    const { caveats } = compareRulesSources("aos", 
       Array.from({ length: 9 }, () => mixed(false)),
     );
     expect(caveats[0]).toContain("Small sample: only 9 index lists");
@@ -112,7 +112,7 @@ describe("compareRulesSources", () => {
   });
 
   it("names a player and army that dominates the index sample", () => {
-    const { caveats } = compareRulesSources(
+    const { caveats } = compareRulesSources("aos", 
       Array.from({ length: 6 }, () => mixed(false)),
     );
     expect(caveats.join(" ")).toContain(
@@ -125,7 +125,7 @@ describe("compareRulesSources", () => {
       seat({ rulesSource: "battletome", isWinner: true }),
       seat({ rulesSource: "battletome", player: "Matt" }),
     ]);
-    const { caveats } = compareRulesSources([mixed(true), mirror]);
+    const { caveats } = compareRulesSources("aos", [mixed(true), mirror]);
     expect(caveats.join(" ")).toContain("1 games had a battletome list on both");
   });
 });

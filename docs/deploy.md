@@ -29,7 +29,7 @@ Vercel hides Production secrets, so they can't be viewed or pulled with `vercel 
 1. Create the Neon database and the Vercel project, and set the variables above.
 2. Apply the schema and load the data, following [Updating the live database](#updating-the-live-database).
 3. Deploy `main`.
-4. Sign in at `/admin` and check that `/games` and `/stats` show data.
+4. Sign in at `/admin` and check that `/aos/games`, `/aos/stats` and `/spearhead/stats` show data.
 
 ## Updating the live database
 

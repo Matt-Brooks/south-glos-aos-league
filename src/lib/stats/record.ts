@@ -1,3 +1,4 @@
+import { entriesForGame, type LeagueGame } from "../game-scope";
 import type { PlayerGame } from "./scope";
 
 export interface Tally {
@@ -21,7 +22,8 @@ const average = (values: number[]) =>
     ? null
     : values.reduce((sum, value) => sum + value, 0) / values.length;
 
-export function tally(entries: PlayerGame[]): Tally {
+export function tally(scope: LeagueGame, input: PlayerGame[]): Tally {
+  const entries = entriesForGame(scope, input);
   const n = entries.length;
   const wins = entries.filter((e) => e.result === "win").length;
   const losses = entries.filter((e) => e.result === "loss").length;
@@ -50,16 +52,17 @@ export interface BreakdownRow {
 
 /** Groups games by a key, most played first. A null key is left out. */
 export function breakdown(
+  scope: LeagueGame,
   entries: PlayerGame[],
   keyOf: (entry: PlayerGame) => string | null,
 ): BreakdownRow[] {
   const groups = new Map<string, PlayerGame[]>();
-  for (const entry of entries) {
+  for (const entry of entriesForGame(scope, entries)) {
     const key = keyOf(entry);
     if (key === null) continue;
     groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
   return [...groups.entries()]
-    .map(([key, group]) => ({ key, tally: tally(group) }))
+    .map(([key, group]) => ({ key, tally: tally(scope, group) }))
     .sort((a, b) => b.tally.n - a.tally.n || a.key.localeCompare(b.key));
 }

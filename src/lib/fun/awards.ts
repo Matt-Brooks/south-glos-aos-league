@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "../game-scope";
 import { firstPlayerConfidence } from "../confidence";
 import type { GameView, RoundRow } from "../games";
 import { buildRoundGames, findComeback } from "../insight-cards/underdog";
@@ -7,6 +8,7 @@ import { byDateAscending, playerGames, playersIn } from "../stats/scope";
 export const TACTIC_MASTER_MIN_GAMES = 3;
 
 export interface AwardInput {
+  scope: LeagueGame;
   games: GameView[];
   roundsByGame: Map<number, RoundRow[]>;
 }
@@ -41,8 +43,8 @@ function topHolders(candidates: AwardHolder[]): AwardHolder[] {
 }
 
 /** Objective and tactic VP for each game with a full split for this player. */
-function splitGames({ games, roundsByGame }: AwardInput, player: string) {
-  return playerGames(games, player).flatMap(({ game }) => {
+function splitGames({ scope, games, roundsByGame }: AwardInput, player: string) {
+  return playerGames(scope, games, player).flatMap(({ game }) => {
     const rows = (roundsByGame.get(game.id) ?? []).filter((row) => row.player === player);
     if (rows.length === 0 || rows.some((r) => r.objectives === null || r.tactics === null)) {
       return [];
@@ -60,7 +62,7 @@ export function mostObjectivePoints(input: AwardInput): AwardResult {
     title: "Objective Holder",
     rule: "Most objective VP in total, across games that record the objective and tactic split.",
     holders: topHolders(
-      playersIn(input.games).map((player) => {
+      playersIn(input.scope, input.games).map((player) => {
         const games = splitGames(input, player);
         const value = games.reduce((sum, game) => sum + game.objectives, 0);
         return { player, value, label: `${value} VP`, n: games.length };
@@ -75,7 +77,7 @@ export function tacticMaster(input: AwardInput): AwardResult {
     title: "Tactic Master",
     rule: `Highest average battle tactic VP per game, with at least ${TACTIC_MASTER_MIN_GAMES} games that record the objective and tactic split.`,
     holders: topHolders(
-      playersIn(input.games).flatMap((player) => {
+      playersIn(input.scope, input.games).flatMap((player) => {
         const games = splitGames(input, player);
         if (games.length < TACTIC_MASTER_MIN_GAMES) return [];
         const value = games.reduce((sum, game) => sum + game.tactics, 0) / games.length;
@@ -85,8 +87,8 @@ export function tacticMaster(input: AwardInput): AwardResult {
   };
 }
 
-export function biggestComeback({ games, roundsByGame }: AwardInput): AwardResult {
-  const roundGames = buildRoundGames(games, roundsByGame);
+export function biggestComeback({ scope, games, roundsByGame }: AwardInput): AwardResult {
+  const roundGames = buildRoundGames(scope, games, roundsByGame);
   const best = new Map<string, AwardHolder>();
   for (const game of roundGames) {
     const comeback = findComeback(game);
@@ -110,14 +112,14 @@ export function biggestComeback({ games, roundsByGame }: AwardInput): AwardResul
   };
 }
 
-export function mostGamesFirst({ games }: AwardInput): AwardResult {
+export function mostGamesFirst({ scope, games }: AwardInput): AwardResult {
   return {
     id: "first-player",
     title: "First Off the Mark",
     rule: "Most games as first player. Inferred first players count, and the number inferred is shown.",
     holders: topHolders(
-      playersIn(games).map((player) => {
-        const known = playerGames(games, player).filter(({ game }) => game.firstPlayer !== null);
+      playersIn(scope, games).map((player) => {
+        const known = playerGames(scope, games, player).filter(({ game }) => game.firstPlayer !== null);
         const first = known.filter(({ seat }) => seat.isFirst);
         const inferred = first.filter(
           ({ game }) =>
@@ -135,14 +137,14 @@ export function mostGamesFirst({ games }: AwardInput): AwardResult {
   };
 }
 
-export function biggestWin({ games }: AwardInput): AwardResult {
+export function biggestWin({ scope, games }: AwardInput): AwardResult {
   return {
     id: "biggest-win",
     title: "Crushing Victory",
     rule: "Largest winning margin in a single game with both scores recorded.",
     holders: topHolders(
-      playersIn(games).map((player) => {
-        const scored = playerGames(games, player).filter(
+      playersIn(scope, games).map((player) => {
+        const scored = playerGames(scope, games, player).filter(
           (e) => e.seat.score !== null && e.opponent.score !== null,
         );
         const wins = scored.filter((e) => e.result === "win");
@@ -167,15 +169,15 @@ export function biggestWin({ games }: AwardInput): AwardResult {
   };
 }
 
-export function longestWinStreak({ games }: AwardInput): AwardResult {
-  const ordered = [...games].sort(byDateAscending);
+export function longestWinStreak({ scope, games }: AwardInput): AwardResult {
+  const ordered = forGame(scope, games).sort(byDateAscending);
   return {
     id: "win-streak",
     title: "On a Roll",
     rule: "Longest run of consecutive wins, in date order. A tie ends the run. Needs at least two wins in a row.",
     holders: topHolders(
-      playersIn(ordered).flatMap((player) => {
-        const streak = playerStreaks(ordered, player);
+      playersIn(scope, ordered).flatMap((player) => {
+        const streak = playerStreaks(scope, ordered, player);
         return streak.longestWin < 2
           ? []
           : [{ player, value: streak.longestWin, label: `${streak.longestWin} wins`, n: streak.n }];
@@ -184,14 +186,14 @@ export function longestWinStreak({ games }: AwardInput): AwardResult {
   };
 }
 
-export function mostFactions({ games }: AwardInput): AwardResult {
+export function mostFactions({ scope, games }: AwardInput): AwardResult {
   return {
     id: "faction-collector",
     title: "Faction Collector",
     rule: "Most different factions played. Games with no recorded faction are not counted.",
     holders: topHolders(
-      playersIn(games).map((player) => {
-        const entries = playerGames(games, player);
+      playersIn(scope, games).map((player) => {
+        const entries = playerGames(scope, games, player);
         const value = new Set(entries.flatMap((e) => (e.seat.faction ? [e.seat.faction] : []))).size;
         return { player, value, label: `${value} ${value === 1 ? "faction" : "factions"}`, n: entries.length };
       }),
@@ -209,5 +211,8 @@ export const AWARDS = [
   mostFactions,
 ];
 
+/** Spearhead records no rounds or tactics, so those awards don't apply. */
+const SPEARHEAD_AWARDS = [mostGamesFirst, biggestWin, longestWinStreak, mostFactions];
+
 export const computeAwards = (input: AwardInput): AwardResult[] =>
-  AWARDS.map((award) => award(input));
+  (input.scope === "aos" ? AWARDS : SPEARHEAD_AWARDS).map((award) => award(input));

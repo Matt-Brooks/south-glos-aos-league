@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const sons = "/armies?faction=Sons%20of%20Behemat";
+const sons = "/aos/armies?faction=Sons%20of%20Behemat";
 
 async function firstListHref(page: Page, name: string) {
-  await page.goto("/armies?faction=Lumineth%20Realm-lords");
+  await page.goto("/aos/armies?faction=Lumineth%20Realm-lords");
   return page.getByTestId("points-breakdown").getByRole("link", { name }).first().getAttribute("href");
 }
 
@@ -30,7 +30,7 @@ test("tapping a co-occurrence square shows count and percentage", async ({
 test("shows choice charts, points and clearly flagged win rates", async ({
   page,
 }) => {
-  await page.goto("/armies?faction=Stormcast%20Eternals");
+  await page.goto("/aos/armies?faction=Stormcast%20Eternals");
   await expect(page.getByTestId("choice-enhancements")).toContainText("Grandhammer");
   await expect(page.getByTestId("choice-enhancements")).not.toContainText("2x");
   await expect(page.getByTestId("choice-tactics")).toContainText(" + ");
@@ -53,19 +53,19 @@ test("a list page shows the list, its games and a diff", async ({ page }) => {
 });
 
 test("the game page links to its full list", async ({ page }) => {
-  await page.goto("/games?mode=standard");
+  await page.goto("/aos/games");
   await page.getByTestId("game-20").getByRole("link", { name: "View Game 20", exact: true }).click();
   await page.getByTestId("seat-Matt").getByRole("link", { name: "View full list and versions" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Q4 Bones" })).toBeVisible();
 });
 
 test("unknown lists are not found", async ({ page }) => {
-  expect((await page.goto("/lists/999999"))?.status()).toBe(404);
+  expect((await page.goto("/aos/lists/999999"))?.status()).toBe(404);
 });
 
 test("heat maps scroll on a phone with sticky unit names", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  await page.goto("/armies?faction=Stormcast%20Eternals");
+  await page.goto("/aos/armies?faction=Stormcast%20Eternals");
   const pageOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );

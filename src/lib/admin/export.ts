@@ -1,6 +1,7 @@
 import { getTableColumns, type Table } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
+import { auditEntityGame, fetchGameLookup, type GameLookup } from "./game-column";
 
 /** Everything except login counters, which are short-lived security state. */
 export const EXPORT_TABLES = {
@@ -50,16 +51,35 @@ export function toCsv(columns: string[], rows: Record<string, unknown>[]): strin
   return `${lines.join("\r\n")}\r\n`;
 }
 
+/** Tables whose rows belong to a game. Each export adds a `game` column. */
+const GAME_COLUMN: Partial<Record<ExportTable, (row: Row, lookup: GameLookup) => string | null>> = {
+  games: (row, lookup) => lookup.byGame.get(row.id as number) ?? null,
+  game_players: (row, lookup) => lookup.byGame.get(row.gameId as number) ?? null,
+  rounds: (row, lookup) => lookup.byGame.get(row.gameId as number) ?? null,
+  tactics_scored: (row, lookup) => lookup.byGame.get(row.gameId as number) ?? null,
+  screenshots: (row, lookup) => lookup.byGame.get(row.gameId as number) ?? null,
+  audit_log: (row, lookup) => auditEntityGame(row.entity as string, lookup),
+};
+
+type Row = Record<string, unknown>;
+
+async function exportRows(db: AppDb, name: ExportTable, lookup: GameLookup): Promise<Row[]> {
+  const rows = (await db.select().from(EXPORT_TABLES[name] as never)) as Row[];
+  const gameOf = GAME_COLUMN[name];
+  return gameOf ? rows.map((row) => ({ game: gameOf(row, lookup), ...row })) : rows;
+}
+
 export async function exportTableCsv(db: AppDb, name: ExportTable): Promise<string> {
-  const table = EXPORT_TABLES[name];
-  const rows = (await db.select().from(table as never)) as Record<string, unknown>[];
-  return toCsv(Object.keys(getTableColumns(table)), rows);
+  const rows = await exportRows(db, name, await fetchGameLookup(db));
+  const columns = Object.keys(getTableColumns(EXPORT_TABLES[name]));
+  return toCsv(GAME_COLUMN[name] ? ["game", ...columns] : columns, rows);
 }
 
 export async function exportAllJson(db: AppDb, now = new Date()) {
   const tables: Record<string, unknown[]> = {};
+  const lookup = await fetchGameLookup(db);
   for (const name of Object.keys(EXPORT_TABLES) as ExportTable[]) {
-    tables[name] = await db.select().from(EXPORT_TABLES[name] as never);
+    tables[name] = await exportRows(db, name, lookup);
   }
   return { exportedAt: now.toISOString(), tables };
 }

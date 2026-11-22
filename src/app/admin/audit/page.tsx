@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { GAME_LABELS } from "@/lib/game-scope";
 import { withDb } from "@/db";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { AUDIT_PAGE_SIZE, fetchAuditPage } from "@/lib/admin/queries";
@@ -38,6 +39,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           {rows.map((entry) => (
             <li key={entry.id} data-testid="audit-entry" className="min-w-0 py-2 text-sm">
               <p className="font-medium break-words">{entry.action.replaceAll("_", " ")} · {entry.entity}</p>
+              <p className="text-xs" data-testid="audit-game">Game: {entry.game ? GAME_LABELS[entry.game] : "Not game-specific"}</p>
               <p className="text-xs text-foreground/70">
                 {entry.who} · {entry.at.toISOString().slice(0, 16).replace("T", " ")} UTC
               </p>
