@@ -1,14 +1,14 @@
-import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type {
   PgColumn,
   PgDatabase,
   PgQueryResultHKT,
 } from "drizzle-orm/pg-core";
 import * as schema from "../db/schema";
+import { loadReference } from "./load-reference";
 import type { ImportData } from "./types";
 
 const {
-  battleplans,
   factionReleases,
   factions,
   gamePlayers,
@@ -63,7 +63,17 @@ export async function loadImport<T extends PgQueryResultHKT>(
   source: ImportData,
   { force = false }: { force?: boolean } = {},
 ): Promise<void> {
+  const errors = source.issues.filter((issue) => issue.severity === "error");
+  if (errors.length > 0) {
+    throw new Error(
+      `Import stopped. Nothing was written:\n${errors
+        .map((issue) => `  [${issue.code}] ${issue.where}: ${issue.message}`)
+        .join("\n")}`,
+    );
+  }
+
   await db.transaction(async (tx) => {
+    const { planIds, cardIds } = await loadReference(tx, source.reference);
     const knownLists = await tx
       .select({ id: lists.id, sourceKey: lists.sourceKey })
       .from(lists);
@@ -121,13 +131,7 @@ export async function loadImport<T extends PgQueryResultHKT>(
         });
     }
 
-    if (data.battleplans.length > 0) {
-      await tx.insert(battleplans).values(data.battleplans).onConflictDoNothing();
-    }
-    const planRows = await tx.select().from(battleplans);
-    const planIds = new Map(
-      planRows.map((r) => [`${r.name}|${r.handbookYear}`, r.id]),
-    );
+    const cardId = (name: string, season: string) => lookup(cardIds, `${name}|${season}`, "tactic card");
 
     // Rows written by this run. New games can still link to existing lists.
     const writtenListIds: number[] = [];
@@ -138,9 +142,11 @@ export async function loadImport<T extends PgQueryResultHKT>(
       const inserted = await tx
         .insert(lists)
         .values(
-          batch.map(({ units: _units, tactics: _tactics, faction, ...list }) => ({
+          batch.map(({ units: _units, tactics: _tactics, tacticCards, faction, ...list }) => ({
             ...list,
             factionId: lookup(factionIds, faction, "faction"),
+            tacticCard1Id: tacticCards ? cardId(tacticCards[0], list.handbookYear) : null,
+            tacticCard2Id: tacticCards ? cardId(tacticCards[1], list.handbookYear) : null,
           })),
         )
         .onConflictDoUpdate({
@@ -165,6 +171,8 @@ export async function loadImport<T extends PgQueryResultHKT>(
               drops: lists.drops,
               wounds: lists.wounds,
               handbookYear: lists.handbookYear,
+              tacticCard1Id: lists.tacticCard1Id,
+              tacticCard2Id: lists.tacticCard2Id,
             }),
             // Any pasted text no longer describes the forced contents.
             rawText: sql`NULL`,
@@ -175,6 +183,25 @@ export async function loadImport<T extends PgQueryResultHKT>(
         listIds.set(row.sourceKey, row.id);
         writtenListIds.push(row.id);
       }
+    }
+
+    // Existing lists keep their contents, but gain cards they don't have yet.
+    for (const list of source.lists) {
+      if (!list.tacticCards) continue;
+      await tx
+        .update(lists)
+        .set({
+          tacticCard1Id: cardId(list.tacticCards[0], list.handbookYear),
+          tacticCard2Id: cardId(list.tacticCards[1], list.handbookYear),
+        })
+        .where(
+          and(
+            eq(lists.sourceKey, list.sourceKey),
+            isNull(lists.tacticCard1Id),
+            isNull(lists.tacticCard2Id),
+            eq(lists.handbookYear, list.handbookYear),
+          ),
+        );
     }
 
     const importedListIds = writtenListIds;

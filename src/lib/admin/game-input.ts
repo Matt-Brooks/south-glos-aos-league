@@ -1,6 +1,11 @@
 import { parseList } from "../list-parser";
+import {
+  cardProblems,
+  matchPastedNames,
+  planProblem,
+  type ReferenceOptions,
+} from "../reference/resolve";
 
-export const HANDBOOK_YEARS = ["2025-26", "2026-27"] as const;
 export const POINTS_LEVELS = [1000, 1250, 1500, 2000] as const;
 export const ROUND_NUMBERS = [1, 2, 3, 4, 5] as const;
 export const TACTIC_VP = 5;
@@ -24,6 +29,8 @@ export interface SeatInput {
   listMode: "none" | "keep" | "text";
   listId: number | null;
   listText: string;
+  /** IDs from battle_tactic_cards, chosen in the dropdowns. */
+  tacticCardIds: number[];
   pointsOverride: boolean;
   rounds: RoundInput[];
   tacticsScored: { tactic: string; round: number }[];
@@ -37,7 +44,8 @@ export interface GameInput {
   mode: "standard" | "spearhead";
   pointsLevel: number | null;
   handbookYear: string | null;
-  battleplan: string;
+  /** An ID from battleplans, chosen in the dropdown. */
+  battleplanId: number | null;
   firstPlayerId: number | null;
   scoring: ScoringMode;
   seats: [SeatInput, SeatInput];
@@ -54,20 +62,25 @@ const emptySeat = (): SeatInput => ({
   listMode: "none",
   listId: null,
   listText: "",
+  tacticCardIds: [],
   pointsOverride: false,
   rounds: emptyRounds(),
   tacticsScored: [],
   manualScore: null,
 });
 
-export function emptyGameInput(draftId: string, today: string): GameInput {
+export function emptyGameInput(
+  draftId: string,
+  today: string,
+  handbookYear: string | null,
+): GameInput {
   return {
     draftId,
     playedOn: today,
     mode: "standard",
     pointsLevel: 2000,
-    handbookYear: "2026-27",
-    battleplan: "",
+    handbookYear,
+    battleplanId: null,
     firstPlayerId: null,
     scoring: "split",
     seats: [emptySeat(), emptySeat()],
@@ -123,6 +136,10 @@ export interface ValidationContext {
   allowMissingScores?: boolean;
   /** Screenshots already on the game, which may predate Blob. */
   existingScreenshots?: string[];
+  /** The reference tables. The server always passes these. */
+  reference?: ReferenceOptions;
+  /** Kept imported lists whose source records no tactic cards. */
+  listsWithoutCards?: Set<number>;
 }
 
 /** Every reason this game can't be saved. Runs in the browser and on the server. */
@@ -152,14 +169,20 @@ export function validateGame(
     if (input.pointsLevel !== null && !POINTS_LEVELS.includes(input.pointsLevel as 1000)) {
       errors.push("Choose a valid points level.");
     }
-    if (input.handbookYear !== null && !HANDBOOK_YEARS.includes(input.handbookYear as "2025-26")) {
+    if (!input.handbookYear) errors.push("Choose a handbook year.");
+    else if (context.reference && !context.reference.handbooks.some((h) => h.season === input.handbookYear)) {
       errors.push("Choose a valid handbook year.");
     }
-    if (input.battleplan.trim() && !input.handbookYear) {
-      errors.push("A battleplan needs a handbook year.");
+    if (context.reference) {
+      const problem = planProblem(input.battleplanId, input.handbookYear, context.reference);
+      if (problem) errors.push(problem);
     }
-  } else if (input.seats.some((seat) => seat.listMode !== "none") || input.scoring !== "manual") {
-    errors.push("Spearhead games have no lists or round scores.");
+  } else if (
+    input.seats.some((seat) => seat.listMode !== "none" || seat.tacticCardIds.length > 0) ||
+    input.scoring !== "manual" ||
+    input.battleplanId !== null
+  ) {
+    errors.push("Spearhead games have no lists, battleplan, tactic cards or round scores.");
   }
 
   input.seats.forEach((seat, index) => {
@@ -176,7 +199,30 @@ export function validateGame(
             `${who}'s list states ${parsed.list.points} points but adds up to ${parsed.calculatedPoints}. Fix it or tick the override.`,
           );
         }
+        if (parsed.list.handbookYear && parsed.list.handbookYear !== input.handbookYear) {
+          errors.push(`${who}'s list is for handbook ${parsed.list.handbookYear}, but this game is ${input.handbookYear}.`);
+        }
+        if (context.reference && input.battleplanId === null) {
+          const names = matchPastedNames(parsed.list, input.handbookYear, context.reference);
+          if (names.battleplanUnrecognised) {
+            errors.push(`${who}'s list names an unrecognised battleplan "${names.battleplan}". Pick the right one.`);
+          }
+        }
       }
+    }
+    if (seat.listMode === "none" && seat.tacticCardIds.length > 0) {
+      errors.push(`${who} has tactic cards but no list.`);
+    }
+    if (context.reference && seat.listMode !== "none") {
+      errors.push(
+        ...cardProblems(
+          who,
+          seat.tacticCardIds,
+          input.handbookYear,
+          context.reference,
+          seat.listMode === "keep" && seat.listId !== null && !!context.listsWithoutCards?.has(seat.listId),
+        ),
+      );
     }
     if (seat.listMode === "keep" && seat.listId === null) {
       errors.push(`${who} has no existing list to keep.`);
@@ -254,12 +300,21 @@ export function parseGameInput(raw: unknown): GameInput {
     if (!Array.isArray(s.tacticsScored) || s.tacticsScored.length > 25) {
       throw new Error("Invalid tactics");
     }
+    if (!Array.isArray(s.tacticCardIds) || s.tacticCardIds.length > 10) {
+      throw new Error("Invalid tactic cards");
+    }
+    const tacticCardIds = s.tacticCardIds.map((id: unknown) => {
+      const value = int(id);
+      if (value === null) throw new Error("Invalid tactic card");
+      return value;
+    });
     return {
       playerId: int(s.playerId),
       factionId: int(s.factionId),
       listMode: s.listMode,
       listId: int(s.listId),
       listText: str(s.listText ?? "", 20_000),
+      tacticCardIds,
       pointsOverride: s.pointsOverride === true,
       rounds: s.rounds.map((r: Record<string, unknown>) => ({
         objectives: int(r?.objectives),
@@ -283,7 +338,7 @@ export function parseGameInput(raw: unknown): GameInput {
     mode: g.mode,
     pointsLevel: int(g.pointsLevel),
     handbookYear: handbook === null || handbook === "" ? null : str(handbook, 16),
-    battleplan: str(g.battleplan ?? "", 120).trim(),
+    battleplanId: int(g.battleplanId),
     firstPlayerId: int(g.firstPlayerId),
     scoring: g.scoring,
     seats: [seat(g.seats[0]), seat(g.seats[1])],

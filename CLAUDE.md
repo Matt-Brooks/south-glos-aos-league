@@ -39,6 +39,11 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - A plan is only 'played' on a High-confidence match. Medium or Low is 'possibly played', and games with no known plan are called out.
 - Season favourites count only High-confidence lists and plans.
 
+## Handbook reference data
+- Handbooks, battleplans, battle tactic cards and aliases come only from `data/gh_battleplans_and_tactics.json`. To change them, including adding a new handbook, update that file and run `pnpm seed`. They are never edited in the admin UI.
+- The importer fails on any battleplan or tactic name that isn't in the file or its aliases. It never creates one.
+- Lists from the admin need exactly two different cards from the game's handbook. Imported lists whose source records no tactics stay blank rather than guessed.
+
 ## Conventions
 - Every statistic shows its sample size (n). Flag n < 5 as low-sample.
 - Mobile-first layouts. Charts must be readable at 380px wide.

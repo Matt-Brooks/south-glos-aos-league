@@ -60,7 +60,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await page.getByLabel("Date played").fill("2026-11-20");
   await page.getByLabel("Points level").selectOption("1000");
   await page.getByLabel("Handbook year").selectOption("2025-26");
-  await page.getByLabel("Battleplan").fill("E2E Test Plan");
+  await page.getByLabel("Battleplan").selectOption({ label: "Grasp of Thorns" });
   await page.getByLabel("First player").selectOption({ label: "Matt" });
   await next(page);
 
@@ -105,7 +105,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   // A draft is private.
   await page.goto("/games");
   await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
-  await expect(page.getByText("E2E Test Plan")).toHaveCount(0);
+  await expect(page.getByText("Grasp of Thorns")).toHaveCount(0);
 
   await page.goto("/admin/games?status=draft");
   await expect(page.getByText("Kurt 30 (Skaven) v Matt 45 (Soulblight Gravelords)")).toBeVisible();
@@ -118,7 +118,7 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   // Confirmed games update the public pages immediately.
   await page.goto("/games");
   await expect(page.getByTestId("game-count")).toHaveText("Showing 100 of 100 games");
-  await expect(page.locator("tr", { hasText: "E2E Test Plan" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Grasp of Thorns" })).toBeVisible();
 
   await page.goto("/admin/audit");
   await expect(page.getByTestId("audit-entry").first()).toContainText("update game");
@@ -133,12 +133,66 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await page.getByRole("button", { name: "Restore Game 21" }).click();
   await expect(page).toHaveURL(/\/admin\/games$/);
   await page.goto("/games");
-  await expect(page.locator("tr", { hasText: "E2E Test Plan" })).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Grasp of Thorns" })).toBeVisible();
 
   // Leave the shared database as other tests expect it.
   await page.goto("/admin/games?status=confirmed");
   await page.getByRole("button", { name: "Delete Game 21" }).click();
   await expect(page).toHaveURL(/status=deleted/);
+});
+
+test("dropdowns follow the handbook and unrecognised names must be resolved", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/games/new");
+  await page.locator('[data-ready="true"]').waitFor();
+
+  await page.getByLabel("Date played").fill("2026-07-03");
+  await expect(page.getByLabel("Handbook year")).toHaveValue("2025-26");
+  const plan = page.getByLabel("Battleplan");
+  await expect(plan.getByRole("option", { name: "Roiling Roots" })).toHaveCount(1);
+  await expect(plan.getByRole("option", { name: "Seize the Embers" })).toHaveCount(0);
+  await plan.selectOption({ label: "Roiling Roots" });
+
+  await page.getByLabel("Date played").fill("2026-07-04");
+  await expect(page.getByLabel("Handbook year")).toHaveValue("2026-27");
+  await expect(plan).toHaveValue("");
+  await expect(page.getByTestId("handbook-notice")).toContainText("cleared");
+  await expect(plan.getByRole("option", { name: "Seize the Embers" })).toHaveCount(1);
+  await expect(plan.locator("input")).toHaveCount(0);
+
+  await page.getByLabel("Handbook year").selectOption("2025-26");
+  await page.getByLabel("Date played").fill("2026-08-01");
+  await expect(page.getByLabel("Handbook year")).toHaveValue("2025-26");
+  await next(page);
+
+  await page.getByLabel("Player 1 name").selectOption({ label: "Matt" });
+  await page.getByLabel("Player 1 faction").selectOption({ label: "Soulblight Gravelords" });
+  await page.getByLabel("Player 2 name").selectOption({ label: "Kurt" });
+  await page.getByLabel("Player 2 faction").selectOption({ label: "Skaven" });
+  await next(page);
+
+  await page
+    .getByLabel("Paste Matt's army list")
+    .fill(LIST.replace("Intercept and Recover, Master the Paths", "Made Up Card, Master The Paths").replace("Drops: 2", "Battleplan: Rooling Roots\nDrops: 2"));
+  await expect(page.getByTestId("unrecognised-cards")).toContainText("Made Up Card");
+  await expect(page.getByTestId("unrecognised-plan")).toContainText("Rooling Roots");
+  const first = page.getByLabel("Matt tactic card 1");
+  const second = page.getByLabel("Matt tactic card 2");
+  await expect(first.locator("option:checked")).toHaveText("Master the Paths");
+  await expect(second).toHaveValue("");
+  await expect(second.getByRole("option", { name: "Smokescreen" })).toHaveCount(0);
+
+  await next(page);
+  await expect(page.getByText(/pick the right battleplan/)).toBeVisible();
+  await page.getByLabel("Battleplan for Matt's list").selectOption({ label: "Roiling Roots" });
+  await next(page);
+  await expect(page.getByText(/exactly two tactic cards/)).toBeVisible();
+  await second.selectOption({ label: "Restless Energy" });
+  await next(page);
+  await expect(page.getByTestId("wizard-step")).toContainText("Scores");
+
+  // Leave no autosaved draft behind for later tests.
+  await page.evaluate(() => localStorage.clear());
 });
 
 test("edit a list and download exports", async ({ page }) => {

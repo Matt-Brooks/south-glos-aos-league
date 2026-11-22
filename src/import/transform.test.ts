@@ -79,11 +79,11 @@ describe("normalisation", () => {
     });
   });
 
-  it("repairs split and inconsistently capitalised tactics", () => {
+  it("rejoins a split tactic and leaves spelling to the aliases", () => {
     expect(
       normaliseTactics(["Intercept", "Recover", "Master The Paths"]),
     ).toEqual({
-      tactics: ["Intercept and Recover", "Master the Paths"],
+      tactics: ["Intercept and Recover", "Master The Paths"],
       repaired: true,
     });
     expect(normaliseTactics(["Restless Energy"]).repaired).toBe(false);

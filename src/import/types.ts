@@ -119,7 +119,37 @@ export interface RawBgStats {
   plays: RawBgPlay[];
 }
 
+/* Source shape: data/gh_battleplans_and_tactics.json */
+
+export interface RawReferenceTactic {
+  tier: "Affray" | "Strike" | "Domination";
+  name: string;
+  condition_paraphrased: string;
+}
+
+export interface RawHandbook {
+  id: string;
+  name: string;
+  season: string;
+  realm_theme: string | null;
+  legal_from: string;
+  legal_from_note: string | null;
+  battleplan_selection: string | null;
+  battleplans: { table: number; d6: number; name: string; underdog_rule: string | null }[];
+  battle_tactic_cards: { name: string; tactics: RawReferenceTactic[] }[];
+}
+
+export interface RawReference {
+  edition: number;
+  handbooks: RawHandbook[];
+  aliases: {
+    battleplans: Record<string, string>;
+    battle_tactic_cards: Record<string, string>;
+  };
+}
+
 export interface ImportSources {
+  reference: RawReference;
   csvText: string;
   matched: RawMatchedGame[];
   bgStats: RawBgStats;
@@ -168,6 +198,8 @@ export interface ImportList {
   handbookYear: string;
   units: ImportUnit[];
   tactics: { tactic: string; source: string | null }[];
+  /** The two chosen cards. Null when the source records no tactics. */
+  tacticCards: [string, string] | null;
 }
 
 export interface ImportGamePlayer {
@@ -230,7 +262,7 @@ export interface ImportData {
     notes: string;
     edition: number;
   }[];
-  battleplans: { name: string; handbookYear: string }[];
+  reference: RawReference;
   lists: ImportList[];
   games: ImportGame[];
   issues: ValidationIssue[];

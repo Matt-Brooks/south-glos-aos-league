@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ListMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
+import { TacticCards } from "@/components/tactic-cards";
 import { UnitLabel } from "@/components/units/unit-label";
 import type { Army, ArmyUnit, SeatView } from "@/lib/games";
+import type { TacticCardView } from "@/lib/reference/queries";
 import type { UnitIndex } from "@/lib/unit-data/matching";
 
 const withPoints = (name: string, points: number | null) =>
@@ -155,11 +157,14 @@ export function ArmyCard({
   seat,
   army,
   unitIndex,
+  tacticCards,
   children,
 }: {
   seat: SeatView;
   army: Army | undefined;
   unitIndex: UnitIndex;
+  /** The list's chosen cards with their three tactics. */
+  tacticCards?: TacticCardView[];
   /** Extra controls, such as the admin rules override. */
   children?: ReactNode;
 }) {
@@ -201,6 +206,10 @@ export function ArmyCard({
         >
           View full list and versions
         </Link>
+      )}
+
+      {seat.listId !== null && (
+        <TacticCards cards={tacticCards} certain={seat.listMatchConfidence === "High"} />
       )}
 
       {army && (

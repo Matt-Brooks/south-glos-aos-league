@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, isNotNull, isNull, sql, type SQL } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
+import { fetchReferenceOptions } from "../reference/queries";
 
 const { auditLog, battleplans, factions, gamePlayers, games, lists, players } = schema;
 
@@ -65,15 +66,12 @@ export async function fetchGameCounts(db: AppDb) {
 }
 
 export async function fetchWizardOptions(db: AppDb) {
-  const [playerRows, factionRows, planRows] = await Promise.all([
+  const [playerRows, factionRows, reference] = await Promise.all([
     db.select({ id: players.id, name: players.name }).from(players).orderBy(asc(players.name)),
     db.select({ id: factions.id, name: factions.name }).from(factions).orderBy(asc(factions.name)),
-    db
-      .select({ name: battleplans.name, handbookYear: battleplans.handbookYear })
-      .from(battleplans)
-      .orderBy(asc(battleplans.name)),
+    fetchReferenceOptions(db),
   ]);
-  return { players: playerRows, factions: factionRows, battleplans: planRows };
+  return { players: playerRows, factions: factionRows, reference };
 }
 
 export async function fetchAdminLists(db: AppDb) {

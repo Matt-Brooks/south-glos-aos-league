@@ -25,6 +25,8 @@ export interface ParsedList {
   manifestationLore: string | null;
   manifestationLorePoints: number | null;
   tactics: string[];
+  /** A battleplan named in the text, exactly as written. */
+  battleplan: string | null;
   factionTerrain: string | null;
   factionTerrainPoints: number | null;
   units: ImportUnit[];
@@ -46,7 +48,7 @@ const POINTS = /^(.*?)\s*\((\d+)(?:\s*points?)?\)\s*$/i;
 const HEADER = /(\d{3,4})\s*\/\s*(\d{3,4})\s*pts/i;
 const FOOTER = /^(Created with|App Version|App:|Server Version|Data Version)/i;
 const NOT_A_FORMATION =
-  /^(General['’]s Handbook|Drops:|Wounds:|Spell Lore|Prayer Lore|Manifestation Lore|Battle Tactics? Cards?:|General['’]s Regiment$|Regiment \d+$|Faction Terrain$|Regiments of Renown$|Auxiliar)/i;
+  /^(General['’]s Handbook|Drops:|Wounds:|Spell Lore|Prayer Lore|Manifestation Lore|Battle Tactics? Cards?:|Battle ?plan:|General['’]s Regiment$|Regiment \d+$|Faction Terrain$|Regiments of Renown$|Auxiliar)/i;
 
 function splitPoints(text: string): [string, number | null] {
   const match = text.match(POINTS);
@@ -127,6 +129,7 @@ export function parseList(text: string): ListParseResult {
     manifestationLore: null,
     manifestationLorePoints: null,
     tactics: [],
+    battleplan: null,
     factionTerrain: null,
     factionTerrainPoints: null,
     units: [],
@@ -182,6 +185,8 @@ export function parseList(text: string): ListParseResult {
       [list.manifestationLore, list.manifestationLorePoints] = splitPoints(match[1]);
     } else if ((match = line.match(/^Battle Tactics? Cards?:\s*(.*)/i))) {
       list.tactics = splitTactics(match[1]);
+    } else if ((match = line.match(/^Battle ?plan:\s*(.*)/i))) {
+      list.battleplan = match[1].trim() || null;
     } else if (
       /^General['\u2019]s Regiment$/.test(line) ||
       /^Regiment \d+$/.test(line) ||

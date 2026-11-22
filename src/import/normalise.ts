@@ -87,8 +87,8 @@ export function parseEnhancement(raw: RawEnhancement): ImportEnhancement {
 }
 
 /**
- * Repairs known export faults in battle tactic names: "Intercept and Recover"
- * split into two cards, and inconsistent capitals in "Master the Paths".
+ * Rejoins "Intercept and Recover" when an export split it at the "and". Other
+ * spelling variants are handled by the aliases block in the reference file.
  */
 export function normaliseTactics(raw: string[]): {
   tactics: string[];
@@ -99,8 +99,6 @@ export function normaliseTactics(raw: string[]): {
     if (raw[i] === "Intercept" && raw[i + 1] === "Recover") {
       tactics.push("Intercept and Recover");
       i++;
-    } else if (raw[i].toLowerCase() === "master the paths") {
-      tactics.push("Master the Paths");
     } else {
       tactics.push(raw[i]);
     }

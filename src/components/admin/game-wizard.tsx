@@ -7,11 +7,11 @@ import { createScreenshotUpload, saveGameAction } from "@/app/admin/actions";
 import { ConfidenceBadge } from "@/components/confidence-badge";
 import type { Confidence } from "@/import/types";
 import {
-  HANDBOOK_YEARS,
   POINTS_LEVELS,
   ROUND_NUMBERS,
   TACTIC_VP,
   finalScore,
+  isRealDate,
   roundTotal,
   runningTotals,
   validateGame,
@@ -22,6 +22,13 @@ import {
   type SeatInput,
 } from "@/lib/admin/game-input";
 import { parseList } from "@/lib/list-parser";
+import {
+  cardProblems,
+  defaultHandbookYear,
+  matchPastedNames,
+  type ReferenceOptions,
+} from "@/lib/reference/resolve";
+import { CardSelects } from "./card-selects";
 import { ListPreview } from "./list-preview";
 
 export interface KeptList {
@@ -30,6 +37,8 @@ export interface KeptList {
   points: number;
   confidence: Confidence | null;
   tactics: string[];
+  /** False for an imported list whose source records no cards. */
+  hasCards: boolean;
 }
 
 export interface WizardProps {
@@ -39,7 +48,7 @@ export interface WizardProps {
   initialStatus?: SaveStatus;
   players: { id: number; name: string }[];
   factions: { id: number; name: string }[];
-  battleplans: { name: string; handbookYear: string }[];
+  reference: ReferenceOptions;
   keptLists?: Record<number, KeptList>;
   battleplanConfidence?: Confidence | null;
   allowMissingScores?: boolean;
@@ -80,12 +89,19 @@ function VpInput({ label, value, onChange }: { label: string; value: number | nu
 }
 
 export function GameWizard(props: WizardProps) {
-  const { csrf, gameId, initial, players, factions, battleplans, keptLists = {} } = props;
+  const { csrf, gameId, initial, players, factions, reference, keptLists = {} } = props;
   const router = useRouter();
-  const storageKey = `aos-admin-draft:${gameId ?? "new"}`;
+  // Versioned, because older drafts stored free-text battleplans.
+  const storageKey = `aos-admin-draft:v2:${gameId ?? "new"}`;
   const [game, setGame] = useState(initial);
   const [step, setStep] = useState(0);
   const [restored, setRestored] = useState(false);
+  // Until the admin picks a handbook, it follows the date.
+  const [handbookOverridden, setHandbookOverridden] = useState(
+    initial.mode === "standard" &&
+      initial.handbookYear !== defaultHandbookYear(initial.playedOn, reference.handbooks),
+  );
+  const [handbookNotice, setHandbookNotice] = useState<string | null>(null);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -98,10 +114,11 @@ export function GameWizard(props: WizardProps) {
     try {
       const saved = localStorage.getItem(storageKey);
       if (saved) {
-        const parsed = JSON.parse(saved) as { game: GameInput; step: number };
+        const parsed = JSON.parse(saved) as { game: GameInput; step: number; handbookOverridden?: boolean };
         if (JSON.stringify(parsed.game) !== baseline.current) {
           setGame(parsed.game);
           setStep(Math.min(parsed.step, STEPS.length - 1));
+          if (parsed.handbookOverridden !== undefined) setHandbookOverridden(parsed.handbookOverridden);
           setRestored(true);
         }
       }
@@ -116,10 +133,10 @@ export function GameWizard(props: WizardProps) {
     const timer = setTimeout(() => {
       if (finished.current) return;
       if (JSON.stringify(game) === baseline.current) localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, JSON.stringify({ game, step }));
+      else localStorage.setItem(storageKey, JSON.stringify({ game, step, handbookOverridden }));
     }, 250);
     return () => clearTimeout(timer);
-  }, [game, step, storageKey, draftLoaded]);
+  }, [game, step, storageKey, draftLoaded, handbookOverridden]);
 
   const update = (patch: Partial<GameInput>) => setGame((current) => ({ ...current, ...patch }));
   const updateSeat = (index: number, patch: Partial<SeatInput>) =>
@@ -145,18 +162,87 @@ export function GameWizard(props: WizardProps) {
   const position = Math.max(visibleSteps.indexOf(step), 0);
   const playerName = (id: number | null) => players.find((p) => p.id === id)?.name ?? "Player";
   const parsedLists = game.seats.map((seat) => (seat.listMode === "text" ? parseList(seat.listText) : null));
+  const pastedNames = parsedLists.map((parsed) =>
+    parsed?.ok ? matchPastedNames(parsed.list, game.handbookYear, reference) : null,
+  );
+  const plansForYear = reference.battleplans.filter((plan) => plan.handbookYear === game.handbookYear);
+  const cardsForYear = reference.cards.filter((card) => card.handbookYear === game.handbookYear);
+  const tables = [...new Set(plansForYear.map((plan) => plan.tableNumber))];
+  const listsWithoutCards = new Set(
+    Object.values(keptLists).filter((list) => !list.hasCards).map((list) => list.id),
+  );
   const tacticOptions = (index: number) => {
     const seat = game.seats[index];
-    const parsed = parsedLists[index];
-    const fromList =
-      seat.listMode === "keep"
-        ? (keptLists[seat.playerId ?? -1]?.tactics ?? [])
-        : parsed?.ok ? parsed.list.tactics : [];
-    return [...new Set([...fromList, ...seat.tacticsScored.map((t) => t.tactic)])];
+    const fromCards = seat.tacticCardIds.flatMap(
+      (id) => reference.cards.find((card) => card.id === id)?.name ?? [],
+    );
+    return [...new Set([...fromCards, ...seat.tacticsScored.map((t) => t.tactic)])];
+  };
+
+  /** Moves the game to a handbook, dropping choices that don't belong to it. */
+  const withHandbook = (current: GameInput, handbookYear: string | null): GameInput => {
+    const planFits = reference.battleplans.some(
+      (plan) => plan.id === current.battleplanId && plan.handbookYear === handbookYear,
+    );
+    const seats = current.seats.map((seat) => {
+      const parsed = seat.listMode === "text" ? parseList(seat.listText) : null;
+      const tacticCardIds = parsed?.ok
+        ? matchPastedNames(parsed.list, handbookYear, reference).recognisedCardIds.slice(0, 2)
+        : seat.tacticCardIds.filter((id) =>
+            reference.cards.some((card) => card.id === id && card.handbookYear === handbookYear),
+          );
+      const names = tacticCardIds.flatMap((id) => reference.cards.find((c) => c.id === id)?.name ?? []);
+      return {
+        ...seat,
+        tacticCardIds,
+        tacticsScored: seat.tacticsScored.filter((t) => names.includes(t.tactic)),
+      };
+    }) as [SeatInput, SeatInput];
+    const cleared =
+      (current.battleplanId !== null && !planFits) ||
+      current.seats.some((seat, i) => seat.tacticCardIds.some((id) => !seats[i].tacticCardIds.includes(id)));
+    setHandbookNotice(
+      cleared && handbookYear
+        ? `Switched to ${handbookYear}. Choices from the other handbook were cleared, so check the battleplan and tactic cards.`
+        : null,
+    );
+    return { ...current, handbookYear, battleplanId: planFits ? current.battleplanId : null, seats };
+  };
+
+  const changeDate = (playedOn: string) => {
+    const year = isRealDate(playedOn) ? defaultHandbookYear(playedOn, reference.handbooks) : null;
+    setGame(
+      !handbookOverridden && game.mode === "standard" && year && year !== game.handbookYear
+        ? withHandbook({ ...game, playedOn }, year)
+        : { ...game, playedOn },
+    );
+  };
+
+  const changeHandbook = (year: string) => {
+    setHandbookOverridden(year !== defaultHandbookYear(game.playedOn, reference.handbooks));
+    setGame(withHandbook(game, year));
+  };
+
+  const changeListText = (index: number, listText: string) => {
+    const parsed = listText.trim() ? parseList(listText) : null;
+    const names = parsed?.ok ? matchPastedNames(parsed.list, game.handbookYear, reference) : null;
+    setGame((current) => {
+      const seats = [...current.seats] as [SeatInput, SeatInput];
+      seats[index] = {
+        ...seats[index],
+        listText,
+        listMode: listText.trim() ? "text" : "none",
+        listId: null,
+        pointsOverride: false,
+        tacticCardIds: names?.recognisedCardIds.slice(0, 2) ?? [],
+      };
+      return { ...current, seats, battleplanId: current.battleplanId ?? names?.battleplanId ?? null };
+    });
   };
 
   const stepError = (): string | null => {
     if (step === 0 && !game.playedOn) return "Enter the date.";
+    if (step === 0 && !isSpearhead && !game.handbookYear) return "Choose a handbook year.";
     if (step === 1) {
       const [a, b] = game.seats;
       if (a.playerId === null || b.playerId === null) return "Choose both players.";
@@ -173,6 +259,23 @@ export function GameWizard(props: WizardProps) {
         if (!parsed.ok) return `${who}: ${parsed.error}`;
         if (!parsed.list.faction) return `${who}: unrecognised faction.`;
         if (!parsed.pointsMatch && !seat.pointsOverride) return `${who}: the points don't add up. Fix them or tick the override.`;
+        if (parsed.list.handbookYear && parsed.list.handbookYear !== game.handbookYear) {
+          return `${who}: this list is for handbook ${parsed.list.handbookYear}, but the game is ${game.handbookYear}.`;
+        }
+        if (pastedNames[index]?.battleplanUnrecognised && game.battleplanId === null) {
+          return `${who}: pick the right battleplan for "${pastedNames[index]?.battleplan}".`;
+        }
+      }
+      for (const seat of game.seats) {
+        if (seat.listMode === "none") continue;
+        const problem = cardProblems(
+          playerName(seat.playerId),
+          seat.tacticCardIds,
+          game.handbookYear,
+          reference,
+          seat.listMode === "keep" && seat.listId !== null && listsWithoutCards.has(seat.listId),
+        )[0];
+        if (problem) return problem;
       }
     }
     return null;
@@ -196,8 +299,13 @@ export function GameWizard(props: WizardProps) {
       ...current,
       mode,
       scoring: mode === "spearhead" ? "manual" : current.scoring,
+      handbookYear:
+        mode === "spearhead" ? null : defaultHandbookYear(current.playedOn, reference.handbooks),
+      battleplanId: mode === "spearhead" ? null : current.battleplanId,
       seats: current.seats.map((seat) =>
-        mode === "spearhead" ? { ...seat, listMode: "none", listId: null, listText: "", tacticsScored: [] } : seat,
+        mode === "spearhead"
+          ? { ...seat, listMode: "none", listId: null, listText: "", tacticCardIds: [], tacticsScored: [] }
+          : seat,
       ) as [SeatInput, SeatInput],
     }));
 
@@ -241,6 +349,8 @@ export function GameWizard(props: WizardProps) {
     const problems = validateGame(game, status, {
       allowMissingScores: props.allowMissingScores,
       existingScreenshots: initial.screenshots.map((shot) => shot.url),
+      reference,
+      listsWithoutCards,
     });
     if (problems.length > 0) {
       setErrors(problems);
@@ -268,8 +378,24 @@ export function GameWizard(props: WizardProps) {
   };
 
   const scores = game.seats.map((seat) => finalScore(seat, game.scoring));
-  const plansForYear = battleplans.filter((plan) => !game.handbookYear || plan.handbookYear === game.handbookYear);
-  const isNewPlan = !!game.battleplan.trim() && !plansForYear.some((plan) => plan.name === game.battleplan.trim());
+  const planSelect = (label: string) => (
+    <Field label={label}>
+      <select
+        value={game.battleplanId ?? ""}
+        onChange={(e) => update({ battleplanId: numberOrNull(e.target.value) })}
+        className={field}
+      >
+        <option value="">Not recorded</option>
+        {tables.map((table) => (
+          <optgroup key={table} label={`Table ${table}`}>
+            {plansForYear
+              .filter((plan) => plan.tableNumber === table)
+              .map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </Field>
+  );
 
   return (
     <div className="space-y-4" data-ready={draftLoaded ? "true" : undefined}>
@@ -296,7 +422,7 @@ export function GameWizard(props: WizardProps) {
       {step === 0 && (
         <section className="space-y-3">
           <Field label="Date played">
-            <input type="date" value={game.playedOn} onChange={(e) => update({ playedOn: e.target.value })} className={field} />
+            <input type="date" value={game.playedOn} onChange={(e) => changeDate(e.target.value)} className={field} />
           </Field>
           <Field label="Mode">
             <select value={game.mode} disabled={gameId !== undefined} onChange={(e) => setMode(e.target.value as GameInput["mode"])} className={field}>
@@ -313,18 +439,13 @@ export function GameWizard(props: WizardProps) {
                 </select>
               </Field>
               <Field label="Handbook year">
-                <select value={game.handbookYear ?? ""} onChange={(e) => update({ handbookYear: e.target.value || null })} className={field}>
-                  <option value="">Not recorded</option>
-                  {HANDBOOK_YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
+                <select value={game.handbookYear ?? ""} onChange={(e) => changeHandbook(e.target.value)} className={field}>
+                  {game.handbookYear === null && <option value="">Choose a handbook</option>}
+                  {reference.handbooks.map((handbook) => <option key={handbook.season} value={handbook.season}>{handbook.season}</option>)}
                 </select>
               </Field>
-              <Field label="Battleplan">
-                <input list="battleplan-options" value={game.battleplan} onChange={(e) => update({ battleplan: e.target.value })} autoComplete="off" className={field} />
-                <datalist id="battleplan-options">
-                  {plansForYear.map((plan) => <option key={`${plan.name}-${plan.handbookYear}`} value={plan.name} />)}
-                </datalist>
-              </Field>
-              {isNewPlan && <p className="text-xs text-foreground/70">This will add a new battleplan for {game.handbookYear ?? "the chosen handbook"}.</p>}
+              {handbookNotice && <p role="status" data-testid="handbook-notice" className="text-xs">{handbookNotice}</p>}
+              {planSelect("Battleplan")}
               {props.battleplanConfidence && (
                 <p className="flex items-center gap-2 text-xs">
                   Recorded plan match: <ConfidenceBadge confidence={props.battleplanConfidence} label="Battleplan match" />
@@ -386,7 +507,7 @@ export function GameWizard(props: WizardProps) {
                     <p className="break-words">{kept.name} · {kept.points} pts</p>
                     <ConfidenceBadge confidence={kept.confidence ?? "None"} label="List match" />
                     <div>
-                      <button type="button" className={button} onClick={() => updateSeat(index, { listMode: "text", listId: null })}>
+                      <button type="button" className={button} onClick={() => updateSeat(index, { listMode: "text", listId: null, tacticCardIds: [] })}>
                         Replace with pasted list
                       </button>
                     </div>
@@ -397,16 +518,36 @@ export function GameWizard(props: WizardProps) {
                       <textarea
                         value={seat.listText}
                         rows={7}
-                        onChange={(e) => updateSeat(index, { listText: e.target.value, listMode: e.target.value.trim() ? "text" : "none", pointsOverride: false })}
+                        onChange={(e) => changeListText(index, e.target.value)}
                         className={`${field} font-mono`}
                       />
                     </Field>
                     {kept && (
-                      <button type="button" className={button} onClick={() => updateSeat(index, { listMode: "keep", listId: kept.id, listText: "", pointsOverride: false })}>
+                      <button type="button" className={button} onClick={() => updateSeat(index, { listMode: "keep", listId: kept.id, listText: "", pointsOverride: false, tacticCardIds: initial.seats.find((s) => s.listId === kept.id)?.tacticCardIds ?? [] })}>
                         Keep the existing list
                       </button>
                     )}
-                    {parsed && <ListPreview result={parsed} override={seat.pointsOverride} onOverride={(value) => updateSeat(index, { pointsOverride: value })} />}
+                    {parsed && <ListPreview result={parsed} names={pastedNames[index]} override={seat.pointsOverride} onOverride={(value) => updateSeat(index, { pointsOverride: value })} />}
+                    {pastedNames[index]?.battleplanUnrecognised && planSelect(`Battleplan for ${playerName(seat.playerId)}'s list`)}
+                  </>
+                )}
+                {seat.listMode !== "none" && (
+                  <>
+                    <CardSelects
+                      label={playerName(seat.playerId)}
+                      cards={cardsForYear}
+                      value={seat.tacticCardIds}
+                      onChange={(tacticCardIds) => {
+                        const names = tacticCardIds.flatMap((id) => reference.cards.find((c) => c.id === id)?.name ?? []);
+                        updateSeat(index, {
+                          tacticCardIds,
+                          tacticsScored: seat.tacticsScored.filter((t) => names.includes(t.tactic)),
+                        });
+                      }}
+                    />
+                    {seat.listMode === "keep" && seat.listId !== null && listsWithoutCards.has(seat.listId) && seat.tacticCardIds.length === 0 && (
+                      <p className="text-xs text-foreground/70">No cards are recorded for this imported list, so they can stay blank.</p>
+                    )}
                   </>
                 )}
               </div>
@@ -521,7 +662,7 @@ export function GameWizard(props: WizardProps) {
             <div><dt className="text-xs text-foreground/70">Mode</dt><dd className="capitalize">{game.mode}</dd></div>
             {!isSpearhead && <div><dt className="text-xs text-foreground/70">Points</dt><dd>{game.pointsLevel ?? "Not recorded"}</dd></div>}
             {!isSpearhead && <div><dt className="text-xs text-foreground/70">Handbook</dt><dd>{game.handbookYear ?? "Not recorded"}</dd></div>}
-            {!isSpearhead && <div><dt className="text-xs text-foreground/70">Battleplan</dt><dd className="break-words">{game.battleplan || "Not recorded"}</dd></div>}
+            {!isSpearhead && <div><dt className="text-xs text-foreground/70">Battleplan</dt><dd className="break-words">{plansForYear.find((plan) => plan.id === game.battleplanId)?.name ?? "Not recorded"}</dd></div>}
             <div><dt className="text-xs text-foreground/70">First player</dt><dd>{game.firstPlayerId === null ? "Not recorded" : playerName(game.firstPlayerId)}</dd></div>
           </dl>
           <ul className="divide-y divide-black/10 rounded border border-black/10 dark:divide-white/15 dark:border-white/15">
@@ -536,6 +677,11 @@ export function GameWizard(props: WizardProps) {
                   <p className="text-xs text-foreground/70 break-words">
                     {factions.find((f) => f.id === seat.factionId)?.name ?? "No faction"} · {listLabel}
                   </p>
+                  {seat.listMode !== "none" && (
+                    <p className="text-xs text-foreground/70 break-words">
+                      Cards: {seat.tacticCardIds.map((id) => reference.cards.find((c) => c.id === id)?.name).join(", ") || "not recorded"}
+                    </p>
+                  )}
                 </li>
               );
             })}

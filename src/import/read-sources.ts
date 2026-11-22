@@ -5,6 +5,7 @@ import type {
   RawBgStats,
   RawFactionRelease,
   RawMatchedGame,
+  RawReference,
 } from "./types";
 
 function readJson<T>(path: string): T {
@@ -15,6 +16,7 @@ export function readImportSources(
   dataDir = join(process.cwd(), "data"),
 ): ImportSources {
   return {
+    reference: readJson<RawReference>(join(dataDir, "gh_battleplans_and_tactics.json")),
     csvText: readFileSync(join(dataDir, "AoS_plays_with_lists.csv"), "utf8"),
     matched: readJson<RawMatchedGame[]>(join(dataDir, "AoS_lists_matched.json")),
     bgStats: readJson<RawBgStats>(join(dataDir, "BGStatsExport.json")),

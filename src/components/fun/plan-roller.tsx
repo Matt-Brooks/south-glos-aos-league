@@ -89,8 +89,8 @@ export function PlanRoller({ years }: { years: YearPlans[] }) {
         </p>
         {pool.length === 0 && (
           <p role="status" className="text-sm">
-            Every known plan for {current.year} has been played or possibly played. Untick the box to
-            roll from all of them, or add the rest in admin.
+            Every plan for {current.year} has been played or possibly played. Untick the box to roll
+            from all of them.
           </p>
         )}
         <div aria-live="polite">
