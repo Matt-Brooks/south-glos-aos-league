@@ -1,9 +1,6 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
+import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { loadImport } from "../../import/load";
@@ -45,8 +42,7 @@ Vengorian Lord (220)
 Faction Terrain
 Cursed Sepulchre`;
 
-const client = new PGlite();
-const pg = drizzle(client, { schema });
+const pg = seededDb();
 const db = pg as unknown as AppDb;
 let matt: number;
 let kurt: number;
@@ -84,8 +80,6 @@ const byNumber = async (n: number) =>
   (await db.select().from(schema.games).where(eq(schema.games.gameNumber, n)))[0];
 
 beforeAll(async () => {
-  await migrate(pg, { migrationsFolder: join(process.cwd(), "drizzle") });
-  await loadImport(pg, buildImport(readImportSources()));
   const players = await db.select().from(schema.players);
   const factions = await db.select().from(schema.factions);
   matt = players.find((p) => p.name === "Matt")!.id;

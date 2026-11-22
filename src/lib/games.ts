@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { AppDb } from "../db";
 import * as schema from "../db/schema";
 import type { Confidence } from "../import/types";
+import { groupBy } from "./group";
 import { fetchListCards, type TacticCardView } from "./reference/queries";
 import type { RulesSource, RulesSourceBasis } from "./rules-source";
 
@@ -240,9 +241,10 @@ export async function fetchGames(
   for (const { gameId: id, factionId, ...seat } of seatRows) {
     const release =
       factionId === null ? null : (releases.get(factionId) ?? null);
-    const seats = seatsByGame.get(id) ?? [];
-    seats.push({ ...seat, release });
-    seatsByGame.set(id, seats);
+    const view = { ...seat, release };
+    const seats = seatsByGame.get(id);
+    if (seats) seats.push(view);
+    else seatsByGame.set(id, [view]);
   }
 
   return gameRows.map(({ firstPlayerId, ...game }) => {
@@ -281,6 +283,16 @@ export async function fetchListSearchText(
   return text;
 }
 
+function rowsByGame<T extends { gameId: number }>(rows: T[]): Map<number, Omit<T, "gameId">[]> {
+  const byGame = new Map<number, Omit<T, "gameId">[]>();
+  for (const { gameId, ...row } of rows) {
+    const group = byGame.get(gameId);
+    if (group) group.push(row);
+    else byGame.set(gameId, [row]);
+  }
+  return byGame;
+}
+
 /** Every round row, grouped by game, for round-based stats. */
 export async function fetchAllRounds(
   db: AppDb,
@@ -300,11 +312,7 @@ export async function fetchAllRounds(
     .where(isPublicGame)
     .orderBy(asc(rounds.gameId), asc(players.name), asc(rounds.round));
 
-  const byGame = new Map<number, RoundRow[]>();
-  for (const { gameId, ...row } of rows) {
-    byGame.set(gameId, [...(byGame.get(gameId) ?? []), row]);
-  }
-  return byGame;
+  return rowsByGame(rows);
 }
 
 /** Every named tactic score, grouped by game. */
@@ -324,11 +332,7 @@ export async function fetchAllTacticsScored(
     .where(isPublicGame)
     .orderBy(asc(tacticsScored.gameId), asc(tacticsScored.round));
 
-  const byGame = new Map<number, { player: string; tactic: string; round: number }[]>();
-  for (const { gameId, ...row } of rows) {
-    byGame.set(gameId, [...(byGame.get(gameId) ?? []), row]);
-  }
-  return byGame;
+  return rowsByGame(rows);
 }
 
 export async function fetchArmies(
@@ -361,10 +365,14 @@ export async function fetchArmies(
           .where(inArray(unitEnhancements.listUnitId, unitIds))
           .orderBy(asc(unitEnhancements.id));
 
+  const unitsByList = groupBy(unitRows, (unit) => unit.listId);
+  const tacticsByList = groupBy(tacticRows, (tactic) => tactic.listId);
+  const enhancementsByUnit = groupBy(enhancementRows, (e) => e.listUnitId);
+
   const armies = new Map<number, Army>();
   for (const list of listRows) {
     const regiments: Army["regiments"] = [];
-    for (const unit of unitRows.filter((u) => u.listId === list.id)) {
+    for (const unit of unitsByList.get(list.id) ?? []) {
       let regiment = regiments.find((r) => r.index === unit.regimentIndex);
       if (!regiment) {
         regiment = {
@@ -381,8 +389,7 @@ export async function fetchArmies(
         isGeneral: unit.isGeneral,
         isReinforced: unit.isReinforced,
         kind: unit.kind,
-        enhancements: enhancementRows
-          .filter((e) => e.listUnitId === unit.id)
+        enhancements: (enhancementsByUnit.get(unit.id) ?? [])
           .map((e) => ({
             name: e.name,
             points: e.points,
@@ -405,9 +412,10 @@ export async function fetchArmies(
       factionTerrainPoints: list.factionTerrainPoints,
       drops: list.drops,
       wounds: list.wounds,
-      tactics: tacticRows
-        .filter((t) => t.listId === list.id)
-        .map((t) => ({ tactic: t.tactic, source: t.source })),
+      tactics: (tacticsByList.get(list.id) ?? []).map((t) => ({
+        tactic: t.tactic,
+        source: t.source,
+      })),
       regiments: regiments.sort((a, b) => a.index - b.index),
     });
   }

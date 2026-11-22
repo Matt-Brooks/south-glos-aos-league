@@ -1,13 +1,7 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
+import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
-import { loadImport } from "../../import/load";
-import { readImportSources } from "../../import/read-sources";
-import { buildImport } from "../../import/transform";
 import { fetchArmyLists } from "../armies/data";
 import type { ArmyList } from "../armies/types";
 import { fetchAllRounds, fetchGames, type GameView, type RoundRow, type SeatView } from "../games";
@@ -355,14 +349,12 @@ describe("season recap", () => {
 });
 
 describe("with the league data", () => {
-  const pg = drizzle(new PGlite(), { schema });
+  const pg = seededDb();
   const db = pg as unknown as AppDb;
   let games: GameView[];
   let rounds: Map<number, RoundRow[]>;
 
   beforeAll(async () => {
-    await migrate(pg, { migrationsFolder: join(process.cwd(), "drizzle") });
-    await loadImport(pg, buildImport(readImportSources()));
     games = await fetchGames(db);
     rounds = await fetchAllRounds(db);
   });

@@ -1,9 +1,6 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "../db";
+import { seededDb } from "../test/db";
+import { usesLocalDb, type AppDb } from "../db";
 import * as schema from "../db/schema";
 import { parseCsv } from "../import/csv";
 import { loadImport } from "../import/load";
@@ -85,7 +82,7 @@ describe("stats edge cases", () => {
 });
 
 describe("importer edge cases", () => {
-  const pg = drizzle(new PGlite(), { schema });
+  const pg = seededDb();
   const data = buildImport(readImportSources());
   const codes = (mutate: (s: ReturnType<typeof readImportSources>) => void) => {
     const sources = structuredClone(readImportSources());
@@ -94,8 +91,6 @@ describe("importer edge cases", () => {
   };
 
   beforeAll(async () => {
-    await migrate(pg, { migrationsFolder: join(process.cwd(), "drizzle") });
-    await loadImport(pg, data);
   });
 
   it("parses a CSV whose last line has no newline", () => {
@@ -192,6 +187,22 @@ describe("accepted unknown gaps", () => {
   it("has nothing to review when every gap is accepted", () => {
     const sections = buildAttention([game([seat("A", 2), seat("B", 1)])]);
     expect(partitionGaps(sections, () => true).review).toEqual([]);
+  });
+});
+
+describe("test database guard", () => {
+  const dir = { PGLITE_DATA_DIR: ".e2e-db" };
+
+  it("allows it in development and an opted-in local production build", () => {
+    expect(usesLocalDb({ ...dir, NODE_ENV: "development" })).toBe(true);
+    expect(usesLocalDb({ ...dir, NODE_ENV: "production", E2E_LOCAL_DB: "1" })).toBe(true);
+  });
+
+  it("refuses it in production and always on Vercel", () => {
+    expect(usesLocalDb({ NODE_ENV: "development" })).toBe(false);
+    expect(usesLocalDb({ ...dir, NODE_ENV: "production" })).toBe(false);
+    expect(usesLocalDb({ ...dir, NODE_ENV: "production", E2E_LOCAL_DB: "1", VERCEL: "1" })).toBe(false);
+    expect(usesLocalDb({ ...dir, NODE_ENV: "development", VERCEL: "1" })).toBe(false);
   });
 });
 

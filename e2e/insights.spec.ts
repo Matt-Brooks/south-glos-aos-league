@@ -60,7 +60,7 @@ test("insights load with no browser errors", async ({ page }) => {
     if (message.type() === "error") errors.push(message.text());
   });
   for (const path of ["/insights", "/insights?mode=spearhead", "/insights?handbook=2026-27"]) {
-    await page.goto(path, { waitUntil: "networkidle" });
+    await page.goto(path);
   }
   expect(errors).toEqual([]);
 });

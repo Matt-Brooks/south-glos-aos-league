@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/link-pending";
 import { statsHref, type StatsFilters } from "@/lib/stats/scope";
 
 function Option({
@@ -21,6 +22,7 @@ function Option({
       }`}
     >
       {children}
+      <LinkPending />
     </Link>
   );
 }

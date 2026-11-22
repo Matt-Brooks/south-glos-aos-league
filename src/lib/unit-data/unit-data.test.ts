@@ -1,14 +1,8 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
+import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
-import { loadImport } from "../../import/load";
-import { readImportSources } from "../../import/read-sources";
-import { buildImport } from "../../import/transform";
 import { matchKey } from "../armies/names";
 import { cleanRulesText, parseBattleScribe } from "./battlescribe";
 import { diffUnits, stableJson } from "./diff";
@@ -313,15 +307,13 @@ describe("refresh diff", () => {
 });
 
 describe("refresh against a database", () => {
-  const db = drizzle(new PGlite(), { schema });
+  const db = seededDb();
   const appDb = db as unknown as AppDb;
 
   const pointsSnapshot = async () =>
     JSON.stringify(await db.select().from(schema.listUnits).orderBy(schema.listUnits.id));
 
   beforeAll(async () => {
-    await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") });
-    await loadImport(db, buildImport(readImportSources()));
   });
 
   it("shows no cards before the first load", async () => {

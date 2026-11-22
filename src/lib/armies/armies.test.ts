@@ -1,13 +1,6 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
+import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
-import * as schema from "../../db/schema";
-import { loadImport } from "../../import/load";
-import { readImportSources } from "../../import/read-sources";
-import { buildImport } from "../../import/transform";
 import { fetchGames, type GameView, type SeatView } from "../games";
 import {
   choiceChart,
@@ -338,13 +331,11 @@ describe("version history", () => {
 });
 
 describe("armies on the real data", () => {
-  const db = drizzle(new PGlite(), { schema });
+  const db = seededDb();
   let lists: ArmyList[];
   let games: GameView[];
 
   beforeAll(async () => {
-    await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") });
-    await loadImport(db, buildImport(readImportSources()));
     lists = await fetchArmyLists(db as unknown as AppDb);
     games = await fetchGames(db as unknown as AppDb);
   });

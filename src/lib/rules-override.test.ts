@@ -1,9 +1,6 @@
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, describe, expect, it } from "vitest";
+import { seededDb } from "../test/db";
 import * as schema from "../db/schema";
 import { loadImport } from "../import/load";
 import { readImportSources } from "../import/read-sources";
@@ -11,7 +8,7 @@ import { buildImport } from "../import/transform";
 import { setListRulesSource } from "./rules-override";
 
 const data = buildImport(readImportSources());
-const db = drizzle(new PGlite(), { schema });
+const db = seededDb();
 
 async function seat(gameNumber: number, playerName: string) {
   const [row] = await db
@@ -36,8 +33,6 @@ async function seat(gameNumber: number, playerName: string) {
 
 describe("setListRulesSource", () => {
   beforeAll(async () => {
-    await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") });
-    await loadImport(db, data);
   });
 
   it("sets the source, marks it manual and writes an audit entry", async () => {

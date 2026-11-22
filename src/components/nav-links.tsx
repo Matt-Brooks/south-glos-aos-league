@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LinkPending } from "./link-pending";
 
 const LINKS = [
   ["/games", "Games"],
@@ -30,6 +31,7 @@ export function NavLinks() {
             className={`inline-block py-1 ${current ? "font-semibold underline underline-offset-4" : ""}`}
           >
             {label}
+            <LinkPending />
           </Link>
         );
       })}

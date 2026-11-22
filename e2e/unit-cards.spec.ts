@@ -61,7 +61,7 @@ test("a phone tap opens a bottom sheet that fits the screen", async ({ browser }
   await context.close();
 });
 
-test("an admin can refresh unit data and see the change log", async ({ page }) => {
+test("an admin can refresh unit data and see the change log", { tag: "@mutates" }, async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByRole("button", { name: "Refresh unit data" })).toHaveCount(0);
   await page.getByLabel("Password").fill("e2e-password");

@@ -96,8 +96,8 @@ There's no one-click restore. To undo a recent mistake, use Neon's point-in-time
 Pull requests run lint, typecheck, unit tests and browser tests in GitHub Actions. To run them locally:
 
 ```sh
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm test:e2e
+pnpm verify      # lint, typecheck and unit tests
+pnpm verify:all  # the above, plus browser tests on a production build
 ```
+
+Browser tests use a throwaway local database. Its driver is kept out of deployed functions, and the app refuses to use it on Vercel.

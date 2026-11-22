@@ -7,7 +7,9 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test",
+    "verify:all": "pnpm verify && pnpm test:e2e",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -22,6 +24,7 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.2.1",
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^3.11.3",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
     "next": "15.5.29",
