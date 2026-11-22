@@ -104,7 +104,7 @@ test("Spearhead hides what it doesn't have", async ({ page }) => {
 
   const id = await firstSpearheadGameId(page);
   await page.goto(`/spearhead/games/${id}`);
-  await expect(page.getByTestId("spearhead-seats")).toBeVisible();
+  await expect(page.getByTestId("scoreboard")).toBeVisible();
   const main = page.locator("main");
   for (const text of ["Battleplan", "Round by round", "Battletome", "GH "]) {
     await expect(main).not.toContainText(text);

@@ -6,7 +6,10 @@ import {
   type RoundPoint,
   type RoundSeries,
 } from "@/lib/round-chart";
-import type { RoundRow } from "@/lib/games";
+import { LegendSwatch } from "@/components/ui/chart-frame";
+import { factionHex } from "@/lib/design/factions";
+import type { RoundRow, SeatView } from "@/lib/games";
+import { RunningScore } from "@/components/charts/running-score";
 
 const WIDTH = 340;
 const LEFT = 26;
@@ -14,6 +17,12 @@ const TOOLTIP_BAND = 24;
 const BAR_WIDTH = 24;
 const GAP = 2;
 const SERIES_COLOURS = ["var(--chart-player-a)", "var(--chart-player-b)"];
+
+/** Faction colours, unless a mirror match would make the two lines identical. */
+function seriesColours(players: string[], seats: Pick<SeatView, "player" | "faction">[]) {
+  const colours = players.map((player) => factionHex(seats.find((seat) => seat.player === player)?.faction));
+  return colours[0] === colours[1] ? SERIES_COLOURS : colours;
+}
 
 function ChartGrid({
   max,
@@ -86,7 +95,7 @@ function RoundBars({ series, max }: { series: RoundSeries; max: number }) {
   const y = (value: number) => scaleY(value, max, TOOLTIP_BAND, bottom);
 
   return (
-    <figure className="min-w-0">
+    <figure className="plate min-w-0 p-3">
       <figcaption className="mb-1 text-sm font-semibold">{series.player}</figcaption>
       <svg
         viewBox={`0 0 ${WIDTH} ${height}`}
@@ -121,6 +130,7 @@ function RoundBars({ series, max }: { series: RoundSeries; max: number }) {
                 <path
                   d={roundedTopBar(x, y(point.total), BAR_WIDTH, bottom - y(point.total))}
                   fill="var(--chart-unsplit)"
+                  className="chart-grow"
                 />
               )}
               {split && objectives > 0 && (
@@ -168,161 +178,14 @@ function RoundBars({ series, max }: { series: RoundSeries; max: number }) {
   );
 }
 
-function RunningScore({ series }: { series: RoundSeries[] }) {
-  const height = 220;
-  const bottom = height - 22;
-  const right = WIDTH - 72;
-  const finals = series.map((s) => s.points.at(-1)?.running ?? 0);
-  const max = niceMax(Math.max(...finals), 20);
-  const y = (value: number) => scaleY(value, max, TOOLTIP_BAND, bottom);
-  const stepX = (right - LEFT - 14) / 4;
-  const x = (i: number) => LEFT + 7 + stepX * i;
-  // Close end labels would overlap, so the legend and readout carry them.
-  const labelsFit =
-    finals.length < 2 || Math.abs(y(finals[0]) - y(finals[1])) >= 14;
-
-  return (
-    <svg
-      viewBox={`0 0 ${WIDTH} ${height}`}
-      className="block h-auto w-full"
-      role="group"
-      aria-label="Running score after each round"
-    >
-      <ChartGrid max={max} step={20} right={right} top={TOOLTIP_BAND} bottom={bottom} />
-      {series.map((s, index) => (
-        <g key={s.player}>
-          <polyline
-            points={s.points.map((p, i) => `${x(i)},${y(p.running)}`).join(" ")}
-            fill="none"
-            stroke={SERIES_COLOURS[index]}
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          {s.points.map((p, i) => (
-            <circle
-              key={p.round}
-              cx={x(i)}
-              cy={y(p.running)}
-              r="4"
-              fill={SERIES_COLOURS[index]}
-              stroke="var(--color-surface)"
-              strokeWidth="2"
-            />
-          ))}
-          {labelsFit && (
-            <text
-              x={x(4) + 9}
-              y={y(s.points.at(-1)?.running ?? 0) + 4}
-              fontSize="12"
-              fontWeight="600"
-              fill="var(--color-foreground)"
-            >
-              {s.player} {s.points.at(-1)?.running}
-            </text>
-          )}
-        </g>
-      ))}
-      {[0, 1, 2, 3, 4].map((i) => {
-        const text = series
-          .map((s) => `${s.player} ${s.points[i]?.running ?? "–"}`)
-          .join(" · ");
-        return (
-          <g
-            key={i}
-            tabIndex={0}
-            role="img"
-            aria-label={`After round ${i + 1}: ${text}`}
-            className="group outline-none"
-          >
-            <rect
-              x={x(i) - stepX / 2}
-              y={TOOLTIP_BAND}
-              width={stepX}
-              height={bottom - TOOLTIP_BAND + 20}
-              fill="transparent"
-            />
-            <line
-              x1={x(i)}
-              x2={x(i)}
-              y1={TOOLTIP_BAND}
-              y2={bottom}
-              stroke="var(--chart-axis)"
-              strokeWidth="1"
-              className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100"
-            />
-            <text
-              x={x(i)}
-              y={height - 6}
-              textAnchor="middle"
-              fontSize="11"
-              fill="var(--chart-muted)"
-            >
-              R{i + 1}
-            </text>
-            <Readout text={`After R${i + 1}: ${text}`} right={WIDTH - 6} />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function Swatch({ colour, label }: { colour: string; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span
-        aria-hidden="true"
-        className="inline-block size-2.5 rounded-sm"
-        style={{ background: colour }}
-      />
-      {label}
-    </span>
-  );
-}
-
-function RoundTable({ series }: { series: RoundSeries[] }) {
-  return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-medium">Show as a table</summary>
-      <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Round scores table">
-        <table className="w-full text-left tabular-nums">
-          <thead className="text-xs text-muted">
-            <tr>
-              <th className="py-1 pr-2 font-medium">Player</th>
-              <th className="py-1 pr-2 font-medium">Round</th>
-              <th className="py-1 pr-2 text-right font-medium">Objectives</th>
-              <th className="py-1 pr-2 text-right font-medium">Tactics</th>
-              <th className="py-1 pr-2 text-right font-medium">Total</th>
-              <th className="py-1 text-right font-medium">Running</th>
-            </tr>
-          </thead>
-          <tbody>
-            {series.flatMap((s) =>
-              s.points.map((p) => (
-                <tr key={`${s.player}-${p.round}`} className="border-t border-line">
-                  <td className="py-1 pr-2">{s.player}</td>
-                  <td className="py-1 pr-2">{p.round}</td>
-                  <td className="py-1 pr-2 text-right">{p.objectives ?? "–"}</td>
-                  <td className="py-1 pr-2 text-right">{p.tactics ?? "–"}</td>
-                  <td className="py-1 pr-2 text-right">{p.total}</td>
-                  <td className="py-1 text-right">{p.running}</td>
-                </tr>
-              )),
-            )}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
 export function RoundCharts({
   players,
   rows,
+  seats,
 }: {
   players: string[];
   rows: RoundRow[];
+  seats: Pick<SeatView, "player" | "faction">[];
 }) {
   const series = buildRoundSeries(players, rows);
   const roundMax = niceMax(Math.max(...rows.map((row) => row.total)), 5);
@@ -334,9 +197,9 @@ export function RoundCharts({
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Victory points per round</h3>
         <p className="flex flex-wrap gap-3 text-xs" data-testid="round-legend">
-          {hasSplit && <Swatch colour="var(--chart-objectives)" label="Objectives" />}
-          {hasSplit && <Swatch colour="var(--chart-tactics)" label="Battle tactics" />}
-          {hasUnsplit && <Swatch colour="var(--chart-unsplit)" label="Round total (no split recorded)" />}
+          {hasSplit && <LegendSwatch colour="var(--chart-objectives)" label="Objectives" />}
+          {hasSplit && <LegendSwatch colour="var(--chart-tactics)" label="Battle tactics" />}
+          {hasUnsplit && <LegendSwatch colour="var(--chart-unsplit)" label="Round total (no split recorded)" />}
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           {series.map((s) => (
@@ -345,17 +208,10 @@ export function RoundCharts({
         </div>
       </div>
 
-      <div className="space-y-2 md:max-w-[calc(50%-0.5rem)]">
+      <div className="space-y-2">
         <h3 className="text-sm font-semibold">Running score</h3>
-        <p className="flex flex-wrap gap-3 text-xs">
-          {series.map((s, index) => (
-            <Swatch key={s.player} colour={SERIES_COLOURS[index]} label={s.player} />
-          ))}
-        </p>
-        <RunningScore series={series} />
+        <div className="plate p-3"><RunningScore series={series} colours={seriesColours(series.map((s) => s.player), seats)} /></div>
       </div>
-
-      <RoundTable series={series} />
     </div>
   );
 }

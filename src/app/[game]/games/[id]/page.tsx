@@ -6,6 +6,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArmyCard } from "@/components/army-card";
 import { AdminView } from "@/components/admin-view";
+import { FactionName } from "@/components/ui/badge";
+import { factionColour } from "@/lib/design/factions";
 import { DataNotes, FirstPlayerMatch, PlanMatch } from "@/components/matches";
 import { lowConfidenceNotes } from "@/lib/confidence";
 import { RoundCharts } from "@/components/round-charts";
@@ -82,23 +84,37 @@ export default async function GamePage({
   const scoredPlayers = [...new Set(tacticsScored.map((t) => t.player))];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="flex items-center justify-between gap-2">
         <Link href={gamePath(scope, "/games")} className="text-sm underline underline-offset-2">
           All games
         </Link>
         <Link
           href={gamePath(scope, `/share/${game.id}`)}
-          className="rounded border border-line-strong px-3 py-2 text-sm font-medium"
+          className="rounded-control border border-line-strong px-3 py-2 text-sm font-medium"
         >
           Share
         </Link>
       </div>
 
       <header className="space-y-3">
-        <h1 className="text-2xl font-bold">{gameTitle(game)}</h1>
+        <h1 className="page-title">{gameTitle(game)}</h1>
         <AdminView show={admin} />
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="plate grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 overflow-hidden p-card" data-testid="scoreboard">
+          {game.seats.map((seat, index) => (
+            <div
+              key={seat.playerId}
+              className={`min-w-0 ${index === 0 ? "col-start-1 border-l-4 pl-3" : "col-start-3 border-r-4 pr-3 text-right"}`}
+              style={{ borderColor: factionColour(seat.faction), gridRow: 1 }}
+            >
+              <p className="font-display text-xl leading-tight font-bold tracking-wide break-words uppercase sm:text-3xl">{seat.player}</p>
+              <p className="text-xs text-muted sm:text-sm"><FactionName faction={seat.faction} /></p>
+              <p className={`font-display text-5xl leading-none font-bold tabular-nums sm:text-6xl ${seat.isWinner ? "text-brass" : ""}`}>{seat.score ?? "–"}</p>
+            </div>
+          ))}
+          <p aria-hidden="true" className="col-start-2 row-start-1 font-display text-xl font-semibold text-muted">V</p>
+        </div>
+        <dl className="plate grid grid-cols-2 gap-3 p-card md:grid-cols-3">
           <HeaderFact label="Date">
             {formatDate(game.playedOn)}
             {game.recordedOn && (
@@ -143,20 +159,6 @@ export default async function GamePage({
         </dl>
       </header>
 
-      {!isAos && (
-        <ul className="grid gap-3 sm:grid-cols-2" data-testid="spearhead-seats">
-          {game.seats.map((seat) => (
-            <li key={seat.playerId} className="rounded-lg border border-line p-3">
-              <p className="flex justify-between gap-2">
-                <span className="font-semibold">{seat.player}</span>
-                <span className="font-display tabular-nums font-semibold">{seat.score ?? "–"}</span>
-              </p>
-              <p className="text-sm text-muted">{seat.faction ?? "Faction not recorded"}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-
       {isAos && (
       <div className="grid gap-4 md:grid-cols-2">
         {game.seats.map((seat) => (
@@ -183,7 +185,7 @@ export default async function GamePage({
                   <select
                     name="rulesSource"
                     defaultValue={seat.rulesSource ?? "battletome"}
-                    className="rounded border border-line-strong bg-surface px-2 py-1.5"
+                    className="rounded-control border border-line-strong bg-surface px-2 py-1.5"
                   >
                     <option value="index">Index</option>
                     <option value="battletome">Battletome</option>
@@ -204,10 +206,10 @@ export default async function GamePage({
 
       {(isAos || rounds.length > 0) && (
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Round by round</h2>
+        <h2 className="section-title">Round by round</h2>
         {rounds.length > 0 ? (
           <>
-            <RoundCharts players={game.seats.map((s) => s.player)} rows={rounds} />
+            <RoundCharts players={game.seats.map((s) => s.player)} rows={rounds} seats={game.seats} />
             {admin && game.roundScoresSource && (
               <p className="text-xs text-muted">
                 Source: {game.roundScoresSource}
@@ -224,7 +226,7 @@ export default async function GamePage({
 
       {tacticsScored.length > 0 && (
         <section className="space-y-2" data-testid="tactics-scored">
-          <h2 className="text-lg font-semibold">Tactics scored</h2>
+          <h2 className="section-title">Tactics scored</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {scoredPlayers.map((player) => (
               <div key={player}>
@@ -246,7 +248,7 @@ export default async function GamePage({
 
       {screenshots.some((shot) => isSafeImagePath(shot.path)) && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Screenshots</h2>
+          <h2 className="section-title">Screenshots</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {screenshots
               .filter((shot) => isSafeImagePath(shot.path))
@@ -254,7 +256,7 @@ export default async function GamePage({
                 <a
                   key={shot.id}
                   href={shot.path}
-                  className="relative block aspect-video overflow-hidden rounded-lg border border-line"
+                  className="relative block aspect-video overflow-hidden plate"
                 >
                   <Image
                     src={shot.path}
@@ -273,7 +275,7 @@ export default async function GamePage({
 
       {admin && (game.notes || game.roundScoresNotes) && (
         <section className="space-y-2" data-testid="game-notes">
-          <h2 className="text-lg font-semibold">Notes</h2>
+          <h2 className="section-title">Notes</h2>
           <div className="space-y-2 text-sm break-words">
             {game.notes && <p>{game.notes}</p>}
             {game.roundScoresNotes && (

@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { ListMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
 import { TacticCards } from "@/components/tactic-cards";
+import { FactionName } from "@/components/ui/badge";
 import { UnitLabel } from "@/components/units/unit-label";
+import { factionColour } from "@/lib/design/factions";
 import type { Army, ArmyUnit, SeatView } from "@/lib/games";
 import type { TacticCardView } from "@/lib/reference/queries";
 import type { UnitIndex } from "@/lib/unit-data/matching";
@@ -62,7 +64,7 @@ function Unit({
           )}
         </span>
         {unit.points !== null && (
-          <span className="shrink-0 font-display tabular-nums tabular-nums">{unit.points}</span>
+          <span className="shrink-0 font-display tabular-nums">{unit.points}</span>
         )}
       </div>
       {unit.enhancements.map((enhancement) => (
@@ -173,11 +175,12 @@ export function ArmyCard({
   return (
     <section
       data-testid={`seat-${seat.player}`}
-      className="min-w-0 space-y-3 rounded-lg border border-line p-4"
+      className="plate min-w-0 space-y-3 border-t-3 p-4"
+      style={{ borderTopColor: factionColour(seat.faction) }}
     >
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">
+          <h2 className="font-display text-heading font-semibold tracking-wide uppercase">
             {seat.player}
             {seat.isWinner && (
               <span className="ml-2 text-xs font-medium text-win">
@@ -185,10 +188,10 @@ export function ArmyCard({
               </span>
             )}
           </h2>
-          <p className="font-display tabular-nums text-xl font-bold">{seat.score ?? "–"}</p>
+          <p className={`font-display text-3xl leading-none font-bold tabular-nums ${seat.isWinner ? "text-brass" : ""}`}>{seat.score ?? "–"}</p>
         </div>
         <p className="text-sm text-muted">
-          {seat.faction ?? "Faction not recorded"}
+          <FactionName faction={seat.faction} />
         </p>
       </div>
 

@@ -157,6 +157,26 @@ body {
   }
 }
 
+@utility page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+@utility section-title {
+  border-left: 3px solid var(--color-ember);
+  padding-left: 0.625rem;
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  line-height: var(--text-heading--line-height);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
 /* Lines draw in. Give the element pathLength="1". Only shapes animate, never text. */
 @utility chart-draw {
   stroke-dasharray: 1;

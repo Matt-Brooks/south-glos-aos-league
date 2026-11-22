@@ -8,6 +8,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FirstPlayerMatch, ListMatch, PlanMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
+import { FactionName } from "@/components/ui/badge";
+import { factionColour } from "@/lib/design/factions";
 import { withDb } from "@/db";
 import { formatDate } from "@/lib/format";
 import {
@@ -34,7 +36,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Games" };
 
 const control =
-  "w-full min-w-0 rounded border border-line-strong bg-surface px-2 py-1.5 text-sm ";
+  "w-full min-w-0 rounded-control border border-line-strong bg-raised px-2 py-1.5 text-sm";
 
 function SelectFilter({
   label,
@@ -103,13 +105,13 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
   return (
     <tr
       data-testid={`game-${game.gameNumber ?? game.id}`}
-      className="mb-3 block rounded-lg border border-line p-3 lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0 lg:border-t-0 lg:p-0"
+      className="mb-3 block rounded-card border border-line bg-surface p-3 shadow-plate transition-colors lg:mb-0 lg:table-row lg:rounded-none lg:border-x-0 lg:border-t-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:hover:bg-raised"
     >
       <td className={`${cell} lg:whitespace-nowrap`}>
         <Link
           href={gamePath(scope, `/games/${game.id}`)}
           aria-label={`View ${gameTitle(game)}`}
-          className="font-semibold underline underline-offset-2"
+          className="font-display text-lg font-semibold tracking-wide uppercase underline decoration-line-strong underline-offset-2 hover:text-ember-soft"
         >
           {gameTitle(game)}
         </Link>
@@ -125,7 +127,7 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
       <td className={cell}>
         <div className="space-y-2">
           {game.seats.map((seat) => (
-            <div key={seat.playerId} className="min-w-0">
+            <div key={seat.playerId} className="min-w-0 border-l-3 pl-2" style={{ borderLeftColor: factionColour(seat.faction) }}>
               <p className="flex justify-between gap-2 text-sm">
                 <span>
                   <span className={seat.isWinner ? "font-semibold" : ""}>{seat.player}</span>
@@ -133,10 +135,10 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
                     <span className="ml-1.5 text-xs text-win">Won</span>
                   )}
                 </span>
-                <span className="font-display tabular-nums font-semibold">{seat.score ?? "–"}</span>
+                <span className={`font-display text-lg leading-none font-bold tabular-nums ${seat.isWinner ? "text-brass" : ""}`}>{seat.score ?? "–"}</span>
               </p>
               <p className="text-xs text-muted">
-                {seat.faction ?? "Faction not recorded"}
+                <FactionName faction={seat.faction} />
               </p>
             </div>
           ))}
@@ -215,8 +217,8 @@ export default async function GamesPage({
   const active = activeFilterCount(filters);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Games</h1>
+    <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+      <h1 className="page-title">Games</h1>
       <AdminView show={admin} />
 
       <Form key={query} action={gamesPath} className="space-y-3">
@@ -241,7 +243,7 @@ export default async function GamesPage({
         </div>
         )}
 
-        <details className="rounded-lg border border-line p-3">
+        <details className="plate p-3">
           <summary className="cursor-pointer text-sm font-medium">
             Filters and sorting{active > 0 ? ` (${active} on)` : ""}
           </summary>
@@ -341,7 +343,7 @@ export default async function GamesPage({
       {shown.length === 0 ? (
         <p className="text-sm">No games match these filters.</p>
       ) : (
-        <table className="block w-full lg:table">
+        <table className="block w-full lg:table lg:overflow-hidden lg:rounded-card lg:border lg:border-line lg:bg-surface lg:shadow-plate">
           <thead className="hidden border-b border-line-strong lg:table-header-group">
             <tr>
               <SortHeading game={game} filters={filters} sort="date" label="Game" />

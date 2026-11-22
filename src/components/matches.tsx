@@ -101,7 +101,7 @@ export function FirstPlayerMatch({ game, admin }: { game: GameView; admin: boole
 export function DataNotes({ notes }: { notes: DataNote[] }) {
   if (notes.length === 0) return null;
   return (
-    <details data-testid="data-notes" className="rounded-lg border border-line p-3 text-sm">
+    <details data-testid="data-notes" className="plate p-3 text-sm">
       <summary className="cursor-pointer font-medium">Data notes</summary>
       <ul className="mt-2 space-y-1">
         {notes.map((item) => (
