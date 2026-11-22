@@ -13,7 +13,7 @@ function Json({ label, value }: { label: string; value: unknown }) {
   return (
     <details className="text-xs">
       <summary className="cursor-pointer py-1 font-medium">{label}</summary>
-      <pre className="max-h-72 overflow-auto rounded bg-black/[.05] p-2 dark:bg-white/10">
+      <pre tabIndex={0} role="region" aria-label={`${label} values`} className="max-h-72 overflow-auto rounded bg-black/[.05] p-2 dark:bg-white/10">
         {JSON.stringify(value, null, 2)}
       </pre>
     </details>

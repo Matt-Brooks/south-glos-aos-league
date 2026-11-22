@@ -40,7 +40,7 @@ export function RulesBadge(props: Props) {
         <span
           id={tooltipId}
           role="tooltip"
-          className="absolute top-full left-0 z-20 mt-1 hidden w-56 rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs font-normal text-white shadow-lg group-focus-within:block group-hover:block"
+          className="absolute top-full left-0 z-20 mt-1 hidden w-56 rounded-md max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:w-auto bg-neutral-900 px-2.5 py-1.5 text-xs font-normal text-white shadow-lg group-focus-within:block group-hover:block"
         >
           {tooltipText(props)}
         </span>

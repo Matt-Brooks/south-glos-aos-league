@@ -1,0 +1,103 @@
+# Deploying to Vercel and Neon
+
+The site is a Next.js app on Vercel with a Neon Postgres database. Development has its own Neon database, `south-glos-aos-league-dev`.
+
+## Environment variables
+
+Set these in Vercel under **Settings > Environment Variables**.
+
+| Variable | Needed | Where it comes from |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Neon, connection pooling **on** |
+| `DATABASE_URL_UNPOOLED` | Yes | Neon, connection pooling **off** |
+| `ADMIN_PASSWORD` | Yes | Choose a long password |
+| `SESSION_SECRET` | Yes | At least 32 random characters |
+| `CRON_SECRET` | For backups | Random string |
+| `BACKUP_BLOB_READ_WRITE_TOKEN` | For backups | Token from a **private** Blob store |
+| `BLOB_READ_WRITE_TOKEN` | For screenshots | Token from a **public** Blob store |
+
+Generate a secret with:
+
+```sh
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Vercel hides Production secrets, so they can't be viewed or pulled with `vercel env pull` or `vercel env run`. Those commands fall back to `.env.local`, which is the **dev** database. Get the live connection string from Neon instead.
+
+## First deploy
+
+1. Create the Neon database and the Vercel project, and set the variables above.
+2. Apply the schema and load the data, following [Updating the live database](#updating-the-live-database).
+3. Deploy `main`.
+4. Sign in at `/admin` and check that `/games` and `/stats` show data.
+
+## Updating the live database
+
+**If a change includes a new file in `drizzle/`, migrate the live database before merging.** The deployed code expects the new schema as soon as it goes live.
+
+Use `pnpm db:migrate`, **not** `pnpm db:push`. Some migrations move existing data, such as linking games to reference battleplans. `db:push` compares only the schema, so it skips those steps and doesn't record the migration as applied.
+
+Run this in a separate PowerShell window from an up-to-date `main`:
+
+```powershell
+git switch main
+git pull
+pnpm install
+$env:DATABASE_URL = (Read-Host "Paste the live connection string").Trim()
+```
+
+Paste the Neon string with pooling **off** at the prompt. Then run:
+
+```powershell
+$env:DATABASE_URL_UNPOOLED = $env:DATABASE_URL
+([uri]$env:DATABASE_URL_UNPOOLED).Host
+```
+
+Check that the host is **not** the dev host, which is `PGHOST_UNPOOLED` in `.env.local`. Then run:
+
+```powershell
+pnpm db:migrate
+pnpm seed
+Remove-Item Env:DATABASE_URL, Env:DATABASE_URL_UNPOOLED
+```
+
+`pnpm seed` is safe to repeat. It updates reference data and adds new games and lists, and leaves existing ones alone. **Don't use `pnpm seed --force` on live** unless you mean to replace admin edits with the contents of `data/`.
+
+## Reference data
+
+Handbooks, battleplans and tactic cards change only through `data/gh_battleplans_and_tactics.json`. Update the file, merge it, and run `pnpm seed` against the live database.
+
+## Nightly backups
+
+Vercel Cron calls `/api/cron/backup` at 03:00 UTC. It writes these files to `backups/YYYY-MM-DD/`:
+
+- `all.json`, with every table
+- one CSV per table
+- `manifest.json`, with row counts, written last
+
+A folder with no `manifest.json` is an incomplete backup. Login counters aren't included.
+
+To turn backups on:
+
+1. In Vercel, go to **Storage** and create a new Blob store with **private** access. Don't reuse the public screenshot store.
+2. Add its read/write token to Production as `BACKUP_BLOB_READ_WRITE_TOKEN`.
+3. Add `CRON_SECRET` to Production.
+4. Redeploy, then run the job once from **Settings > Cron Jobs**.
+5. Check that `backups/<today>/manifest.json` is in the store.
+
+Failures show in the Vercel logs for `/api/cron/backup`. Old backups aren't deleted automatically.
+
+### Restoring
+
+There's no one-click restore. To undo a recent mistake, use Neon's point-in-time restore, within the history window of your Neon plan. The JSON and CSV files are for recovering specific rows by hand or moving the data elsewhere.
+
+## Checks
+
+Pull requests run lint, typecheck, unit tests and browser tests in GitHub Actions. To run them locally:
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e
+```

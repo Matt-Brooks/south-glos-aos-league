@@ -118,6 +118,11 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   // Confirmed games update the public pages immediately.
   await page.goto("/games");
   await expect(page.getByTestId("game-count")).toHaveText("Showing 100 of 100 games");
+  await page.goto("/stats");
+  await expect(page.getByTestId("stats-scope")).toContainText("Based on 21 games");
+  await expect(
+    page.getByTestId("league-table").getByRole("row", { name: /^Matt/ }),
+  ).toContainText("9-2-0");
   await expect(page.locator("tr", { hasText: "Grasp of Thorns" })).toBeVisible();
 
   await page.goto("/admin/audit");
@@ -129,6 +134,8 @@ test("record a game on a phone, from draft to the public stats", async ({ page }
   await expect(page).toHaveURL(/status=deleted/);
   await page.goto("/games");
   await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
+  await page.goto("/stats");
+  await expect(page.getByTestId("stats-scope")).toContainText("Based on 20 games");
   await page.goto("/admin/games?status=deleted");
   await page.getByRole("button", { name: "Restore Game 21" }).click();
   await expect(page).toHaveURL(/\/admin\/games$/);

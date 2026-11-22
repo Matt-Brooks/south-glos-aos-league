@@ -73,6 +73,7 @@ test("heat maps scroll on a phone with sticky unit names", async ({ page }) => {
 
   for (const id of ["unit-heat-map", "cooccurrence-map"]) {
     const map = page.getByTestId(id);
+    await expect(map).toBeVisible();
     const result = await map.evaluate((element) => {
       const label = element.querySelector("tbody th") as HTMLElement;
       const before = label.getBoundingClientRect().left;

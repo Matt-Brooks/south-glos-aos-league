@@ -19,7 +19,7 @@ export function MatrixTable({
   testId: string;
 }) {
   return (
-    <div className="overflow-x-auto" data-testid={testId}>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${corner} record grid`} data-testid={testId}>
       <table className="text-sm">
         <thead>
           <tr className="border-b border-black/20 dark:border-white/25">

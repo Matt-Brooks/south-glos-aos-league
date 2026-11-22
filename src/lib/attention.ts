@@ -118,3 +118,19 @@ export function buildAttention(games: GameView[]): GapSection[] {
     gaps: found.get(section.kind)!,
   }));
 }
+
+/**
+ * Gaps in imported games can't be recovered, so they are accepted as unknown.
+ * Gaps in games recorded later still need a person to look at them.
+ */
+export function partitionGaps(
+  sections: GapSection[],
+  isAccepted: (gameId: number) => boolean,
+): { review: GapSection[]; accepted: GapSection[] } {
+  const pick = (keep: (gap: Gap) => boolean) =>
+    sections.map((section) => ({ ...section, gaps: section.gaps.filter(keep) }));
+  return {
+    review: pick((gap) => !isAccepted(gap.gameId)).filter((section) => section.gaps.length > 0),
+    accepted: pick((gap) => isAccepted(gap.gameId)),
+  };
+}

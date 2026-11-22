@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
+/* The theme script or toggle sets this class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
   --heat-1: #cde2fb;
@@ -29,32 +33,42 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --heat-1: #184f95;
-    --heat-1-ink: #ffffff;
-    --heat-2: #256abf;
-    --heat-2-ink: #ffffff;
-    --heat-3: #5598e7;
-    --heat-3-ink: #0b0b0b;
-    --heat-4: #b7d3f6;
-    --heat-4-ink: #0b0b0b;
-    --chart-line: #3987e5;
-    --chart-objectives: #3987e5;
-    --chart-tactics: #d95926;
-    --chart-unsplit: #898781;
-    --chart-player-a: #199e70;
-    --chart-player-b: #9085e9;
-    --chart-grid: #2c2c2a;
-    --chart-axis: #383835;
-    --chart-muted: #a9a89f;
-  }
+:root.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --heat-1: #184f95;
+  --heat-1-ink: #ffffff;
+  --heat-2: #256abf;
+  --heat-2-ink: #ffffff;
+  --heat-3: #5598e7;
+  --heat-3-ink: #0b0b0b;
+  --heat-4: #b7d3f6;
+  --heat-4-ink: #0b0b0b;
+  --chart-line: #3987e5;
+  --chart-objectives: #3987e5;
+  --chart-tactics: #d95926;
+  --chart-unsplit: #898781;
+  --chart-player-a: #199e70;
+  --chart-player-b: #9085e9;
+  --chart-grid: #2c2c2a;
+  --chart-axis: #383835;
+  --chart-muted: #a9a89f;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
 }

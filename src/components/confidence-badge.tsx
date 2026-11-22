@@ -32,9 +32,9 @@ export function ConfidenceBadge({
     <details className="inline-block max-w-full align-top">
       <summary
         aria-label={`${name}. Show note`}
-        className={`${pill} ${styles[confidence]} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+        className={`${pill} ${styles[confidence]} cursor-pointer list-none after:ml-1 after:content-['ⓘ'] [&::-webkit-details-marker]:hidden`}
       >
-        {confidence} <span aria-hidden="true">ⓘ</span>
+        {confidence}
       </summary>
       <p className="mt-1 rounded bg-black/[.05] p-2 text-xs font-normal break-words whitespace-normal dark:bg-white/10">
         {note}
