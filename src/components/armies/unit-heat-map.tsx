@@ -24,7 +24,7 @@ export function UnitHeatMap({
       <p className="text-xs text-muted">
         Numbers are copies in that list. Two copies still count as one list.
       </p>
-      <div className="max-h-[75vh] overflow-auto rounded border border-line" tabIndex={0} role="region" aria-label="Units by list" data-testid="unit-heat-map">
+      <div className="plate max-h-[75vh] overflow-auto" tabIndex={0} role="region" aria-label="Units by list" data-testid="unit-heat-map">
         <table className="border-separate border-spacing-0 text-xs">
           <thead>
             <tr>

@@ -229,7 +229,7 @@ export function UnitHoverCard({
             style={position}
             onPointerEnter={keepOpen}
             onPointerLeave={scheduleClose}
-            className="fixed z-50 overflow-y-auto rounded-lg border border-line bg-surface p-3 text-foreground shadow-xl"
+            className="fixed z-50 overflow-y-auto plate bg-surface p-3 text-foreground shadow-xl"
           >
             {body}
           </div>,

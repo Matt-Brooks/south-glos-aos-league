@@ -60,7 +60,7 @@ export function PointsBars({
       </p>
       <ul className="grid gap-3 md:grid-cols-2" data-testid="points-breakdown">
         {items.map(({ list, points }) => (
-          <li key={list.id} className="min-w-0 space-y-2 rounded-lg border border-line p-3">
+          <li key={list.id} className="min-w-0 space-y-2 plate p-3">
             <p className="flex justify-between gap-2 text-sm">
               <Link href={`/aos/lists/${list.id}`} className="min-w-0 font-medium break-words underline underline-offset-2">
                 {list.name}

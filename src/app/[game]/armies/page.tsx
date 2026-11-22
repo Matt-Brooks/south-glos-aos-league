@@ -26,6 +26,7 @@ import {
   unitWinRates,
 } from "@/lib/armies/analysis";
 import { fetchArmyLists } from "@/lib/armies/data";
+import { factionColour } from "@/lib/design/factions";
 import { formatAverage, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 import { unitCardProps } from "@/lib/unit-data/card-props";
@@ -68,8 +69,8 @@ export default async function ArmiesPage({
 
   if (!faction) {
     return (
-      <main className="mx-auto max-w-5xl px-4 py-6">
-        <h1 className="text-2xl font-bold">Armies</h1>
+      <main className="mx-auto max-w-6xl px-4 py-6">
+        <h1 className="page-title">Armies</h1>
         <p className="mt-2 text-sm text-muted">No lists have been imported.</p>
       </main>
     );
@@ -84,21 +85,22 @@ export default async function ArmiesPage({
   const factionHref = (name: string) => gamePath(game, `/armies?faction=${encodeURIComponent(name)}`);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
-        <h1 className="text-2xl font-bold">Armies</h1>
+        <h1 className="page-title">Armies</h1>
         <nav aria-label="Faction" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {factions.map(([name, count]) => (
             <Link
               key={name}
               href={factionHref(name)}
               aria-current={name === faction ? "true" : undefined}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm whitespace-nowrap ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-control border px-3 py-1.5 text-sm whitespace-nowrap ${
                 name === faction
-                  ? "border-ember bg-ember text-on-ember"
-                  : "border-line-strong "
+                  ? "border-ember bg-raised-2 font-semibold"
+                  : "border-line-strong bg-surface text-muted hover:text-foreground"
               }`}
             >
+              <span aria-hidden="true" className="inline-block size-2 rotate-45 rounded-[1px]" style={{ background: factionColour(name) }} />
               {name} ({count})
             </Link>
           ))}
@@ -122,12 +124,12 @@ export default async function ArmiesPage({
       </div>
 
       <section id="frequency" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Unit frequency</h2>
+        <h2 className="section-title">Unit frequency</h2>
         <UnitHeatMap lists={lists} rows={frequency} unitIndex={unitIndex} faction={faction} />
       </section>
 
       <section id="pairs" className="scroll-mt-4 space-y-3">
-        <h2 className="text-lg font-semibold">Units taken together</h2>
+        <h2 className="section-title">Units taken together</h2>
         <CooccurrenceMap
           labels={pairs.labels}
           counts={pairs.counts}
@@ -163,7 +165,7 @@ export default async function ArmiesPage({
       </section>
 
       <section id="choices" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Choices</h2>
+        <h2 className="section-title">Choices</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <ChoiceBars title="Enhancements" testId="choice-enhancements" chart={choiceChart(lists, enhancementsOf)} />
           <ChoiceBars title="Formations and Armies of Renown" testId="choice-formations" chart={choiceChart(lists, formationOf)} />
@@ -173,7 +175,7 @@ export default async function ArmiesPage({
           <ChoiceBars title="Faction terrain" chart={choiceChart(lists, (list) => [list.factionTerrain])} />
           <ChoiceBars title="Tactics pairs" testId="choice-tactics" chart={choiceChart(lists, tacticsPairOf)} />
           <ChoiceBars title="Drops" chart={choiceChart(lists, (list) => [list.drops === null ? null : String(list.drops)])} />
-          <div className="rounded-lg border border-line p-3" data-testid="wounds">
+          <div className="plate p-3" data-testid="wounds">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <h3 className="text-sm font-semibold">Wounds</h3>
               <SampleSize n={wounds.n} unit="list" />
@@ -197,14 +199,14 @@ export default async function ArmiesPage({
       </section>
 
       <section id="points" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Points breakdown</h2>
+        <h2 className="section-title">Points breakdown</h2>
         <PointsBars
           items={lists.map((list) => ({ list, points: pointsBreakdown(list, heroes) }))}
         />
       </section>
 
       <section id="win-rates" className="scroll-mt-4 space-y-2">
-        <h2 className="text-lg font-semibold">Unit win rate when included</h2>
+        <h2 className="section-title">Unit win rate when included</h2>
         <p className="text-xs text-muted" data-testid="win-rate-note">
           From {winRates.gamesUsed} games.
           {admin && ` High-confidence list matches only. ${winRates.gamesExcluded} with a lower-confidence match are not counted.`}

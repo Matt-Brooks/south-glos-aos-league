@@ -13,7 +13,7 @@ export function ChoiceBars({
   testId?: string;
 }) {
   return (
-    <div data-testid={testId} className="min-w-0 rounded-lg border border-line p-3">
+    <div data-testid={testId} className="plate min-w-0 p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <h3 className="text-sm font-semibold">{title}</h3>
         {chart.n > 0 ? (
