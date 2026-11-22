@@ -33,13 +33,13 @@ export function InsightCard({
       id={id}
       aria-labelledby={`${id}-title`}
       data-testid={`insight-${id}`}
-      className="min-w-0 scroll-mt-4 space-y-3 rounded-lg border border-line p-4"
+      className="plate min-w-0 scroll-mt-4 space-y-3 p-4"
     >
       <div className="space-y-1">
-        <h2 id={`${id}-title`} className="text-sm font-semibold text-muted">
+        <h2 id={`${id}-title`} className="font-display text-base font-semibold tracking-wide text-ember-soft uppercase">
           {title}
         </h2>
-        <p className="text-lg leading-snug font-bold" data-testid={`headline-${id}`}>
+        <p className="font-display text-2xl leading-tight font-semibold" data-testid={`headline-${id}`}>
           {headline}
         </p>
         <p className="text-xs text-muted" data-testid={`count-${id}`}>
@@ -94,7 +94,7 @@ export function RateBars({ rows }: { rows: RateRow[] }) {
           </div>
           <div className="relative mt-0.5 h-2 rounded-sm bg-raised">
             <div
-              className="h-2 rounded-sm"
+              className="h-2 origin-left rounded-sm transition-[width] duration-300"
               style={{ width: `${(tally.winRate ?? 0) * 100}%`, background: "var(--chart-line)" }}
             />
             <span aria-hidden="true" className="absolute -top-0.5 left-1/2 h-3 w-px bg-muted" />
@@ -150,7 +150,7 @@ export function Split({
 }) {
   return (
     <details open={open} className="text-sm">
-      <summary className="cursor-pointer font-medium">{title}</summary>
+      <summary className="cursor-pointer font-medium text-ember-soft">{title}</summary>
       <div className="mt-2">{children}</div>
     </details>
   );

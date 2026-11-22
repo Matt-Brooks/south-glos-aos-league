@@ -148,8 +148,8 @@ export default async function InsightsPage({
       : statsHref(`/factions/${encodeURIComponent(name)}`, filters);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-      <h1 className="text-2xl font-bold">Insights</h1>
+    <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+      <h1 className="page-title">Insights</h1>
       <StatsFilterBar path="/insights" filters={filters} handbooks={handbookYears(game, allGames)} />
       {admin && (
         <aside className="space-y-1 rounded-lg bg-raised px-3 py-2.5 text-sm" data-testid="coverage">
