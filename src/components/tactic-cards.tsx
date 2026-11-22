@@ -11,7 +11,7 @@ export function TacticCards({
   certain: boolean;
 }) {
   if (!cards || cards.length === 0) {
-    return <p className="text-sm text-foreground/70">Battle tactic cards not recorded.</p>;
+    return <p className="text-sm text-foreground/70">Battle tactic cards unknown.</p>;
   }
   return (
     <div className="space-y-2" data-testid="tactic-cards">

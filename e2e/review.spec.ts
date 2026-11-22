@@ -140,5 +140,8 @@ test("needs attention lists every kind of gap", async ({ page }) => {
   for (const [kind, n] of Object.entries(expected)) {
     await expect(page.getByTestId(`gaps-${kind}`)).toContainText(`(n=${n})`);
   }
+  await expect(page.getByTestId("gaps-to-review")).toContainText("Nothing needs attention.");
+  await expect(page.getByTestId("gaps-accepted")).toContainText("can't be recovered");
+  await expect(page.locator("main")).toHaveCount(1);
   await expect(page.locator("main")).not.toContainText(/check this/i);
 });

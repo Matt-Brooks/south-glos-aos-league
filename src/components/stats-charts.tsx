@@ -132,7 +132,7 @@ export function EloCharts({ history }: { history: EloHistory }) {
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer font-medium">Show ratings as a table</summary>
-        <div className="mt-2 max-h-80 overflow-auto">
+        <div className="mt-2 max-h-80 overflow-auto" tabIndex={0} role="region" aria-label="Ratings table">
           <table className="w-full text-right tabular-nums">
             <thead className="sticky top-0 bg-background text-xs text-foreground/70">
               <tr>

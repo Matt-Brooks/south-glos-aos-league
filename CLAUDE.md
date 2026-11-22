@@ -22,6 +22,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Spearhead games have no lists or round scores. 'Matt (Thom)' is a stand-in profile in some Spearhead games.
 - rules_source (index or battletome) is stored per player per game on game_players. A game on or after the faction's battletome release is battletome, otherwise index.
 - Re-imports must never change rules_source or rules_source_basis on a game_players row whose basis is manual. With `pnpm seed --force`, other fields such as scores still update from data/. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
+- Gaps in imported games can't be recovered and are accepted as unknown (decided 2026-11-22). Never guess or backfill them. Gaps in games recorded later still appear under To review on `/needs-attention`.
 - Display and group by the canonical faction name, never the raw recorded_faction.
 - Ben and 'Matt (Thom)' are other players. Include them in player lists and stats where they have games.
 - Inferred first players count in first-turn stats. Say how many were inferred.
@@ -55,14 +56,19 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - The app and `pnpm seed` use the pooled `DATABASE_URL`. Drizzle migrations use the direct `DATABASE_URL_UNPOOLED`.
 - `pnpm test:e2e` uses a throwaway local database and never touches Neon.
 
+## Deploying
+- See `docs/deploy.md`. Migrate the live database before merging any change with a new file in `drizzle/`.
+- Backups run nightly from `/api/cron/backup` to a separate private Blob store. Never write them to the public screenshot store.
+
 ## Commands
 
 - `pnpm dev`: start the development server on http://localhost:3000
 - `pnpm test`: run unit tests once with Vitest
+- `pnpm test:coverage`: run unit tests with a coverage report
 - `pnpm test:e2e`: run Playwright end-to-end tests against a fresh local database on port 3100 (no Neon needed)
 - `pnpm lint`: run ESLint
 - `pnpm db:migrate`: apply the SQL migrations in drizzle/ using `DATABASE_URL_UNPOOLED`, falling back to `DATABASE_URL`
-- `pnpm db:push`: push the Drizzle schema directly, using the same connection as `db:migrate`
+- `pnpm db:push`: push the Drizzle schema directly. Don't use it on a database with data, because it skips the data steps in migrations
 - `pnpm seed`: validate data/ and add new games and lists. Existing ones are left alone, so admin edits survive (safe to re-run)
 - `pnpm seed --force`: overwrite existing games and lists from data/, undoing admin edits to them. Status, soft deletes, screenshots, the audit log and manual rules sources are kept
 - `pnpm seed --dry-run`: validate data/ and print the summary without a database

@@ -218,7 +218,7 @@ export default async function InsightsPage({
               player behind went on to win the game after {underdog.wonGame} of {underdog.n}{" "}
               ({share(underdog.wonGame, underdog.n)}) of those rounds.
             </p>
-            <Split title={`Comebacks (n=${underdog.comebacks.length})`} open>
+            <Split title={<>Comebacks <SampleSize n={underdog.comebacks.length} compact /></>} open>
               {biggestComeback ? (
                 <ValueBars
                   rows={underdog.comebacks.map((comeback) => ({
@@ -259,7 +259,7 @@ export default async function InsightsPage({
                 { key: "Round 2 leader lost", value: leaders.lost, max: leaders.n, display: `${leaders.lost} (${share(leaders.lost, leaders.n)})` },
               ]}
             />
-            <Split title={`Led after round 2 and lost (n=${leaders.blown.length})`} open>
+            <Split title={<>Led after round 2 and lost <SampleSize n={leaders.blown.length} compact /></>} open>
               <ul className="space-y-1 text-xs" data-testid="blown-leads">
                 {leaders.blown.map((game) => (
                   <li key={game.gameId}>
@@ -359,7 +359,7 @@ export default async function InsightsPage({
               }))}
             />
             <Split title="Scoring rate and VP">
-              <div className="overflow-x-auto" data-testid="tactics-table">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tactics" data-testid="tactics-table">
                 <table className="w-full text-xs">
                   <thead className="border-b border-black/20 dark:border-white/25">
                     <tr>
@@ -459,7 +459,7 @@ export default async function InsightsPage({
               })}
             </ul>
             <p className="text-xs" data-testid="close-games">
-              In close games (decided by {CLOSE_MARGIN} VP or fewer, n={objectives.closeGames}): tactics
+              In close games (decided by {CLOSE_MARGIN} VP or fewer) <SampleSize n={objectives.closeGames} compact />: tactics
               decided {objectives.closeDecidedByTactics} of {objectives.closeDecisive} with a winner,
               and {objectives.closeTied} ended tied.
             </p>
@@ -509,7 +509,7 @@ export default async function InsightsPage({
                 n: row.n,
               }))}
             />
-            <div className="overflow-x-auto" data-testid="points-table">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Points levels" data-testid="points-table">
               <table className="w-full text-xs">
                 <thead className="border-b border-black/20 dark:border-white/25">
                   <tr>
@@ -534,7 +534,7 @@ export default async function InsightsPage({
               </table>
             </div>
             <Split title="Player win rates by level">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Points by player">
                 <table className="w-full text-xs">
                   <thead className="border-b border-black/20 dark:border-white/25">
                     <tr>
@@ -586,7 +586,7 @@ export default async function InsightsPage({
               <GroupStats title="Battletome" group={rules.battletome} />
             </div>
             <p className="text-sm" data-testid="head-to-head">
-              <strong>Head to head (n={rules.headToHead.n}):</strong> index lists won{" "}
+              <strong>Head to head</strong> <SampleSize n={rules.headToHead.n} compact />: index lists won{" "}
               {rules.headToHead.indexWins}, tied {rules.headToHead.ties} and lost{" "}
               {rules.headToHead.indexLosses} against battletome lists.
             </p>

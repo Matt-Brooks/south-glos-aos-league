@@ -43,7 +43,7 @@ export function CooccurrenceMap({
       >
         {selected ? describe(selected[0], selected[1]) : "Tap a square to see the count and percentage."}
       </p>
-      <div className="max-h-[75vh] overflow-auto rounded border border-black/10 dark:border-white/15" data-testid="cooccurrence-map">
+      <div className="max-h-[75vh] overflow-auto rounded border border-black/10 dark:border-white/15" tabIndex={0} role="region" aria-label="Units taken together" data-testid="cooccurrence-map">
         <table className="border-separate border-spacing-0 text-xs">
           <thead>
             <tr>

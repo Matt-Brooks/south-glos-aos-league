@@ -46,7 +46,7 @@ export function RecordTable({
     return <p className="text-sm text-foreground/70">No games to show.</p>;
   }
   return (
-    <div className="overflow-x-auto" data-testid={testId}>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Record by ${heading.toLowerCase()}`} data-testid={testId}>
       <table className="w-full text-sm">
         <thead className="border-b border-black/20 dark:border-white/25">
           <tr>

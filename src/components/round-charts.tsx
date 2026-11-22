@@ -285,7 +285,7 @@ function RoundTable({ series }: { series: RoundSeries[] }) {
   return (
     <details className="text-sm">
       <summary className="cursor-pointer font-medium">Show as a table</summary>
-      <div className="mt-2 overflow-x-auto">
+      <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Round scores table">
         <table className="w-full text-left tabular-nums">
           <thead className="text-xs text-foreground/70">
             <tr>

@@ -17,7 +17,7 @@ function WeaponTable({ title, weapons }: { title: string; weapons: UnitWeapon[] 
   return (
     <div>
       <h4 className="text-xs font-semibold">{title}</h4>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={title}>
         <table className="w-full text-xs tabular-nums">
           <thead className="text-foreground/70">
             <tr>

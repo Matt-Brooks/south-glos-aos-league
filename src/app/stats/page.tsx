@@ -159,7 +159,7 @@ export default async function StatsPage({
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Streaks</h2>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Streaks">
           <table className="w-full text-sm" data-testid="streaks">
             <thead className="border-b border-black/20 text-xs dark:border-white/25">
               <tr>

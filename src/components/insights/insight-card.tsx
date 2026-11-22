@@ -170,7 +170,7 @@ export function Split({
   open = false,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   open?: boolean;
   children: ReactNode;
 }) {

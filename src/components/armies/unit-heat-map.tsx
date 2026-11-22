@@ -24,7 +24,7 @@ export function UnitHeatMap({
       <p className="text-xs text-foreground/70">
         Numbers are copies in that list. Two copies still count as one list.
       </p>
-      <div className="max-h-[75vh] overflow-auto rounded border border-black/10 dark:border-white/15" data-testid="unit-heat-map">
+      <div className="max-h-[75vh] overflow-auto rounded border border-black/10 dark:border-white/15" tabIndex={0} role="region" aria-label="Units by list" data-testid="unit-heat-map">
         <table className="border-separate border-spacing-0 text-xs">
           <thead>
             <tr>
@@ -56,6 +56,7 @@ export function UnitHeatMap({
                 {row.counts.map((count, index) => (
                   <td key={lists[index].id} className="border-b border-black/10 p-0.5 dark:border-white/15">
                     <span
+                      role="img"
                       aria-label={
                         count > 0
                           ? `${row.name}: ${count} in ${lists[index].name}`
