@@ -17,7 +17,7 @@ export function ChoiceBars({
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <h3 className="text-sm font-semibold">{title}</h3>
         {chart.n > 0 ? (
-          <SampleSize n={chart.n} />
+          <SampleSize n={chart.n} unit="list" />
         ) : (
           <span className="text-xs text-foreground/70">n=0</span>
         )}

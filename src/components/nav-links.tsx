@@ -18,13 +18,16 @@ const GAME_LINKS = [
   ["needs-attention", "Needs attention"],
 ] as const;
 
-export function NavLinks() {
+const ADMIN_ONLY_SECTIONS: readonly string[] = ["needs-attention"];
+
+export function NavLinks({ admin }: { admin: boolean }) {
   const pathname = usePathname();
   const game = useCurrentGame();
   const links: [string, string][] = [
     ...GAME_LINKS.filter(
       ([section]) =>
-        game === "aos" || !(AOS_ONLY_SECTIONS as readonly string[]).includes(section),
+        (admin || !ADMIN_ONLY_SECTIONS.includes(section)) &&
+        (game === "aos" || !(AOS_ONLY_SECTIONS as readonly string[]).includes(section)),
     ).map(([section, label]): [string, string] => [gamePath(game, `/${section}`), label]),
     ["/admin", "Admin"],
   ];

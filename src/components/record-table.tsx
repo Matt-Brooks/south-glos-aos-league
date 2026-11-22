@@ -34,13 +34,10 @@ export function RecordTable({
   heading,
   rows,
   testId,
-  fullSampleWarning = false,
 }: {
   heading: string;
   rows: RecordRow[];
   testId?: string;
-  /** Spell out "Low sample" in each row instead of showing only the icon. */
-  fullSampleWarning?: boolean;
 }) {
   if (rows.length === 0) {
     return <p className="text-sm text-foreground/70">No games to show.</p>;
@@ -73,7 +70,7 @@ export function RecordTable({
                   (labelNode ?? label ?? key)
                 )}
               </th>
-              <td className={td}><SampleSize n={tally.n} compact={!fullSampleWarning} /></td>
+              <td className={td}><SampleSize n={tally.n} compact /></td>
               <td className={td}>{tally.wins}-{tally.losses}-{tally.ties}</td>
               <td className={td}>{formatPercent(tally.winRate)}</td>
               <td className={td}><Average value={formatAverage(tally.averageFor)} tally={tally} /></td>

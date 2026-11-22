@@ -19,10 +19,12 @@ function PlanGroup({ title, plans, testId }: { title: string; plans: PlanStatus[
             <li key={plan.name} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
               <span className="min-w-0 break-words">{plan.name}</span>
               {plan.status === "played" && <SampleSize n={plan.confirmedGames} compact />}
-              {plan.status === "possibly" && plan.possibleConfidence && (
+              {plan.status === "possibly" && (
                 <span className="flex items-center gap-1 text-xs text-foreground/70">
                   {plan.possibleGames} possible
-                  <ConfidenceBadge confidence={plan.possibleConfidence} label={`${plan.name} match`} />
+                  {plan.possibleConfidence && (
+                    <ConfidenceBadge confidence={plan.possibleConfidence} label={`${plan.name} match`} />
+                  )}
                 </span>
               )}
             </li>

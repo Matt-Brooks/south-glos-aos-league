@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArmyCard } from "@/components/army-card";
-import { FirstPlayerMatch, PlanMatch } from "@/components/matches";
+import { AdminView } from "@/components/admin-view";
+import { DataNotes, FirstPlayerMatch, PlanMatch } from "@/components/matches";
+import { lowConfidenceNotes } from "@/lib/confidence";
 import { RoundCharts } from "@/components/round-charts";
 import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { withDb } from "@/db";
@@ -71,6 +73,8 @@ export default async function GamePage({
   const owner = gameOfMode(game.mode);
   if (owner !== scope) redirect(gamePath(owner, `/games/${game.id}`));
   const isAos = scope === "aos";
+  const admin = csrf !== null;
+  const dataNotes = lowConfidenceNotes(game);
   const winner = winnerLabel(game);
   const scores = game.seats
     .map((seat) => `${seat.player} ${seat.score ?? "–"}`)
@@ -93,6 +97,7 @@ export default async function GamePage({
 
       <header className="space-y-3">
         <h1 className="text-2xl font-bold">{gameTitle(game)}</h1>
+        <AdminView show={admin} />
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <HeaderFact label="Date">
             {formatDate(game.playedOn)}
@@ -118,7 +123,7 @@ export default async function GamePage({
           </HeaderFact>
           {isAos && (
           <HeaderFact label="Battleplan">
-            <PlanMatch game={game} />
+            <PlanMatch game={game} admin={admin} flagLow />
             {underdogRule && (
               <span className="mt-1 block text-xs break-words text-foreground/70" data-testid="underdog-rule">
                 <span className="font-medium">Underdog: </span>
@@ -128,10 +133,12 @@ export default async function GamePage({
           </HeaderFact>
           )}
           <HeaderFact label="First player">
-            <FirstPlayerMatch game={game} />
-            <span className="block text-xs break-words text-foreground/70">
-              Source: {game.firstPlayerSource ?? "not recorded"}
-            </span>
+            <FirstPlayerMatch game={game} admin={admin} />
+            {admin && (
+              <span className="block text-xs break-words text-foreground/70">
+                Source: {game.firstPlayerSource ?? "not recorded"}
+              </span>
+            )}
           </HeaderFact>
         </dl>
       </header>
@@ -156,6 +163,7 @@ export default async function GamePage({
           <ArmyCard
             key={seat.playerId}
             seat={seat}
+            admin={admin}
             army={seat.listId === null ? undefined : armies.get(seat.listId)}
             unitIndex={unitIndex}
             tacticCards={seat.listId === null ? undefined : tacticCards.get(seat.listId)}
@@ -200,7 +208,7 @@ export default async function GamePage({
         {rounds.length > 0 ? (
           <>
             <RoundCharts players={game.seats.map((s) => s.player)} rows={rounds} />
-            {game.roundScoresSource && (
+            {admin && game.roundScoresSource && (
               <p className="text-xs text-foreground/70">
                 Source: {game.roundScoresSource}
               </p>
@@ -263,7 +271,7 @@ export default async function GamePage({
         </section>
       )}
 
-      {(game.notes || game.roundScoresNotes) && (
+      {admin && (game.notes || game.roundScoresNotes) && (
         <section className="space-y-2" data-testid="game-notes">
           <h2 className="text-lg font-semibold">Notes</h2>
           <div className="space-y-2 text-sm break-words">
@@ -277,6 +285,8 @@ export default async function GamePage({
           </div>
         </section>
       )}
+
+      <DataNotes notes={dataNotes} />
 
       {game.seats.some((seat) => seat.listId !== null) && (
         <UnitDataAttribution index={unitIndex} />

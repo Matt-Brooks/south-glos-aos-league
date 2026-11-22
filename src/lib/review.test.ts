@@ -187,12 +187,15 @@ describe("applyGameFilters", () => {
 
   it("filters by rules source", () => expect(run({ rules: "index" })).toEqual([1]));
 
-  it("searches list names, units and notes, needing every word", () => {
+  it("lets admins search list names, units and notes, needing every word", () => {
     const text = new Map([[3, "Warstomper Mega-Gargant"]]);
-    expect(run({ q: "bones" }, text)).toEqual([1]);
+    const admin = (q: string) => ids(applyGameFilters("aos", all, parseGameFilters({ q }), text, true));
+    expect(admin("bones")).toEqual([1]);
+    expect(admin("mega-gargant")).toEqual([2]);
+    expect(admin("gatebreaker rematch")).toEqual([2]);
+    expect(admin("gatebreaker bones")).toEqual([]);
     expect(run({ q: "mega-gargant" }, text)).toEqual([2]);
-    expect(run({ q: "gatebreaker rematch" }, text)).toEqual([2]);
-    expect(run({ q: "gatebreaker bones" }, text)).toEqual([]);
+    expect(run({ q: "gatebreaker rematch" }, text)).toEqual([]);
   });
 });
 

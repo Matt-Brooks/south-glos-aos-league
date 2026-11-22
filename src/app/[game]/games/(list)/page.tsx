@@ -1,5 +1,7 @@
 import { routeGame, type GameParams } from "@/lib/game-route";
 import { gamePath, type LeagueGame } from "@/lib/game-scope";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -96,7 +98,7 @@ function SortHeading({
 
 const cell = "block py-1 align-top lg:table-cell lg:p-2";
 
-function GameRow({ scope, game }: { scope: LeagueGame; game: GameView }) {
+function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; admin: boolean }) {
   const winner = winnerLabel(game);
   return (
     <tr
@@ -147,7 +149,7 @@ function GameRow({ scope, game }: { scope: LeagueGame; game: GameView }) {
             {game.seats.map((seat) => (
               <div key={seat.playerId} className="min-w-0 space-y-1">
                 <span className="text-xs text-foreground/70 lg:hidden">{seat.player}&apos;s list</span>
-                <ListMatch seat={seat} />
+                <ListMatch seat={seat} admin={admin} />
                 {seat.listId !== null && (
                   <RulesBadge
                     faction={seat.faction}
@@ -164,12 +166,12 @@ function GameRow({ scope, game }: { scope: LeagueGame; game: GameView }) {
       {scope === "aos" && (
       <td className={cell}>
         <span className="text-xs text-foreground/70 lg:hidden">Battleplan</span>
-        <PlanMatch game={game} />
+        <PlanMatch game={game} admin={admin} />
       </td>
       )}
       <td className={cell}>
         <span className="text-xs text-foreground/70 lg:hidden">First player</span>
-        <FirstPlayerMatch game={game} />
+        <FirstPlayerMatch game={game} admin={admin} />
       </td>
     </tr>
   );
@@ -183,8 +185,12 @@ export default async function GamesPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   const game = await routeGame(params);
+  const admin = await isAdmin();
   const isAos = game === "aos";
   const gamesPath = gamePath(game, "/games");
+  const searchLabel = admin
+    ? isAos ? "Search lists, units and notes" : "Search notes"
+    : "Search lists and units";
   const raw = await searchParams;
   const filters = parseGameFilters(raw);
   const query = filtersToQuery(filters);
@@ -201,7 +207,7 @@ export default async function GamesPage({
     ]),
   );
   const shown = sortGames(
-    applyGameFilters(game, allGames, filters, listText),
+    applyGameFilters(game, allGames, filters, listText, admin),
     filters.sort,
     filters.dir,
   );
@@ -211,16 +217,18 @@ export default async function GamesPage({
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       <h1 className="text-2xl font-bold">Games</h1>
+      <AdminView show={admin} />
 
       <Form key={query} action={gamesPath} className="space-y-3">
+        {(isAos || admin) && (
         <div className="flex gap-2">
           <label className="min-w-0 flex-1">
-            <span className="sr-only">{isAos ? "Search list names, units and notes" : "Search notes"}</span>
+            <span className="sr-only">{searchLabel}</span>
             <input
               type="search"
               name="q"
               defaultValue={filters.q}
-              placeholder={isAos ? "Search lists, units and notes" : "Search notes"}
+              placeholder={searchLabel}
               className={control}
             />
           </label>
@@ -231,6 +239,7 @@ export default async function GamesPage({
             Search
           </button>
         </div>
+        )}
 
         <details className="rounded-lg border border-black/10 p-3 dark:border-white/15">
           <summary className="cursor-pointer text-sm font-medium">
@@ -344,7 +353,7 @@ export default async function GamesPage({
           </thead>
           <tbody className="block lg:table-row-group">
             {shown.map((item) => (
-              <GameRow key={item.id} scope={game} game={item} />
+              <GameRow key={item.id} scope={game} game={item} admin={admin} />
             ))}
           </tbody>
         </table>

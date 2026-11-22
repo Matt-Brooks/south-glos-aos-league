@@ -52,10 +52,12 @@ export function PlayerCard({
 
 export function AwardsGrid({
   game,
+  admin,
   player,
   awards,
 }: {
   game: LeagueGame;
+  admin: boolean;
   player: string;
   awards: AwardResult[];
 }) {
@@ -85,6 +87,7 @@ export function AwardsGrid({
                   <span>{holder.player}</span>
                   <SampleSize n={holder.n} />
                   {holder.note && <span>{holder.note}</span>}
+                  {admin && holder.adminNote && <span>{holder.adminNote}</span>}
                   {holder.gameId !== undefined && (
                     <Link href={gamePath(game, `/games/${holder.gameId}`)} className="underline underline-offset-2">View game</Link>
                   )}

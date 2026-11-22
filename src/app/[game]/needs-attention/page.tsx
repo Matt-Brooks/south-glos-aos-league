@@ -1,3 +1,6 @@
+import { AdminView } from "@/components/admin-view";
+import { notFound } from "next/navigation";
+import { isAdmin } from "@/lib/session";
 import { routeGame, type GameParams } from "@/lib/game-route";
 import { gamePath, modeOf, type LeagueGame } from "@/lib/game-scope";
 import { eq } from "drizzle-orm";
@@ -12,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Needs attention" };
+export const metadata: Metadata = { title: "Needs attention", robots: { index: false } };
 
 function Section({
   game,
@@ -84,6 +87,8 @@ function Section({
 }
 
 export default async function NeedsAttentionPage({ params }: { params: GameParams }) {
+  // Checked before any data is fetched, so the public gets a real 404.
+  if (!(await isAdmin())) notFound();
   const game = await routeGame(params);
   const [games, sources] = await withDb((db) =>
     Promise.all([
@@ -104,6 +109,7 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
       <div>
         <h1 className="text-2xl font-bold">Needs attention</h1>
+        <AdminView show />
         <p className="text-sm text-foreground/70" data-testid="gap-count">
           {total} gaps across {games.length} games
         </p>

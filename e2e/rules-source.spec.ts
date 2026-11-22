@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
 
 test("games browser shows badges with a release date tooltip", async ({
   page,
@@ -38,25 +39,28 @@ test("game 18 shows both lists confirmed with no warning", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText("Slannesh");
 });
 
-test("insights states sample sizes and does not over-claim", async ({
+test("insights states counts, with caveats for admins only", async ({
   page,
 }) => {
   await page.goto("/aos/insights");
-  await expect(page.getByTestId("rules-index")).toContainText("n=9");
+  await expect(page.getByTestId("rules-index")).toContainText("9 list uses");
   await expect(page.getByTestId("rules-index")).toContainText("33%");
-  await expect(page.getByTestId("rules-battletome")).toContainText("n=30");
+  await expect(page.getByTestId("rules-battletome")).toContainText("30 list uses");
   await expect(page.getByTestId("rules-battletome")).toContainText("50%");
   await expect(page.getByTestId("head-to-head")).toContainText(
     "index lists won 3, tied 1 and lost 5",
   );
+  await expect(page.getByTestId("caveats")).toHaveCount(0);
+  await signIn(page);
+  await page.goto("/aos/insights");
   const caveats = page.getByTestId("caveats");
-  await expect(caveats).toContainText("Small sample: only 9 index lists");
+  await expect(caveats).not.toContainText("Small sample");
   await expect(caveats).toContainText("7 of the 9 index lists were Kurt's Sons of Behemat");
 });
 
 test("key pages fit a 380px screen", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  for (const path of ["/aos/games", "/aos/insights", "/aos/needs-attention", "/admin"]) {
+  for (const path of ["/aos/games", "/aos/insights", "/admin"]) {
     await page.goto(path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

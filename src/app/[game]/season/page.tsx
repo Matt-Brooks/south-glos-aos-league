@@ -1,5 +1,7 @@
 import { requireAos, type GameParams } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LinkPending } from "@/components/link-pending";
@@ -45,6 +47,7 @@ export default async function SeasonPage({
   searchParams: Promise<{ year?: string }>;
 }) {
   const game = await requireAos(params);
+  const admin = await isAdmin();
   const { year: requested } = await searchParams;
   const [games, rounds, lists] = await withDb((db) =>
     Promise.all([fetchGames(db, game), fetchAllRounds(db, game), fetchArmyLists(db, game)]),
@@ -80,8 +83,9 @@ export default async function SeasonPage({
             </Link>
           ))}
         </nav>
+        <AdminView show={admin} />
         <p className="text-sm text-foreground/70" data-testid="season-scope">
-          {recap.games} standard games <SampleSize n={recap.games} />. Spearhead games have no handbook year, so
+          {recap.games} standard games. Spearhead games have no handbook year, so
           they aren&apos;t included.
         </p>
       </div>
@@ -138,10 +142,10 @@ export default async function SeasonPage({
       <div className="grid gap-6 md:grid-cols-2">
         <Section title="Favourite units" testId="season-units">
           <p className="text-xs text-foreground/70">
-            Games each unit was fielded in, from {recap.armiesCounted} armies with a High-confidence list.{" "}
-            {recap.armiesExcluded > 0 && `${recap.armiesExcluded} with an uncertain or missing list are not counted.`}
+            Games each unit was fielded in, from {recap.armiesCounted} armies.{" "}
+            {admin && `High-confidence lists only. ${recap.armiesExcluded} with an uncertain or missing list are not counted.`}
           </p>
-          {recap.units.length > 0 ? <FavouriteList items={recap.units} /> : <p className="text-sm text-foreground/70">No confirmed lists.</p>}
+          {recap.units.length > 0 ? <FavouriteList items={recap.units} /> : <p className="text-sm text-foreground/70">No lists recorded.</p>}
           {recap.playerUnits.length > 0 && (
             <>
               <h3 className="pt-2 text-sm font-semibold">Each player&apos;s most fielded</h3>
@@ -158,11 +162,11 @@ export default async function SeasonPage({
         </Section>
 
         <Section title="Favourite plans" testId="season-plans">
-          <p className="text-xs text-foreground/70">
-            High-confidence plans only, from {recap.plansCounted} of {recap.games} games.{" "}
-            {recap.plansExcluded > 0 && `${recap.plansExcluded} with an uncertain or unknown plan are not counted.`}
+          <p className="text-xs text-foreground/70" data-testid="season-plans-note">
+            From {recap.plansCounted} of {recap.games} games.{" "}
+            {admin && `High-confidence plans only. ${recap.plansExcluded} with an uncertain or unknown plan are not counted.`}
           </p>
-          {recap.plans.length > 0 ? <FavouriteList items={recap.plans} /> : <p className="text-sm text-foreground/70">No confirmed plans.</p>}
+          {recap.plans.length > 0 ? <FavouriteList items={recap.plans} /> : <p className="text-sm text-foreground/70">No plans recorded.</p>}
         </Section>
       </div>
     </main>

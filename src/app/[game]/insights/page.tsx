@@ -1,12 +1,13 @@
 import { routeGame, type GameParams } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
   InsightCard,
   RateBars,
   Split,
-  TrustBanner,
   ValueBars,
 } from "@/components/insights/insight-card";
 import { SampleSize } from "@/components/sample-size";
@@ -25,8 +26,6 @@ import {
   firstTurnInsight,
   objectivesInsight,
   pointsLevelInsight,
-  sampleCaveat,
-  trustSummary,
 } from "@/lib/insight-cards/game-insights";
 import { VP_PER_TACTIC, tacticsInsight } from "@/lib/insight-cards/tactics";
 import {
@@ -58,7 +57,7 @@ function GroupStats({ title, group }: { title: string; group: RulesGroup }) {
       className="rounded-md bg-black/[.04] p-3 dark:bg-white/[.07]"
     >
       <p className="font-semibold">{title}</p>
-      <SampleSize n={group.n} />
+      <SampleSize n={group.n} unit="list use" />
       <dl className="mt-2 space-y-2">
         <div>
           <dt className="text-xs text-foreground/70">Win rate</dt>
@@ -70,7 +69,7 @@ function GroupStats({ title, group }: { title: string; group: RulesGroup }) {
         <div>
           <dt className="text-xs text-foreground/70">Average score</dt>
           <dd className="text-xl font-bold">{formatAverage(group.averageScore)}</dd>
-          <dd><SampleSize n={group.scoredN} /></dd>
+          <dd><SampleSize n={group.scoredN} unit="scored list use" /></dd>
         </div>
       </dl>
     </div>
@@ -93,6 +92,7 @@ export default async function InsightsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const game = await routeGame(params);
+  const admin = await isAdmin();
   const filters = parseStatsFilters(game, await searchParams);
   const [allGames, rounds, scoredTactics, lists] = await withDb((db) =>
     Promise.all([
@@ -116,8 +116,6 @@ export default async function InsightsPage({
   const objectives = objectivesInsight(game, roundGames);
   const levels = pointsLevelInsight(game, games);
   const rules = compareRulesSources(game, games);
-  // Spearhead's only insight uses games with a recorded first player.
-  const trust = trustSummary(isStandard ? games.length : first.n);
 
   const biggestComeback = underdog.comebacks[0];
   const bestCombined = Math.max(0, ...plans.rows.map((row) => row.averageCombined ?? 0));
@@ -153,10 +151,20 @@ export default async function InsightsPage({
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       <h1 className="text-2xl font-bold">Insights</h1>
       <StatsFilterBar path="/insights" filters={filters} handbooks={handbookYears(game, allGames)} />
-      <TrustBanner trust={trust} coverage={coverage} />
+      {admin && (
+        <aside className="space-y-1 rounded-lg bg-black/[.05] px-3 py-2.5 text-sm dark:bg-white/10" data-testid="coverage">
+          <AdminView show />
+          <ul className="list-disc pl-5 text-xs">
+            {coverage.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <InsightCard
+            admin={admin}
           id="first-turn"
           title="First versus second turn"
           headline={
@@ -170,9 +178,7 @@ export default async function InsightsPage({
               First player is game-level, and turn order can change each round. Sources:{" "}
               {first.recorded} from BG Stats, {first.inferred} inferred
               {first.missing > 0 ? `, and ${first.missing} games with no first player are left out` : ""}.{" "}
-              {game === "spearhead" && "Recorded games may not be typical of the rest. "}
-              {sampleCaveat(first.n)}
-            </>
+                          </>
           }
         >
           <RateBars rows={[{ key: "Went first", tally: first.overall }]} />
@@ -183,7 +189,7 @@ export default async function InsightsPage({
             <RateBars rows={rateRows(first.byFaction, factionHref)} />
           </Split>
           {isStandard && (
-            <Split title={`By battleplan (High confidence, ${first.n - first.planExcluded} games)`}>
+            <Split title={`By battleplan (${first.n - first.planExcluded} games)`}>
               <RateBars rows={rateRows(first.byPlan)} />
             </Split>
           )}
@@ -191,6 +197,7 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="underdog"
             title="Underdog analysis"
             headline={
@@ -204,8 +211,7 @@ export default async function InsightsPage({
               <>
                 The underdog is whoever is behind on cumulative score before a round. Round 1 and
                 the {underdog.levelRounds} rounds that started level have no underdog. This uses{" "}
-                {underdog.games} games, and rounds in one game aren&apos;t independent.{" "}
-                {sampleCaveat(underdog.games)}
+                {underdog.games} games, and rounds in one game aren&apos;t independent.
               </>
             }
           >
@@ -242,6 +248,7 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="comebacks"
             title="Comebacks and swing rounds"
             headline={
@@ -253,7 +260,7 @@ export default async function InsightsPage({
             caveat={
               <>
                 A swing is the VP gap between the players in one round. It shows how far a round
-                moved the score, not why. {sampleCaveat(leaders.n)}
+                moved the score, not why.
               </>
             }
           >
@@ -292,19 +299,19 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="battleplans"
             title="Battleplan analysis"
             headline={
               topPlans.length === 0
-                ? "No games in this view have a confirmed battleplan."
+                ? "No games in this view have a recorded battleplan."
                 : `${topPlans.map((row) => row.plan).join(" and ")} had the highest average combined score, at ${formatAverage(bestCombined)} VP from ${gameCount(topPlans.reduce((sum, row) => sum + row.n, 0))}.`
             }
             n={plans.n}
             caveat={
               <>
                 Only High-confidence plans are counted, so {plans.excluded} games with an uncertain
-                or unknown plan are left out. Each plan has very few games, and points level and
-                players differ between them. {sampleCaveat(plans.n)}
+                or unknown plan are left out. Points level and players differ between plans.
               </>
             }
           >
@@ -335,6 +342,7 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="tactics"
             title="Battle tactics"
             headline={
@@ -348,8 +356,7 @@ export default async function InsightsPage({
               <>
                 Picks come from High-confidence lists, and players can change a card on the day.{" "}
                 {tactics.excluded} list uses are left out. Which tactics actually scored is named
-                for only {tactics.namedGames} {tactics.namedGames === 1 ? "game" : "games"}, so
-                scoring rates are anecdotes. Game tactic VP is the player&apos;s total for both
+                for only {tactics.namedGames} {tactics.namedGames === 1 ? "game" : "games"}. Game tactic VP is the player&apos;s total for both
                 cards, and some round splits may be inferred from partly hidden screenshots.
               </>
             }
@@ -418,6 +425,7 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="objectives"
             title="Objectives versus tactics"
             headline={
@@ -433,8 +441,7 @@ export default async function InsightsPage({
                   ? `, leaving out ${gameCount(roundGames.length - objectives.n)} with round totals only`
                   : ""}
                 . A game counts as decided by tactics when the winner didn&apos;t lead on objectives alone. That
-                ignores how objectives and tactics affect each other during play.{" "}
-                {sampleCaveat(objectives.n)}
+                ignores how objectives and tactics affect each other during play.
               </>
             }
           >
@@ -488,6 +495,7 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="points"
             title="Points level effect"
             headline={
@@ -501,7 +509,6 @@ export default async function InsightsPage({
                 {levels.length > 1
                   ? "The league moved up in points over time, so level is mixed up with experience, handbook and army changes. Every game has one result, so compare a player's record across levels rather than an overall win rate. "
                   : "Only one points level is in this view, so levels can't be compared. "}
-                {levels.some((row) => row.n < 5) && "Some levels have fewer than 5 games."}
               </>
             }
           >
@@ -579,6 +586,7 @@ export default async function InsightsPage({
 
         {isStandard && (
           <InsightCard
+            admin={admin}
             id="rules-source"
             title="Index vs battletome lists"
             headline={`Index lists won ${rules.index.wins} of ${rules.index.n} and battletome lists won ${rules.battletome.wins} of ${rules.battletome.n}.`}
@@ -595,11 +603,13 @@ export default async function InsightsPage({
               {rules.headToHead.indexWins}, tied {rules.headToHead.ties} and lost{" "}
               {rules.headToHead.indexLosses} against battletome lists.
             </p>
-            <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="caveats">
-              {rules.caveats.map((caveat) => (
-                <li key={caveat}>{caveat}</li>
-              ))}
-            </ul>
+            {admin && rules.caveats.length > 0 && (
+              <ul className="list-disc space-y-1 pl-5 text-sm" data-testid="caveats">
+                {rules.caveats.map((caveat) => (
+                  <li key={caveat}>{caveat}</li>
+                ))}
+              </ul>
+            )}
           </InsightCard>
         )}
       </div>

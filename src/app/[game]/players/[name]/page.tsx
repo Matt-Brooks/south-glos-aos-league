@@ -1,5 +1,7 @@
 import { routeGame } from "@/lib/game-route";
 import { GAME_LABELS, gamePath, otherGame } from "@/lib/game-scope";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -80,6 +82,7 @@ export default async function PlayerPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const game = await routeGame(params);
+  const admin = await isAdmin();
   const player = decodeName((await params).name);
   const filters = parseStatsFilters(game, await searchParams);
   const other = otherGame(game);
@@ -117,6 +120,7 @@ export default async function PlayerPage({
           All stats
         </Link>
         <h1 className="text-2xl font-bold">{player}</h1>
+        <AdminView show={admin} />
         {inOtherGame && (
           <Link
             href={gamePath(other, playerPath)}
@@ -163,7 +167,7 @@ export default async function PlayerPage({
         <p className="text-xs text-foreground/70">
           League-wide awards for these filters. Tap one to see its rule.
         </p>
-        <AwardsGrid game={game} player={player} awards={awards} />
+        <AwardsGrid game={game} admin={admin} player={player} awards={awards} />
       </Section>
 
       {profile.byFaction.length > 0 && (
@@ -180,11 +184,13 @@ export default async function PlayerPage({
 
       {isStandard && (
         <Section title="By battleplan">
-          <p className="text-xs text-foreground/70" data-testid="plan-note">
-            High-confidence battleplans only.{" "}
-            {profile.planExcluded > 0 &&
-              `${profile.planExcluded} of ${profile.overall.n} games have an uncertain or unknown plan and are not counted.`}
-          </p>
+          {admin && (
+            <p className="text-xs text-foreground/70" data-testid="plan-note">
+              High-confidence battleplans only.{" "}
+              {profile.planExcluded > 0 &&
+                `${profile.planExcluded} of ${profile.overall.n} games have an uncertain or unknown plan and are not counted.`}
+            </p>
+          )}
           <RecordTable heading="Battleplan" testId="by-plan" rows={rows(profile.byPlan)} />
         </Section>
       )}
@@ -197,10 +203,10 @@ export default async function PlayerPage({
       <Section title="First-turn record">
         <p className="text-xs text-foreground/70" data-testid="first-turn-note">
           From {profile.firstTurn.n} games with a known first player
-          {profile.firstTurn.inferred > 0 &&
+          {admin && profile.firstTurn.inferred > 0 &&
             `, including ${profile.firstTurn.inferred} where it was inferred`}
           .
-          {profile.firstTurn.excluded > 0 &&
+          {admin && profile.firstTurn.excluded > 0 &&
             ` ${profile.firstTurn.excluded} with no first player recorded are not counted.`}
         </p>
         <RecordTable

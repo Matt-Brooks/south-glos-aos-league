@@ -1,5 +1,7 @@
 import { requireAos } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,6 +27,7 @@ export default async function ListPage({
   params: Promise<{ game: string; id: string }>;
 }) {
   const scope = await requireAos(params);
+  const admin = await isAdmin();
   const { id: rawId } = await params;
   if (!/^\d{1,9}$/.test(rawId)) notFound();
   const id = Number(rawId);
@@ -84,6 +87,7 @@ export default async function ListPage({
 
         <div className="min-w-0 space-y-6">
           <section className="space-y-2" data-testid="list-uses">
+            <AdminView show={admin} />
             <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
               Where it was used <SampleSize n={uses.length} />
             </h2>
@@ -98,7 +102,7 @@ export default async function ListPage({
                 return (
                   <li key={game.id} className="space-y-1 py-2 text-sm">
                     <p>
-                      {confidence !== "High" && <span className="italic">Possibly: </span>}
+                      {admin && confidence !== "High" && <span className="italic">Possibly: </span>}
                       <Link href={gamePath(scope, `/games/${game.id}`)} className="font-medium underline underline-offset-2">
                         {gameTitle(game)}
                       </Link>{" "}
@@ -109,7 +113,7 @@ export default async function ListPage({
                       {opponent?.faction ? ` (${opponent.faction})` : ""}
                     </p>
                     <div className="flex flex-wrap items-start gap-2">
-                      <ConfidenceBadge confidence={confidence} note={seat.listMatchNotes} label="List match" />
+                      {admin && <ConfidenceBadge confidence={confidence} note={seat.listMatchNotes} label="List match" />}
                       <RulesBadge
                         faction={seat.faction}
                         release={seat.release}

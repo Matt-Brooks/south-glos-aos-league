@@ -27,7 +27,7 @@ test("tapping a co-occurrence square shows count and percentage", async ({
   await expect(page.getByTestId("top-pairs").locator("li")).toHaveCount(10);
 });
 
-test("shows choice charts, points and clearly flagged win rates", async ({
+test("shows choice charts, points and plain win rates", async ({
   page,
 }) => {
   await page.goto("/aos/armies?faction=Stormcast%20Eternals");
@@ -36,9 +36,10 @@ test("shows choice charts, points and clearly flagged win rates", async ({
   await expect(page.getByTestId("choice-tactics")).toContainText(" + ");
   await expect(page.getByTestId("wounds")).toContainText("Average");
   await expect(page.getByTestId("points-breakdown")).toContainText("Heroes");
-  await expect(page.getByTestId("win-rate-note")).toContainText("High-confidence");
-  await expect(page.getByTestId("low-sample-banner")).toContainText("Low sample");
-  await expect(page.getByTestId("unit-win-rates")).toContainText("Low sample");
+  await expect(page.getByTestId("win-rate-note")).not.toContainText("High-confidence");
+  await expect(page.getByTestId("low-sample-banner")).toHaveCount(0);
+  await expect(page.getByTestId("unit-win-rates")).toContainText("n=");
+  await expect(page.getByTestId("unit-win-rates")).not.toContainText("Low sample");
 });
 
 test("a list page shows the list, its games and a diff", async ({ page }) => {

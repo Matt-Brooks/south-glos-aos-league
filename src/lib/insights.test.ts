@@ -65,7 +65,6 @@ describe("compareRulesSources", () => {
       ties: 1,
       losses: 1,
       scoredN: 3,
-      isLowSample: true,
     });
     expect(result.index.winRate).toBeCloseTo(1 / 3);
     expect(result.index.averageScore).toBeCloseTo(140 / 3);
@@ -86,7 +85,6 @@ describe("compareRulesSources", () => {
     expect(result.index.n).toBe(0);
     expect(result.index.winRate).toBeNull();
     expect(result.index.averageScore).toBeNull();
-    expect(result.caveats[0]).toContain("not enough games");
   });
 
   it("leaves blank scores out of the average", () => {
@@ -98,17 +96,9 @@ describe("compareRulesSources", () => {
     expect(result.index.averageScore).toBe(40);
   });
 
-  it("says plainly when the sample is low", () => {
+  it("adds no low-sample caveats", () => {
     const { caveats } = compareRulesSources("aos", [mixed(true)]);
-    expect(caveats[0]).toContain("Low sample");
-  });
-
-  it("calls under 30 small and does not claim either side is stronger", () => {
-    const { caveats } = compareRulesSources("aos", 
-      Array.from({ length: 9 }, () => mixed(false)),
-    );
-    expect(caveats[0]).toContain("Small sample: only 9 index lists");
-    expect(caveats[0]).toContain("not evidence");
+    expect(caveats.join(" ")).not.toMatch(/sample|not enough/i);
   });
 
   it("names a player and army that dominates the index sample", () => {
