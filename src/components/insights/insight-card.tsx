@@ -2,17 +2,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SampleSize } from "@/components/sample-size";
 import { formatPercent } from "@/lib/format";
-import type { TrustSummary } from "@/lib/insight-cards/game-insights";
 import type { Tally } from "@/lib/stats/record";
 
-/** One insight: the finding, its chart, its sample size and a caveat. */
+/** One insight: the finding, its chart, its count and how it was calculated. */
 export function InsightCard({
   id,
   title,
   headline,
   n,
   unit = "games",
-  caveat,
+  method,
+  adminNote,
+  admin,
   children,
 }: {
   id: string;
@@ -20,7 +21,11 @@ export function InsightCard({
   headline: string;
   n: number;
   unit?: string;
-  caveat: ReactNode;
+  /** Definitions and method, shown to everyone. */
+  method: ReactNode;
+  /** Confidence and data coverage, shown only to admins. */
+  adminNote: ReactNode;
+  admin: boolean;
   children: ReactNode;
 }) {
   return (
@@ -37,53 +42,22 @@ export function InsightCard({
         <p className="text-lg leading-snug font-bold" data-testid={`headline-${id}`}>
           {headline}
         </p>
-        <p className="flex flex-wrap items-center gap-1 text-xs text-foreground/70">
-          {unit}: <SampleSize n={n} />
+        <p className="text-xs text-foreground/70" data-testid={`count-${id}`}>
+          {n} {unit}
         </p>
       </div>
       {children}
-      <p className="rounded bg-black/[.04] px-2 py-1.5 text-xs dark:bg-white/[.07]" data-testid={`caveat-${id}`}>
-        <span className="font-semibold">Caveat: </span>
-        {caveat}
+      <p className="rounded bg-black/[.04] px-2 py-1.5 text-xs dark:bg-white/[.07]" data-testid={`method-${id}`}>
+        <span className="font-semibold">How this is calculated: </span>
+        {method}
       </p>
-    </section>
-  );
-}
-
-export function TrustBanner({
-  trust,
-  coverage,
-}: {
-  trust: TrustSummary;
-  coverage: string[];
-}) {
-  const label = {
-    "very-low": "Very low",
-    low: "Low",
-    moderate: "Moderate",
-  }[trust.level];
-  return (
-    <aside
-      data-testid="trust-banner"
-      data-level={trust.level}
-      className={`space-y-1 rounded-lg px-3 py-2.5 text-sm ${
-        trust.level === "moderate"
-          ? "bg-black/[.05] dark:bg-white/10"
-          : "bg-yellow-100 text-yellow-950 dark:bg-yellow-900/50 dark:text-yellow-50"
-      }`}
-    >
-      <p className="font-semibold">
-        <span aria-hidden="true">⚠ </span>How much to trust this: {label}
-      </p>
-      <p>{trust.message}</p>
-      {coverage.length > 0 && (
-        <ul className="list-disc pl-5 text-xs">
-          {coverage.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+      {admin && (
+        <p className="rounded border border-black/10 px-2 py-1.5 text-xs dark:border-white/15" data-testid={`admin-note-${id}`}>
+          <span className="font-semibold">Admin notes: </span>
+          {adminNote}
+        </p>
       )}
-    </aside>
+    </section>
   );
 }
 

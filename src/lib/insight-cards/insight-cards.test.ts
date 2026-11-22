@@ -17,8 +17,6 @@ import {
   firstTurnInsight,
   objectivesInsight,
   pointsLevelInsight,
-  sampleCaveat,
-  trustSummary,
 } from "./game-insights";
 import { tacticsInsight } from "./tactics";
 import {
@@ -347,22 +345,6 @@ describe("tactics", () => {
   it("has no scoring rate without named data", () => {
     const result = tacticsInsight("aos", [game(true, {}, seats(1, 2))], lists, [], new Map());
     expect(result.rows[0]).toMatchObject({ scoringRate: null, vpPerPick: null, averageGameTacticVp: null });
-  });
-});
-
-describe("trust", () => {
-  it("escalates by sample size", () => {
-    expect(trustSummary(3).level).toBe("very-low");
-    expect(trustSummary(20).level).toBe("low");
-    expect(trustSummary(79).level).toBe("moderate");
-    expect(trustSummary(1).message).toContain("1 game.");
-  });
-
-  it("writes plain caveats", () => {
-    expect(sampleCaveat(0)).toContain("No games");
-    expect(sampleCaveat(1)).toContain("Only 1 game,");
-    expect(sampleCaveat(9)).toContain("a couple of different results");
-    expect(sampleCaveat(40)).toContain("Based on 40");
   });
 });
 

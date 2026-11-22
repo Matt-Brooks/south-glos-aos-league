@@ -19,7 +19,6 @@ const PUBLIC_ROUTES = [
   "/aos/head-to-head",
   "/aos/armies",
   "/aos/insights",
-  "/aos/needs-attention",
   "/aos/season",
   "/aos/season?year=2025-26",
   "/aos/plan-roller",
@@ -39,6 +38,8 @@ const ADMIN_ROUTES = [
   "/admin/lists",
   "/admin/lists/1",
   "/admin/audit",
+  "/aos/needs-attention",
+  "/spearhead/needs-attention",
 ];
 
 async function check(page: Page, path: string) {

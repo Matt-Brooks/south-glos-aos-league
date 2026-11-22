@@ -21,7 +21,7 @@ test("the game switch and handbook filter change the stats and stay in the URL",
   await page.getByRole("link", { name: "GH 2026-27" }).click();
   await expect(page).toHaveURL(/\/stats\?handbook=2026-27$/);
   await expect(page.getByTestId("stats-scope")).toContainText("Based on 3 games");
-  await expect(page.getByTestId("stats-scope").locator("[data-low-sample]")).toContainText("Low sample");
+  await expect(page.locator("[data-low-sample]")).toHaveCount(0);
 
   await page.getByTestId("game-switch").getByRole("link", { name: "Spearhead" }).click();
   await expect(page).toHaveURL(/\/spearhead\/stats$/);
@@ -40,9 +40,9 @@ test("a player profile states how much round data it uses", async ({ page }) => 
   await expect(page.getByTestId("by-faction")).toContainText("Helsmiths of Hashut");
   await expect(page.getByTestId("by-opponent")).toContainText("Kurt");
   await expect(page.getByTestId("first-turn-note")).toContainText(
-    "From 10 games with a known first player, including 1 where it was inferred",
+    "From 10 games with a known first player.",
   );
-  await expect(page.getByTestId("plan-note")).toContainText("not counted");
+  await expect(page.getByTestId("plan-note")).toHaveCount(0);
   await expect(page.getByTestId("round-note")).toContainText("of 10 games with round data");
   await expect(page.getByTestId("split-note")).toContainText("objective and tactic split");
   await expect(page.getByTestId("round-average-chart")).toBeVisible();

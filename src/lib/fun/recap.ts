@@ -8,7 +8,6 @@ export const RECAP_HEIGHT = 630;
 export interface GameRecap {
   title: string;
   date: string;
-  /** Never states a Medium, Low or missing plan as fact. */
   plan: string;
   outcome: string;
   seats: { player: string; faction: string; score: string; isWinner: boolean }[];
@@ -18,14 +17,11 @@ export interface GameRecap {
 }
 
 export function recapPlanLabel(
-  game: Pick<GameView, "mode" | "battleplan" | "battleplanMatchConfidence">,
+  game: Pick<GameView, "mode" | "battleplan">,
 ): string {
   if (game.mode === "spearhead") return "Spearhead";
   if (!game.battleplan) return "Battleplan unknown";
-  const confidence = game.battleplanMatchConfidence ?? "None";
-  return confidence === "High"
-    ? game.battleplan
-    : `Possibly ${game.battleplan} (${confidence} confidence)`;
+  return game.battleplan;
 }
 
 export function buildRecap(game: GameView, rows: RoundRow[]): GameRecap {

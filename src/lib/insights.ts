@@ -2,9 +2,7 @@ import { forGame, type LeagueGame } from "./game-scope";
 import type { GameView, SeatView } from "./games";
 import type { RulesSource } from "./rules-source";
 
-export const LOW_SAMPLE = 5;
 /** Below this, a comparison is described as small even if n is not "low". */
-export const SMALL_COMPARISON = 30;
 
 export interface RulesGroup {
   rulesSource: RulesSource;
@@ -17,7 +15,6 @@ export interface RulesGroup {
   averageScore: number | null;
   /** How many results had a score, the n behind averageScore. */
   scoredN: number;
-  isLowSample: boolean;
 }
 
 export interface RulesComparison {
@@ -52,7 +49,6 @@ function buildGroup(
         ? null
         : scores.reduce((sum, score) => sum + score, 0) / scores.length,
     scoredN: scores.length,
-    isLowSample: n < LOW_SAMPLE,
   };
 }
 
@@ -85,20 +81,6 @@ export function compareRulesSources(scope: LeagueGame, games: GameView[]): Rules
   }
 
   const caveats: string[] = [];
-  const smaller = Math.min(index.n, battletome.n);
-  if (smaller === 0) {
-    caveats.push("There are not enough games to compare index and battletome lists.");
-  } else if (smaller < LOW_SAMPLE) {
-    caveats.push(
-      `Low sample: only ${smaller} ${smaller === 1 ? "list" : "lists"} on one side. These numbers can't support a conclusion.`,
-    );
-  } else if (smaller < SMALL_COMPARISON) {
-    const side = index.n <= battletome.n ? "index" : "battletome";
-    caveats.push(
-      `Small sample: only ${smaller} ${side} lists have been played. This describes league games so far and is not evidence that either rules source is stronger.`,
-    );
-  }
-
   const counts = new Map<string, number>();
   for (const { seat } of of("index")) {
     const key = `${seat.player}'s ${seat.faction ?? "unknown faction"}`;

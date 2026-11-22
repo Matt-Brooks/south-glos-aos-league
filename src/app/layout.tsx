@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { GameLink, GameSwitch } from "@/components/game-switch";
 import { NavLinks } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { isAdmin } from "@/lib/session";
 import { SITE_NAME } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -32,11 +33,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const admin = await isAdmin();
   return (
     // The theme script sets a class on <html> before React loads.
     <html lang="en-GB" suppressHydrationWarning>
@@ -61,7 +63,7 @@ export default function RootLayout({
               <ThemeToggle />
             </div>
             <GameSwitch />
-            <NavLinks />
+            <NavLinks admin={admin} />
           </div>
         </header>
         <div id="content" tabIndex={-1} className="outline-none">

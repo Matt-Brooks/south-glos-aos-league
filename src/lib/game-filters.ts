@@ -130,17 +130,17 @@ export function sortHref(game: LeagueGame, filters: GameFilters, key: SortKey): 
   return query ? `${path}?${query}` : path;
 }
 
+/** Notes are admin-only, so public search must not match on them. */
 export function buildSearchText(
   game: GameView,
   listText: Map<number, string>,
+  includeNotes = false,
 ): string {
   return [
-    game.notes,
-    game.battleplanMatchNotes,
-    game.roundScoresNotes,
+    ...(includeNotes ? [game.notes, game.battleplanMatchNotes, game.roundScoresNotes] : []),
     ...game.seats.flatMap((seat) => [
       seat.listName,
-      seat.listMatchNotes,
+      includeNotes ? seat.listMatchNotes : null,
       seat.listId === null ? null : listText.get(seat.listId),
     ]),
   ]
@@ -167,6 +167,7 @@ export function applyGameFilters(
   games: GameView[],
   filters: GameFilters,
   listText: Map<number, string> = new Map(),
+  includeNotes = false,
 ): GameView[] {
   const terms = filters.q.toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -187,7 +188,7 @@ export function applyGameFilters(
       return false;
     }
     if (terms.length > 0) {
-      const text = buildSearchText(game, listText);
+      const text = buildSearchText(game, listText, includeNotes);
       if (!terms.every((term) => text.includes(term))) return false;
     }
     return true;

@@ -158,9 +158,11 @@ export function ArmyCard({
   army,
   unitIndex,
   tacticCards,
+  admin,
   children,
 }: {
   seat: SeatView;
+  admin: boolean;
   army: Army | undefined;
   unitIndex: UnitIndex;
   /** The list's chosen cards with their three tactics. */
@@ -190,7 +192,7 @@ export function ArmyCard({
         </p>
       </div>
 
-      <ListMatch seat={seat} />
+      <ListMatch seat={seat} admin={admin} flagLow />
       {seat.listId !== null && (
         <RulesBadge
           faction={seat.faction}
@@ -209,7 +211,7 @@ export function ArmyCard({
       )}
 
       {seat.listId !== null && (
-        <TacticCards cards={tacticCards} certain={seat.listMatchConfidence === "High"} />
+        <TacticCards cards={tacticCards} certain={!admin || seat.listMatchConfidence === "High"} />
       )}
 
       {army && (

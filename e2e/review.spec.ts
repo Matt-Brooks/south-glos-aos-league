@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./helpers";
 
 const count = (page: Page) => page.getByTestId("game-count");
 
@@ -77,7 +78,7 @@ test.describe("game page", () => {
     await expect(page.getByTestId("seat-Thom")).toContainText("Shalaxi");
     await expect(page.getByTestId("seat-Thom")).toContainText("Hedonites of Slaanesh");
     await expect(page.getByTestId("seat-Matt").getByText("General", { exact: true })).toHaveCount(1);
-    await expect(page.getByText("Source: BG Stats")).toBeVisible();
+    await expect(page.getByText("Source: BG Stats")).toHaveCount(0);
   });
 
   test("shows the round charts and tactics scored", async ({ page }) => {
@@ -97,16 +98,18 @@ test.describe("game page", () => {
     await expect(page.getByTestId("round-legend")).not.toContainText("Objectives");
   });
 
-  test("uncertain matches are hedged and reveal their note on tap", async ({
+  test("admins see uncertain matches hedged, with their note on tap", async ({
     page,
   }) => {
+    await signIn(page);
     await openGame(page, 2);
     await expect(page.getByText("Possibly:").first()).toBeVisible();
     await page.getByLabel("Battleplan confidence: Medium. Show note").click();
     await expect(page.getByText("Text only: Jonty on 29 Nov")).toBeVisible();
   });
 
-  test("an inferred first player is not shown as fact", async ({ page }) => {
+  test("admins see an inferred first player hedged", async ({ page }) => {
+    await signIn(page);
     await openGame(page, 5);
     await page.getByLabel("First player confidence: Medium. Show note").click();
     await expect(page.locator("main header")).toContainText("Possibly: Jonty");
@@ -123,6 +126,7 @@ test.describe("game page", () => {
 });
 
 test("needs attention lists every kind of gap", async ({ page }) => {
+  await signIn(page);
   await page.goto("/aos/needs-attention");
   const expected = {
     missing_list: 1,

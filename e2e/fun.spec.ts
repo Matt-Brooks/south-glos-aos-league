@@ -95,7 +95,7 @@ test("season recap covers each handbook year", async ({ page }) => {
   await page.getByRole("link", { name: "2025-26" }).click();
   await expect(page.getByTestId("season-scope")).toContainText("17 standard games");
   await expect(page.getByTestId("season-best-game")).toContainText("lead change");
-  await expect(page.getByTestId("season-plans")).toContainText("not counted");
+  await expect(page.getByTestId("season-plans")).not.toContainText("not counted");
 });
 
 test("new pages fit a 380px screen", async ({ page }) => {
@@ -122,9 +122,9 @@ test("stats show battleplan and tactic card usage with sample sizes", async ({ p
   await page.goto("/aos/stats");
   await expect(page.getByTestId("plan-usage")).toContainText("Roiling Roots");
   await expect(page.getByTestId("plan-usage")).toContainText("n=");
-  await expect(page.getByTestId("plan-usage-note")).toContainText("not counted");
+  await expect(page.getByTestId("plan-usage-note")).not.toContainText("not counted");
   await expect(page.getByTestId("card-usage")).toContainText("Master the Paths");
-  await expect(page.getByTestId("card-usage-note")).toContainText("not counted");
+  await expect(page.getByTestId("card-usage-note")).not.toContainText("not counted");
   await page.setViewportSize({ width: 380, height: 800 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

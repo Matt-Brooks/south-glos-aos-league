@@ -56,7 +56,7 @@ export default async function Home({ params }: { params: GameParams }) {
             <section className="space-y-2" data-testid="home-table">
               <h2 className="text-lg font-semibold">League table</h2>
               <p className="text-xs text-foreground/70">
-                {GAME_LABELS[game]} games <SampleSize n={scoped.length} />
+                {GAME_LABELS[game]}: <SampleSize n={scoped.length} />
               </p>
               <RecordTable
                 heading="Player"

@@ -21,6 +21,8 @@ export interface AwardHolder {
   /** Games behind this player's value. */
   n: number;
   note?: string;
+  /** Extra detail shown only to admins. */
+  adminNote?: string;
   gameId?: number;
 }
 
@@ -116,7 +118,7 @@ export function mostGamesFirst({ scope, games }: AwardInput): AwardResult {
   return {
     id: "first-player",
     title: "First Off the Mark",
-    rule: "Most games as first player. Inferred first players count, and the number inferred is shown.",
+    rule: "Most games as first player.",
     holders: topHolders(
       playersIn(scope, games).map((player) => {
         const known = playerGames(scope, games, player).filter(({ game }) => game.firstPlayer !== null);
@@ -130,7 +132,7 @@ export function mostGamesFirst({ scope, games }: AwardInput): AwardResult {
           value: first.length,
           label: `${first.length} ${first.length === 1 ? "game" : "games"}`,
           n: known.length,
-          note: `${inferred} of these inferred.`,
+          adminNote: `${inferred} of these inferred.`,
         };
       }),
     ),

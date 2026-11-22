@@ -2,7 +2,7 @@ import type { TacticCardView } from "@/lib/reference/queries";
 
 const TIER_LABELS = { affray: "Affray", strike: "Strike", domination: "Domination" };
 
-/** A list's chosen cards. An uncertain list match is never shown as fact. */
+/** A list's chosen cards. Admins see when the list match is uncertain. */
 export function TacticCards({
   cards,
   certain,

@@ -1,5 +1,7 @@
 import { requireAos, type GameParams } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChoiceBars } from "@/components/armies/choice-bars";
@@ -26,7 +28,6 @@ import {
 import { fetchArmyLists } from "@/lib/armies/data";
 import { formatAverage, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
-import { LOW_SAMPLE } from "@/lib/insights";
 import { unitCardProps } from "@/lib/unit-data/card-props";
 import { fetchUnitIndex } from "@/lib/unit-data/queries";
 
@@ -49,6 +50,7 @@ export default async function ArmiesPage({
   searchParams: Promise<{ faction?: string | string[] }>;
 }) {
   const game = await requireAos(params);
+  const admin = await isAdmin();
   const { faction: rawFaction } = await searchParams;
   const requested = Array.isArray(rawFaction) ? rawFaction[0] : rawFaction;
   const [allLists, games, unitIndex] = await withDb((db) =>
@@ -79,7 +81,6 @@ export default async function ArmiesPage({
   const heroes = heroKeys(allLists);
   const winRates = unitWinRates(game, lists, games);
   const wounds = numberSummary(lists, (list) => list.wounds);
-  const lowSampleUnits = winRates.rows.filter((row) => row.tally.n < LOW_SAMPLE).length;
   const factionHref = (name: string) => gamePath(game, `/armies?faction=${encodeURIComponent(name)}`);
 
   return (
@@ -109,10 +110,7 @@ export default async function ArmiesPage({
           >
             {faction}
           </Link>
-          <span className="text-foreground/70">
-            {lists.length} {lists.length === 1 ? "list" : "lists"}
-          </span>
-          <SampleSize n={lists.length} />
+          <SampleSize n={lists.length} unit="list" />
         </p>
         <nav aria-label="On this page" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {SECTIONS.map(([id, label]) => (
@@ -178,7 +176,7 @@ export default async function ArmiesPage({
           <div className="rounded-lg border border-black/10 p-3 dark:border-white/15" data-testid="wounds">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <h3 className="text-sm font-semibold">Wounds</h3>
-              <SampleSize n={wounds.n} />
+              <SampleSize n={wounds.n} unit="list" />
             </div>
             {wounds.n === 0 ? (
               <p className="mt-1 text-sm text-foreground/70">None recorded.</p>
@@ -208,22 +206,13 @@ export default async function ArmiesPage({
       <section id="win-rates" className="scroll-mt-4 space-y-2">
         <h2 className="text-lg font-semibold">Unit win rate when included</h2>
         <p className="text-xs text-foreground/70" data-testid="win-rate-note">
-          From {winRates.gamesUsed} games with a High-confidence list match.
-          {winRates.gamesExcluded > 0 &&
-            ` ${winRates.gamesExcluded} with a lower-confidence match are not counted.`}{" "}
-          This shows results when a unit was taken, not that the unit caused them.
+          From {winRates.gamesUsed} games.
+          {admin && ` High-confidence list matches only. ${winRates.gamesExcluded} with a lower-confidence match are not counted.`}
         </p>
-        {lowSampleUnits > 0 && (
-          <p role="note" className="rounded bg-yellow-100 px-2 py-1.5 text-xs font-medium text-yellow-900 dark:bg-yellow-900/50 dark:text-yellow-100" data-testid="low-sample-banner">
-            <span aria-hidden="true">⚠ </span>
-            Low sample: {lowSampleUnits} of {winRates.rows.length} units have fewer than {LOW_SAMPLE} games.
-            Treat those win rates as anecdotes.
-          </p>
-        )}
+        <AdminView show={admin} />
         <RecordTable
           heading="Unit"
           testId="unit-win-rates"
-          fullSampleWarning
           rows={winRates.rows.map((row) => ({
             key: row.key,
             label: row.name,

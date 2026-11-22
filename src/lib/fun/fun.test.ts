@@ -221,11 +221,12 @@ describe("awards", () => {
     ]);
   });
 
-  it("counts first player and says how many were inferred", () => {
+  it("counts first player and tells only admins how many were inferred", () => {
     const r = mostGamesFirst(mk());
     expect(r.holders.map((h) => h.player)).toEqual(["Kurt", "Matt"]);
-    expect(r.holders[0].note).toBe("1 of these inferred.");
-    expect(r.holders[1].note).toBe("0 of these inferred.");
+    expect(r.holders[0].note).toBeUndefined();
+    expect(r.holders[0].adminNote).toBe("1 of these inferred.");
+    expect(r.holders[1].adminNote).toBe("0 of these inferred.");
   });
 
   it("shares a tied award and finds the biggest win", () => {
@@ -257,13 +258,11 @@ describe("awards", () => {
 });
 
 describe("recap card", () => {
-  it("never states an uncertain plan as fact", () => {
+  it("shows the plan with no confidence label", () => {
     const base = { mode: "standard" as const };
-    expect(recapPlanLabel({ ...base, battleplan: "Roots", battleplanMatchConfidence: "High" })).toBe("Roots");
-    expect(recapPlanLabel({ ...base, battleplan: "Roots", battleplanMatchConfidence: "Medium" })).toBe("Possibly Roots (Medium confidence)");
-    expect(recapPlanLabel({ ...base, battleplan: "Roots", battleplanMatchConfidence: "Low" })).toContain("Possibly");
-    expect(recapPlanLabel({ ...base, battleplan: null, battleplanMatchConfidence: "None" })).toBe("Battleplan unknown");
-    expect(recapPlanLabel({ mode: "spearhead", battleplan: null, battleplanMatchConfidence: null })).toBe("Spearhead");
+    expect(recapPlanLabel({ ...base, battleplan: "Roots" })).toBe("Roots");
+    expect(recapPlanLabel({ ...base, battleplan: null })).toBe("Battleplan unknown");
+    expect(recapPlanLabel({ mode: "spearhead", battleplan: null })).toBe("Spearhead");
   });
 
   it("builds a chart only with five rounds for both players", () => {

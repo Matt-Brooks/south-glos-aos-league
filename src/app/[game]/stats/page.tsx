@@ -1,4 +1,6 @@
 import { routeGame, type GameParams } from "@/lib/game-route";
+import { AdminView } from "@/components/admin-view";
+import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { gamePath, type LeagueGame } from "@/lib/game-scope";
@@ -90,6 +92,7 @@ export default async function StatsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const game = await routeGame(params);
+  const admin = await isAdmin();
   const filters = parseStatsFilters(game, await searchParams);
   const [allGames, cardsByList] = await withDb((db) =>
     Promise.all([fetchGames(db, game), fetchListCardNames(db, game)]),
@@ -108,9 +111,10 @@ export default async function StatsPage({
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
       <div className="space-y-3">
         <h1 className="text-2xl font-bold">Stats</h1>
+        <AdminView show={admin} />
         <StatsFilterBar path="/stats" filters={filters} handbooks={handbookYears(game, allGames)} />
         <p className="text-sm text-foreground/70" data-testid="stats-scope">
-          Based on {games.length} games <SampleSize n={games.length} />
+          Based on {games.length} {games.length === 1 ? "game" : "games"}
         </p>
       </div>
 
@@ -153,10 +157,8 @@ export default async function StatsPage({
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Battleplans</h2>
             <p className="text-xs text-foreground/70" data-testid="plan-usage-note">
-              From {planUsage.n} games with a High-confidence plan <SampleSize n={planUsage.n} />.{" "}
-              {planUsage.excluded > 0 && `${planUsage.excluded} with an uncertain or unknown plan are not counted. `}
-              Every game has one winner, so win rate here is how often the first player won
-              {planUsage.inferredFirst > 0 && `, including ${planUsage.inferredFirst} games where first player was inferred`}.
+              From <SampleSize n={planUsage.n} />. Every game has one winner, so win rate here is how often the first player won.
+              {admin && ` Uses High-confidence plans only. ${planUsage.excluded} with an uncertain or unknown plan are not counted, and ${planUsage.inferredFirst} counted games have an inferred first player.`}
             </p>
             <UsageTable heading="Battleplan" recordHeading="First player W-L-T" rows={planUsage.rows} testId="plan-usage" />
           </section>
@@ -164,8 +166,8 @@ export default async function StatsPage({
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Battle tactic cards</h2>
             <p className="text-xs text-foreground/70" data-testid="card-usage-note">
-              From {cardUsage.n} armies with a High-confidence list and two recorded cards <SampleSize n={cardUsage.n} />.{" "}
-              {cardUsage.excluded > 0 && `${cardUsage.excluded} with an uncertain list or no recorded cards are not counted. `}
+              From {cardUsage.n} {cardUsage.n === 1 ? "army" : "armies"}.{" "}
+              {admin && `Uses High-confidence lists with two recorded cards. ${cardUsage.excluded} others are not counted. `}
               {cardUsage.mirrorGames > 0 && `Win rates leave out ${cardUsage.mirrorGames} cases where both players took the same card.`}
             </p>
             <UsageTable heading="Card" recordHeading="W-L-T" rows={cardUsage.rows} testId="card-usage" />
