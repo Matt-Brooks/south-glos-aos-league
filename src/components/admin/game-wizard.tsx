@@ -272,7 +272,7 @@ export function GameWizard(props: WizardProps) {
   const isNewPlan = !!game.battleplan.trim() && !plansForYear.some((plan) => plan.name === game.battleplan.trim());
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-ready={draftLoaded ? "true" : undefined}>
       <div>
         <p className="text-sm font-medium" data-testid="wizard-step">
           Step {position + 1} of {visibleSteps.length}: {STEPS[step]}
