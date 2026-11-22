@@ -15,6 +15,8 @@ export interface RecordRow {
   /** Rating over time, drawn as a sparkline when given. */
   trend?: number[];
   trendColour?: string;
+  /** A faction colour shown as a small marker beside the name. */
+  accent?: string;
 }
 
 function Average({ value, tally }: { value: string; tally: Tally }) {
@@ -64,16 +66,21 @@ export function RecordTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ key, label, labelNode, href, tally, trend, trendColour }) => (
+          {rows.map(({ key, label, labelNode, href, tally, trend, trendColour, accent }) => (
             <tr key={key} className="border-b border-line">
               <th scope="row" className="sticky left-0 max-w-32 bg-surface px-2 py-1.5 text-left align-top font-medium break-words">
-                {href ? (
-                  <Link href={href} className="underline underline-offset-2">
-                    {label ?? key}
-                  </Link>
-                ) : (
-                  (labelNode ?? label ?? key)
-                )}
+                <span className="flex items-baseline gap-1.5">
+                  {accent && <span aria-hidden="true" className="inline-block size-2 shrink-0 rotate-45 rounded-[1px]" style={{ background: accent }} />}
+                  <span className="min-w-0">
+                    {href ? (
+                      <Link href={href} className="underline underline-offset-2">
+                        {label ?? key}
+                      </Link>
+                    ) : (
+                      (labelNode ?? label ?? key)
+                    )}
+                  </span>
+                </span>
               </th>
               <td className={td}><SampleSize n={tally.n} compact /></td>
               <td className={td}>{tally.wins}-{tally.losses}-{tally.ties}</td>

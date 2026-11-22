@@ -11,6 +11,7 @@ import { SampleSize } from "@/components/sample-size";
 import { RoundAverageChart } from "@/components/stats-charts";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
+import { factionColour } from "@/lib/design/factions";
 import { formatAverage } from "@/lib/format";
 import { computeAwards } from "@/lib/fun/awards";
 import { fetchAllRounds, fetchGames } from "@/lib/games";
@@ -68,7 +69,7 @@ function Section({
 }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="section-title">{title}</h2>
       {children}
     </section>
   );
@@ -114,12 +115,12 @@ export default async function PlayerPage({
     statsHref(`/players/${encodeURIComponent(name)}`, filters);
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
         <Link href={statsHref("/stats", filters)} className="text-sm underline underline-offset-2">
           All stats
         </Link>
-        <h1 className="text-2xl font-bold">{player}</h1>
+        <h1 className="page-title">{player}</h1>
         <AdminView show={admin} />
         {inOtherGame && (
           <Link
@@ -172,7 +173,7 @@ export default async function PlayerPage({
 
       {profile.byFaction.length > 0 && (
         <Section title="By faction">
-          <RecordTable heading="Faction" testId="by-faction" rows={rows(profile.byFaction, factionHref)} />
+          <RecordTable heading="Faction" testId="by-faction" rows={rows(profile.byFaction, factionHref).map((row) => ({ ...row, accent: factionColour(row.key) }))} />
         </Section>
       )}
 
