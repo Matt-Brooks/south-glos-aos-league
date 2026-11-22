@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { GAME_LABELS, gameOfMode } from "@/lib/game-scope";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createScreenshotUpload, saveGameAction } from "@/app/admin/actions";
 import { ConfidenceBadge } from "@/components/confidence-badge";
@@ -53,6 +54,11 @@ export interface WizardProps {
   allowMissingScores?: boolean;
 }
 
+const GAME_CHOICES = [
+  { mode: "standard", game: "aos" },
+  { mode: "spearhead", game: "spearhead" },
+] as const;
+
 const STEPS = ["Game", "Players", "Lists", "Scores", "Screenshots", "Review"];
 const field = "w-full rounded border border-black/20 bg-background px-2 py-2 text-base dark:border-white/25";
 const button = "min-h-11 rounded border border-black/20 px-4 text-sm font-medium disabled:opacity-50 dark:border-white/25";
@@ -94,6 +100,8 @@ export function GameWizard(props: WizardProps) {
   const storageKey = `aos-admin-draft:v2:${gameId ?? "new"}`;
   const [game, setGame] = useState(initial);
   const [step, setStep] = useState(0);
+  // A new game starts by asking which game it is. A saved game's is fixed.
+  const [gameChosen, setGameChosen] = useState(gameId !== undefined);
   const [restored, setRestored] = useState(false);
   // Until the admin picks a handbook, it follows the date.
   const [handbookOverridden, setHandbookOverridden] = useState(
@@ -116,6 +124,7 @@ export function GameWizard(props: WizardProps) {
         const parsed = JSON.parse(saved) as { game: GameInput; step: number; handbookOverridden?: boolean };
         if (JSON.stringify(parsed.game) !== baseline.current) {
           setGame(parsed.game);
+          setGameChosen(true);
           setStep(Math.min(parsed.step, STEPS.length - 1));
           if (parsed.handbookOverridden !== undefined) setHandbookOverridden(parsed.handbookOverridden);
           setRestored(true);
@@ -372,6 +381,7 @@ export function GameWizard(props: WizardProps) {
   const discard = () => {
     localStorage.removeItem(storageKey);
     setGame(JSON.parse(baseline.current) as GameInput);
+    setGameChosen(gameId !== undefined);
     setStep(0);
     setRestored(false);
     setErrors([]);
@@ -396,6 +406,29 @@ export function GameWizard(props: WizardProps) {
       </select>
     </Field>
   );
+
+  if (!gameChosen) {
+    return (
+      <section className="space-y-3" data-ready={draftLoaded ? "true" : undefined} data-testid="game-choice">
+        <h2 className="text-lg font-semibold">Which game was it?</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {GAME_CHOICES.map((choice) => (
+            <button
+              key={choice.mode}
+              type="button"
+              onClick={() => {
+                setMode(choice.mode);
+                setGameChosen(true);
+              }}
+              className="min-h-14 rounded-lg border border-foreground px-4 font-semibold"
+            >
+              {GAME_LABELS[choice.game]}
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-4" data-ready={draftLoaded ? "true" : undefined}>
@@ -424,12 +457,14 @@ export function GameWizard(props: WizardProps) {
           <Field label="Date played">
             <input type="date" value={game.playedOn} onChange={(e) => changeDate(e.target.value)} className={field} />
           </Field>
-          <Field label="Mode">
-            <select value={game.mode} disabled={gameId !== undefined} onChange={(e) => setMode(e.target.value as GameInput["mode"])} className={field}>
-              <option value="standard">Standard</option>
-              <option value="spearhead">Spearhead</option>
-            </select>
-          </Field>
+          <p className="flex items-center justify-between gap-2 text-sm" data-testid="wizard-game">
+            <span><span className="text-foreground/70">Game: </span><span className="font-semibold">{GAME_LABELS[gameOfMode(game.mode)]}</span></span>
+            {gameId === undefined && (
+              <button type="button" onClick={() => setGameChosen(false)} className="underline underline-offset-2">
+                Change game
+              </button>
+            )}
+          </p>
           {!isSpearhead && (
             <>
               <Field label="Points level">
@@ -659,7 +694,7 @@ export function GameWizard(props: WizardProps) {
         <section className="space-y-3 text-sm" data-testid="review">
           <dl className="grid grid-cols-2 gap-2">
             <div><dt className="text-xs text-foreground/70">Date</dt><dd>{game.playedOn}</dd></div>
-            <div><dt className="text-xs text-foreground/70">Mode</dt><dd className="capitalize">{game.mode}</dd></div>
+            <div><dt className="text-xs text-foreground/70">Game</dt><dd>{GAME_LABELS[gameOfMode(game.mode)]}</dd></div>
             {!isSpearhead && <div><dt className="text-xs text-foreground/70">Points</dt><dd>{game.pointsLevel ?? "Not recorded"}</dd></div>}
             {!isSpearhead && <div><dt className="text-xs text-foreground/70">Handbook</dt><dd>{game.handbookYear ?? "Not recorded"}</dd></div>}
             {!isSpearhead && <div><dt className="text-xs text-foreground/70">Battleplan</dt><dd className="break-words">{plansForYear.find((plan) => plan.id === game.battleplanId)?.name ?? "Not recorded"}</dd></div>}

@@ -1,6 +1,7 @@
 import type { GameView } from "../games";
 import { tally, type Tally } from "../stats/record";
-import { perspectives } from "../stats/scope";
+import { allPerspectives } from "../stats/scope";
+import type { LeagueGame } from "../game-scope";
 import { displayNames, nameKey, parseCopies } from "./names";
 import type { ArmyList, ArmyListUnit } from "./types";
 
@@ -276,14 +277,14 @@ export interface UnitWinRates {
 
 /** Results of games where the unit was in a High-confidence matched list. */
 export function unitWinRates(
+  scope: LeagueGame,
   lists: ArmyList[],
   games: GameView[],
 ): UnitWinRates {
   const byId = new Map(lists.map((list) => [list.id, list]));
-  const entries = games
-    .filter((game) => game.mode === "standard")
-    .flatMap(perspectives)
-    .filter((entry) => entry.seat.listId !== null && byId.has(entry.seat.listId));
+  const entries = allPerspectives(scope, games).filter(
+    (entry) => entry.seat.listId !== null && byId.has(entry.seat.listId),
+  );
   const confirmed = entries.filter(
     (entry) => entry.seat.listMatchConfidence === "High",
   );
@@ -293,6 +294,7 @@ export function unitWinRates(
       key,
       name,
       tally: tally(
+        scope,
         confirmed.filter((entry) =>
           pickableUnits(byId.get(entry.seat.listId!)!).some(
             (unit) => nameKey(unit.name) === key,

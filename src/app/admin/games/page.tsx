@@ -5,6 +5,7 @@ import { withDb } from "@/db";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { fetchAdminGames, fetchGameCounts, parseAdminFilter, type AdminGameFilter } from "@/lib/admin/queries";
 import { formatDate } from "@/lib/format";
+import { GAME_LABELS, gameOfMode } from "@/lib/game-scope";
 import { setGameDeletedAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,9 @@ export default async function AdminGamesPage({
               <li key={game.id} data-testid={`admin-game-${game.id}`} className="space-y-1 py-3 text-sm">
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{title}</span>
+                  <span className="rounded border border-foreground px-1.5 py-0.5 text-xs font-medium" data-testid="admin-game-label">
+                    {GAME_LABELS[gameOfMode(game.mode)]}
+                  </span>
                   <span className="text-foreground/70">{formatDate(game.playedOn)}</span>
                   <span className="rounded bg-black/10 px-1.5 py-0.5 text-xs dark:bg-white/15">
                     {game.deletedAt ? "Deleted" : game.status === "draft" ? "Draft" : "Confirmed"}

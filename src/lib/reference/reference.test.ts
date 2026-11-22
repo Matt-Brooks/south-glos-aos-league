@@ -1,3 +1,4 @@
+import { fetchBothGames } from "../../test/games";
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { seededDb } from "../../test/db";
@@ -9,7 +10,7 @@ import { readImportSources } from "../../import/read-sources";
 import { hasErrors } from "../../import/report";
 import { buildImport } from "../../import/transform";
 import { emptyGameInput, type GameInput } from "../admin/game-input";
-import { fetchGameDetail, fetchGames, type GameView, type SeatView } from "../games";
+import { fetchGameDetail, type GameView, type SeatView } from "../games";
 import { battleplanUsage, tacticCardUsage } from "../stats/reference-usage";
 import { fetchReferenceOptions } from "./queries";
 import {
@@ -197,7 +198,7 @@ describe("importer", () => {
   });
 
   it("stores aliased names canonically and links games and lists", async () => {
-    const [g19] = await fetchGames(db).then((all) => all.filter((g) => g.gameNumber === 19));
+    const [g19] = await fetchBothGames(db).then((all) => all.filter((g) => g.gameNumber === 19));
     expect(g19.battleplan).toBe("What's Yours Is Ours");
     const rows = await db.select().from(schema.lists);
     expect(rows.filter((l) => l.tacticCard1Id === null)).toHaveLength(3);
@@ -397,7 +398,7 @@ describe("saveListAction", () => {
 
 describe("game page data", () => {
   it("includes the underdog rule and each card's three tactics", async () => {
-    const [g12] = (await fetchGames(db)).filter((g) => g.gameNumber === 12);
+    const [g12] = (await fetchBothGames(db)).filter((g) => g.gameNumber === 12);
     const detail = await fetchGameDetail(db, g12.id);
     expect(detail!.underdogRule).toBe("Must use Tangling Tendrils.");
     const seat = detail!.game.seats.find((s) => s.listId !== null)!;
@@ -408,7 +409,7 @@ describe("game page data", () => {
   });
 
   it("has no underdog rule for a plan without one", async () => {
-    const [g7] = (await fetchGames(db)).filter((g) => g.battleplan === "Bountiful Equinox");
+    const [g7] = (await fetchBothGames(db)).filter((g) => g.battleplan === "Bountiful Equinox");
     expect((await fetchGameDetail(db, g7.id))!.underdogRule).toBeNull();
   });
 });
@@ -434,14 +435,14 @@ describe("usage tables", () => {
       view([seat("A", { isFirst: true, isWinner: true }), seat("B", {})], { battleplanMatchConfidence: "Medium" }),
       view([seat("A", {}), seat("B", { isWinner: true })], { battleplan: null, battleplanMatchConfidence: "None", firstPlayer: null }),
     ];
-    const usage = battleplanUsage(games);
+    const usage = battleplanUsage("aos", games);
     expect(usage).toMatchObject({ n: 2, excluded: 2 });
     expect(usage.rows[0]).toMatchObject({ name: "Roots", used: 2, share: 1 });
     expect(usage.rows[0].record).toMatchObject({ n: 2, wins: 1, losses: 1, winRate: 0.5 });
   });
 
   it("counts inferred first players and keeps a plan with none known", () => {
-    const usage = battleplanUsage([
+    const usage = battleplanUsage("aos", [
       view([seat("A", { isFirst: true, isWinner: true }), seat("B", {})], { firstPlayerSource: "Chat (inferred)" }),
       view([seat("A", { isWinner: true }), seat("B", {})], { firstPlayer: null }),
     ]);
@@ -452,7 +453,7 @@ describe("usage tables", () => {
 
   it("counts card use, High-confidence lists only, without same-card mirrors in the record", () => {
     const cards = new Map([[1, ["X", "Y"]], [2, ["X", "Z"]], [3, ["Q", "R"]]]);
-    const usage = tacticCardUsage(
+    const usage = tacticCardUsage("aos", 
       [
         view([seat("A", { listId: 1, isWinner: true }), seat("B", { listId: 2 })]),
         view([seat("A", { listId: 1, isWinner: true }), seat("B", { listId: 3, listMatchConfidence: "Medium" })]),

@@ -12,7 +12,7 @@ const CARDS = [
 ];
 
 test("every insight has a headline, sample size and caveat", async ({ page }) => {
-  await page.goto("/insights");
+  await page.goto("/aos/insights");
   for (const id of CARDS) {
     const card = page.getByTestId(`insight-${id}`);
     await expect(page.getByTestId(`headline-${id}`)).not.toBeEmpty();
@@ -22,7 +22,7 @@ test("every insight has a headline, sample size and caveat", async ({ page }) =>
 });
 
 test("the trust banner states the small sample and coverage", async ({ page }) => {
-  await page.goto("/insights");
+  await page.goto("/aos/insights");
   const banner = page.getByTestId("trust-banner");
   await expect(banner).toHaveAttribute("data-level", "low");
   await expect(banner).toContainText("How much to trust this: Low");
@@ -32,7 +32,7 @@ test("the trust banner states the small sample and coverage", async ({ page }) =
 });
 
 test("insights show values computed from the league data", async ({ page }) => {
-  await page.goto("/insights");
+  await page.goto("/aos/insights");
   await expect(page.getByTestId("headline-first-turn")).toContainText("won 9 of 20 games (45%)");
   await expect(page.getByTestId("caveat-first-turn")).toContainText("19 from BG Stats, 1 inferred");
   await expect(page.getByTestId("headline-underdog")).toContainText("of 57 rounds");
@@ -48,7 +48,7 @@ test("insights show values computed from the league data", async ({ page }) => {
 });
 
 test("caveats follow the filtered games", async ({ page }) => {
-  await page.goto("/insights?handbook=2026-27");
+  await page.goto("/aos/insights?handbook=2026-27");
   await expect(page.getByTestId("caveat-objectives")).not.toContainText("round totals only");
   await expect(page.getByTestId("caveat-points")).toContainText("Only one points level");
 });
@@ -59,18 +59,18 @@ test("insights load with no browser errors", async ({ page }) => {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  for (const path of ["/insights", "/insights?mode=spearhead", "/insights?handbook=2026-27"]) {
+  for (const path of ["/aos/insights", "/spearhead/insights", "/aos/insights?handbook=2026-27"]) {
     await page.goto(path);
   }
   expect(errors).toEqual([]);
 });
 
 test("filters change the insights", async ({ page }) => {
-  await page.goto("/insights?handbook=2026-27");
+  await page.goto("/aos/insights?handbook=2026-27");
   await expect(page.getByTestId("trust-banner")).toHaveAttribute("data-level", "very-low");
   await expect(page.getByTestId("trust-banner")).toContainText("only 3 games");
 
-  await page.goto("/insights?mode=spearhead");
+  await page.goto("/spearhead/insights");
   await expect(page.getByTestId("trust-banner")).toHaveAttribute("data-level", "low");
   await expect(page.getByTestId("trust-banner")).toContainText("Small sample: 26 games");
   await expect(page.getByTestId("headline-first-turn")).toContainText("won 18 of 26 games");
@@ -81,7 +81,7 @@ test("filters change the insights", async ({ page }) => {
 
 test("insights fit a 380px screen", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  for (const path of ["/insights", "/insights?mode=spearhead", "/insights?handbook=2026-27"]) {
+  for (const path of ["/aos/insights", "/spearhead/insights", "/aos/insights?handbook=2026-27"]) {
     await page.goto(path);
     await page.evaluate(() => {
       document.querySelectorAll("details").forEach((item) => {

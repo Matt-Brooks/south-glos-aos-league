@@ -1,3 +1,4 @@
+import { entriesForGame, type LeagueGame } from "../game-scope";
 import type { RoundRow } from "../games";
 import type { PlayerGame } from "./scope";
 
@@ -26,9 +27,11 @@ const average = (values: number[]) =>
 
 /** Round stats for one player, using only games that have round data. */
 export function playerRoundStats(
-  entries: PlayerGame[],
+  scope: LeagueGame,
+  input: PlayerGame[],
   roundsByGame: Map<number, RoundRow[]>,
 ): RoundStats {
+  const entries = entriesForGame(scope, input);
   const withRounds = entries.flatMap((entry) => {
     const rows = (roundsByGame.get(entry.game.id) ?? []).filter(
       (row) => row.player === entry.seat.player,

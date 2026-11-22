@@ -34,7 +34,7 @@ export function UnitHeatMap({
               {lists.map((list) => (
                 <th key={list.id} scope="col" className="sticky top-0 z-20 border-b border-black/20 bg-background p-1 align-bottom font-medium dark:border-white/25">
                   <Link
-                    href={`/lists/${list.id}`}
+                    href={`/aos/lists/${list.id}`}
                     title={`${list.player}: ${list.name}`}
                     className="mx-auto block max-h-36 overflow-hidden text-left underline underline-offset-2 [writing-mode:vertical-rl]"
                   >

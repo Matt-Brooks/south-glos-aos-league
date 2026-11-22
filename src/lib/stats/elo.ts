@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "../game-scope";
 import { gameTitle, type GameView } from "../games";
 import { playersIn, seatResult, type GameResult } from "./scope";
 
@@ -46,8 +47,9 @@ export interface EloHistory {
 
 /** Replays games in the order given. Pass them oldest first. */
 export function eloHistory(
+  scope: LeagueGame,
   games: GameView[],
-  players: string[] = playersIn(games),
+  players: string[] = playersIn(scope, games),
 ): EloHistory {
   const ratings: Record<string, number> = Object.fromEntries(
     players.map((player) => [player, ELO_START]),
@@ -60,7 +62,7 @@ export function eloHistory(
     { index: 0, gameId: null, label: "Start", playedOn: null, ratings: { ...ratings } },
   ];
 
-  for (const game of games) {
+  for (const game of forGame(scope, games)) {
     if (game.seats.length !== 2) continue;
     const [a, b] = game.seats;
     if (ratings[a.player] === undefined || ratings[b.player] === undefined) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SampleSize } from "@/components/sample-size";
 import { formatPercent } from "@/lib/format";
+import { gamePath, type LeagueGame } from "@/lib/game-scope";
 import type { AwardResult } from "@/lib/fun/awards";
 import type { Tally } from "@/lib/stats/record";
 
@@ -49,7 +50,15 @@ export function PlayerCard({
   );
 }
 
-export function AwardsGrid({ player, awards }: { player: string; awards: AwardResult[] }) {
+export function AwardsGrid({
+  game,
+  player,
+  awards,
+}: {
+  game: LeagueGame;
+  player: string;
+  awards: AwardResult[];
+}) {
   return (
     <div className="grid gap-2 sm:grid-cols-2" data-testid="awards">
       {awards.map((award) => {
@@ -77,7 +86,7 @@ export function AwardsGrid({ player, awards }: { player: string; awards: AwardRe
                   <SampleSize n={holder.n} />
                   {holder.note && <span>{holder.note}</span>}
                   {holder.gameId !== undefined && (
-                    <Link href={`/games/${holder.gameId}`} className="underline underline-offset-2">View game</Link>
+                    <Link href={gamePath(game, `/games/${holder.gameId}`)} className="underline underline-offset-2">View game</Link>
                   )}
                 </p>
               ))}

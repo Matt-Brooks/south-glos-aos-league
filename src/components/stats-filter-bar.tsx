@@ -27,6 +27,7 @@ function Option({
   );
 }
 
+/** Handbook years only exist in Age of Sigmar. The game is set in the header. */
 export function StatsFilterBar({
   path,
   filters,
@@ -36,45 +37,21 @@ export function StatsFilterBar({
   filters: StatsFilters;
   handbooks: string[];
 }) {
+  if (filters.game !== "aos" || handbooks.length === 0) return null;
   return (
-    <div className="space-y-2">
-      <nav aria-label="Game mode" className="flex flex-wrap gap-2">
+    <nav aria-label="Handbook year" className="flex flex-wrap gap-2">
+      <Option href={statsHref(path, { ...filters, handbook: null })} active={filters.handbook === null}>
+        All years
+      </Option>
+      {handbooks.map((year) => (
         <Option
-          href={statsHref(path, { mode: "standard", handbook: filters.handbook })}
-          active={filters.mode === "standard"}
+          key={year}
+          href={statsHref(path, { ...filters, handbook: year })}
+          active={filters.handbook === year}
         >
-          Standard
+          GH {year}
         </Option>
-        <Option
-          href={statsHref(path, { mode: "spearhead", handbook: null })}
-          active={filters.mode === "spearhead"}
-        >
-          Spearhead
-        </Option>
-      </nav>
-      {filters.mode === "standard" ? (
-        <nav aria-label="Handbook year" className="flex flex-wrap gap-2">
-          <Option
-            href={statsHref(path, { mode: "standard", handbook: null })}
-            active={filters.handbook === null}
-          >
-            All years
-          </Option>
-          {handbooks.map((year) => (
-            <Option
-              key={year}
-              href={statsHref(path, { mode: "standard", handbook: year })}
-              active={filters.handbook === year}
-            >
-              GH {year}
-            </Option>
-          ))}
-        </nav>
-      ) : (
-        <p className="text-xs text-foreground/70">
-          Handbook years don&apos;t apply to Spearhead.
-        </p>
-      )}
-    </div>
+      ))}
+    </nav>
   );
 }

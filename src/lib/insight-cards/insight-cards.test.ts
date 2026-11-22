@@ -1,3 +1,4 @@
+import { fetchBothGames } from "../../test/games";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
@@ -6,7 +7,6 @@ import type { ArmyList } from "../armies/types";
 import {
   fetchAllRounds,
   fetchAllTacticsScored,
-  fetchGames,
   type GameView,
   type RoundRow,
   type SeatView,
@@ -36,6 +36,7 @@ function roundGame(a: number[], b: number[], over: Partial<RoundGame> = {}): Rou
   const totalA = a.reduce((x, y) => x + y, 0);
   const totalB = b.reduce((x, y) => x + y, 0);
   return {
+    mode: "standard",
     gameId: 1,
     label: "Game 1",
     playedOn: "2026-01-01",
@@ -127,7 +128,7 @@ describe("underdog insight", () => {
     // Cumulative A-B before R2-R5: 10-0, 10-10, 15-10, 15-20.
     // R2 B wins, R3 no underdog, R4 B wins (10 v 0? 10-10 -> 15-10 means A), R5.
     const game = roundGame([10, 0, 5, 0, 10], [0, 10, 0, 10, 0]);
-    const insight = underdogInsight([game]);
+    const insight = underdogInsight("aos", [game]);
     expect(insight).toMatchObject({ games: 1, n: 3, levelRounds: 1, won: 3, tied: 0, lost: 0 });
     expect(insight.byRound.map((row) => row.n)).toEqual([1, 0, 1, 1]);
   });
@@ -136,7 +137,7 @@ describe("underdog insight", () => {
     // B is the underdog before R2, R3 and R4, then wins overall.
     const game = roundGame([10, 5, 5, 0, 0], [0, 5, 5, 5, 20]);
     expect(game.winner).toBe("B");
-    const insight = underdogInsight([game]);
+    const insight = underdogInsight("aos", [game]);
     expect(insight.wonGame).toBe(4);
     expect(insight.comebacks[0]).toMatchObject({ winner: "B", loser: "A", deficit: 10, beforeRound: 2 });
   });
@@ -148,7 +149,7 @@ describe("underdog insight", () => {
   it("orders comebacks by size", () => {
     const small = roundGame([3, 0, 0, 0, 0], [0, 5, 0, 0, 0], { gameId: 1 });
     const large = roundGame([20, 0, 0, 0, 0], [0, 0, 0, 0, 25], { gameId: 2 });
-    expect(underdogInsight([small, large]).comebacks.map((c) => c.deficit)).toEqual([20, 3]);
+    expect(underdogInsight("aos", [small, large]).comebacks.map((c) => c.deficit)).toEqual([20, 3]);
   });
 });
 
@@ -158,13 +159,13 @@ describe("round 2 leaders and swings", () => {
     const lost = roundGame([10, 10, 0, 0, 0], [5, 5, 10, 10, 10], { gameId: 2 });
     const drew = roundGame([10, 5, 0, 0, 0], [5, 5, 5, 0, 0], { gameId: 3 });
     const level = roundGame([5, 5, 10, 0, 0], [5, 5, 0, 0, 0], { gameId: 4 });
-    const result = roundTwoLeaders([won, lost, drew, level]);
+    const result = roundTwoLeaders("aos", [won, lost, drew, level]);
     expect(result).toMatchObject({ n: 3, won: 1, lost: 1, drew: 1 });
     expect(result.blown).toEqual([{ gameId: 2, label: "Game 1", player: "A", lead: 10, winner: "B" }]);
   });
 
   it("ranks round margins and flags a lead change", () => {
-    const swings = roundSwings([roundGame([5, 0, 20, 5, 5], [0, 10, 0, 5, 0])]);
+    const swings = roundSwings("aos", [roundGame([5, 0, 20, 5, 5], [0, 10, 0, 5, 0])]);
     expect(swings[0]).toMatchObject({ round: 3, player: "A", scored: 20, conceded: 0, swing: 20, flippedLead: true });
     expect(swings.find((s) => s.round === 2)).toMatchObject({ player: "B", flippedLead: true });
     expect(swings.find((s) => s.round === 5)).toMatchObject({ flippedLead: false });
@@ -219,7 +220,7 @@ const game = (firstWins: boolean | "tie", over: Partial<GameView> = {}, seats?: 
 
 describe("first turn", () => {
   it("counts wins from the first player's side and shows sources", () => {
-    const result = firstTurnInsight([
+    const result = firstTurnInsight("aos", [
       game(true),
       game(false),
       game("tie", { firstPlayerSource: "Chat (inferred)" }),
@@ -232,7 +233,7 @@ describe("first turn", () => {
   });
 
   it("uses High-confidence plans only for the plan split", () => {
-    const result = firstTurnInsight([game(true), game(true, { battleplanMatchConfidence: "Medium" })]);
+    const result = firstTurnInsight("aos", [game(true), game(true, { battleplanMatchConfidence: "Medium" })]);
     expect(result.byPlan[0].tally.n).toBe(1);
     expect(result.planExcluded).toBe(1);
   });
@@ -240,7 +241,7 @@ describe("first turn", () => {
 
 describe("battleplans", () => {
   it("averages combined score and splits first player and factions", () => {
-    const result = battleplanInsight([game(true), game(false), game(true, { battleplan: null, battleplanMatchConfidence: "None" })]);
+    const result = battleplanInsight("aos", [game(true), game(false), game(true, { battleplan: null, battleplanMatchConfidence: "None" })]);
     expect(result).toMatchObject({ n: 2, excluded: 1 });
     expect(result.rows[0]).toMatchObject({ plan: "Roiling Roots", n: 2, averageCombined: 100, scoredN: 2 });
     expect(result.rows[0].first).toMatchObject({ wins: 1, losses: 1 });
@@ -248,14 +249,14 @@ describe("battleplans", () => {
   });
 
   it("ignores Spearhead", () => {
-    expect(battleplanInsight([game(true, { mode: "spearhead" })]).n).toBe(0);
+    expect(battleplanInsight("aos", [game(true, { mode: "spearhead" })]).n).toBe(0);
   });
 });
 
 describe("objectives versus tactics", () => {
   it("averages objectives and tactics per player", () => {
     const g = withSplit(roundGame([10, 10, 10, 10, 10], [5, 5, 5, 5, 5]), [5, 0, 0, 0, 0], [0, 0, 0, 0, 5]);
-    expect(objectivesInsight([g]).players[0]).toMatchObject({
+    expect(objectivesInsight("aos", [g]).players[0]).toMatchObject({
       player: "A",
       n: 1,
       averageObjectives: 45,
@@ -267,34 +268,34 @@ describe("objectives versus tactics", () => {
   it("flags a winner who trailed on objectives", () => {
     // A: 30 obj + 10 tac = 40. B: 35 obj + 0 tac = 35. Margin 5.
     const g = withSplit(roundGame([8, 8, 8, 8, 8], [7, 7, 7, 7, 7]), [2, 2, 2, 2, 2], [0, 0, 0, 0, 0]);
-    const result = objectivesInsight([g]);
+    const result = objectivesInsight("aos", [g]);
     expect(result).toMatchObject({ decisive: 1, closeGames: 1, closeDecisive: 1, closeDecidedByTactics: 1 });
     expect(result.decidedByTactics[0]).toMatchObject({ winner: "A", objectiveLeader: "B", margin: 5 });
   });
 
   it("counts level objectives as decided by tactics", () => {
     const g = withSplit(roundGame([10, 5, 5, 5, 5], [5, 5, 5, 5, 5]), [5, 0, 0, 0, 0], [0, 0, 0, 0, 0]);
-    expect(objectivesInsight([g]).decidedByTactics[0].objectiveLeader).toBeNull();
+    expect(objectivesInsight("aos", [g]).decidedByTactics[0].objectiveLeader).toBeNull();
   });
 
   it("does not flag a winner who also led on objectives", () => {
     const g = withSplit(roundGame([10, 10, 10, 10, 10], [5, 5, 5, 5, 5]), [0, 0, 0, 0, 0], [5, 0, 0, 0, 0]);
-    expect(objectivesInsight([g]).decidedByTactics).toEqual([]);
+    expect(objectivesInsight("aos", [g]).decidedByTactics).toEqual([]);
   });
 
   it("counts a tie as close but never as decided", () => {
     const g = withSplit(roundGame([10, 0, 0, 0, 0], [5, 5, 0, 0, 0]), [5, 0, 0, 0, 0], [0, 0, 0, 0, 0]);
-    expect(objectivesInsight([g])).toMatchObject({ decisive: 0, closeGames: 1, closeTied: 1, decidedByTactics: [] });
+    expect(objectivesInsight("aos", [g])).toMatchObject({ decisive: 0, closeGames: 1, closeTied: 1, decidedByTactics: [] });
   });
 
   it("leaves out games with round totals only", () => {
-    expect(objectivesInsight([roundGame([10, 0, 0, 0, 0], [5, 0, 0, 0, 0])]).n).toBe(0);
+    expect(objectivesInsight("aos", [roundGame([10, 0, 0, 0, 0], [5, 0, 0, 0, 0])]).n).toBe(0);
   });
 });
 
 describe("points levels", () => {
   it("groups by level in order with scoring and first-player results", () => {
-    const rows = pointsLevelInsight([game(true), game(false, { pointsLevel: 1000 }), game(true, { mode: "spearhead", pointsLevel: null })]);
+    const rows = pointsLevelInsight("aos", [game(true), game(false, { pointsLevel: 1000 }), game(true, { mode: "spearhead", pointsLevel: null })]);
     expect(rows.map((row) => row.level)).toEqual([1000, 2000]);
     expect(rows[1]).toMatchObject({ n: 1, scoredN: 1, averageScore: 55, averageCombined: 110, averageMargin: 10 });
     expect(rows[1].first).toMatchObject({ wins: 1 });
@@ -311,7 +312,7 @@ describe("tactics", () => {
   ];
 
   it("calculates pick rates and pairs from High-confidence uses", () => {
-    const result = tacticsInsight([game(true, {}, seats(1, 2)), game(true, {}, seats(1, 2, "Medium")), game(true, {}, seats(1, 3))], lists, [], new Map());
+    const result = tacticsInsight("aos", [game(true, {}, seats(1, 2)), game(true, {}, seats(1, 2, "Medium")), game(true, {}, seats(1, 3))], lists, [], new Map());
     // Uses: game 1 both seats, game 2 first seat only (Medium), game 3 first
     // seat only (list 3 has no tactics). List 1 is used three times, list 2 once.
     expect(result).toMatchObject({ n: 4, excluded: 2 });
@@ -334,7 +335,7 @@ describe("tactics", () => {
       { player: "Matt", tactic: "Alpha", round: 2 },
       { player: "Kurt", tactic: "Gamma", round: 1 },
     ]]]);
-    const result = tacticsInsight([g, game(true, {}, seats(1, 2))], lists, [round], scored);
+    const result = tacticsInsight("aos", [g, game(true, {}, seats(1, 2))], lists, [round], scored);
     expect(result.namedGames).toBe(1);
     const alpha = result.rows.find((row) => row.tactic === "Alpha")!;
     expect(alpha).toMatchObject({ picks: 4, namedPicks: 2, namedScored: 1, scoringRate: 0.5, vpPerPick: 5 });
@@ -344,7 +345,7 @@ describe("tactics", () => {
   });
 
   it("has no scoring rate without named data", () => {
-    const result = tacticsInsight([game(true, {}, seats(1, 2))], lists, [], new Map());
+    const result = tacticsInsight("aos", [game(true, {}, seats(1, 2))], lists, [], new Map());
     expect(result.rows[0]).toMatchObject({ scoringRate: null, vpPerPick: null, averageGameTacticVp: null });
   });
 });
@@ -373,7 +374,7 @@ describe("buildRoundGames", () => {
     const full = game(true);
     const partial = game(true);
     const none = game(true);
-    const result = buildRoundGames([full, partial, none], new Map([
+    const result = buildRoundGames("aos", [full, partial, none], new Map([
       [full.id, [...rows("Matt", 5), ...rows("Kurt", 5)]],
       [partial.id, [...rows("Matt", 5), ...rows("Kurt", 3)]],
     ]));
@@ -392,29 +393,29 @@ describe("insights on the real league data", () => {
 
   beforeAll(async () => {
     const appDb = db as unknown as AppDb;
-    const games = await fetchGames(appDb);
-    standard = scopeGames(games, { mode: "standard", handbook: null });
-    spearhead = scopeGames(games, { mode: "spearhead", handbook: null });
-    roundGames = buildRoundGames(standard, await fetchAllRounds(appDb));
-    lists = await fetchArmyLists(appDb);
-    scored = await fetchAllTacticsScored(appDb);
+    const games = await fetchBothGames(appDb);
+    standard = scopeGames(games, { game: "aos", handbook: null });
+    spearhead = scopeGames(games, { game: "spearhead", handbook: null });
+    roundGames = buildRoundGames("aos", standard, await fetchAllRounds(appDb, "aos"));
+    lists = await fetchArmyLists(appDb, "aos");
+    scored = await fetchAllTacticsScored(appDb, "aos");
   });
 
   it("first player went 9-10-1, with game 5 inferred", () => {
-    const result = firstTurnInsight(standard);
+    const result = firstTurnInsight("aos", standard);
     expect(result).toMatchObject({ n: 20, recorded: 19, inferred: 1, missing: 0 });
     expect(result.overall).toMatchObject({ wins: 9, losses: 10, ties: 1 });
   });
 
   it("Spearhead has 26 known first players, 18-5-3", () => {
-    const result = firstTurnInsight(spearhead);
+    const result = firstTurnInsight("spearhead", spearhead);
     expect(result).toMatchObject({ n: 26, missing: 53, inferred: 0 });
     expect(result.overall).toMatchObject({ wins: 18, losses: 5, ties: 3 });
   });
 
   it("has 15 round games, with 3 level starts across rounds 2-5", () => {
     expect(roundGames).toHaveLength(15);
-    const insight = underdogInsight(roundGames);
+    const insight = underdogInsight("aos", roundGames);
     expect(insight.levelRounds).toBe(3);
     expect(insight.n).toBe(57);
     expect(insight.won + insight.tied + insight.lost).toBe(57);
@@ -428,7 +429,7 @@ describe("insights on the real league data", () => {
   });
 
   it("finds the four real comebacks, biggest first", () => {
-    const { comebacks, decisiveGames } = underdogInsight(roundGames);
+    const { comebacks, decisiveGames } = underdogInsight("aos", roundGames);
     expect(decisiveGames).toBe(14);
     expect(comebacks.map((c) => [c.label, c.winner, c.deficit])).toEqual([
       ["Game 17", "Jonty", 14],
@@ -439,34 +440,34 @@ describe("insights on the real league data", () => {
   });
 
   it("finds three round-2 leaders who lost", () => {
-    const result = roundTwoLeaders(roundGames);
+    const result = roundTwoLeaders("aos", roundGames);
     expect(result).toMatchObject({ n: 15, won: 11, drew: 1, lost: 3 });
     expect(result.blown.map((b) => b.label)).toEqual(["Game 17", "Game 1", "Game 10"]);
   });
 
   it("finds the 20-point swing rounds", () => {
-    const top = roundSwings(roundGames).filter((s) => s.swing === 20);
+    const top = roundSwings("aos", roundGames).filter((s) => s.swing === 20);
     expect(top.map((s) => s.label).sort()).toEqual(["Game 10", "Game 11", "Game 6"]);
   });
 
   it("uses 12 High-confidence plans", () => {
-    const result = battleplanInsight(standard);
+    const result = battleplanInsight("aos", standard);
     expect(result).toMatchObject({ n: 12, excluded: 8 });
     expect(result.rows.reduce((n, row) => n + row.n, 0)).toBe(12);
   });
 
   it("finds tactics deciding games in the 14 split games", () => {
-    const result = objectivesInsight(roundGames);
+    const result = objectivesInsight("aos", roundGames);
     expect(result).toMatchObject({ n: 14, decisive: 13, closeGames: 3, closeDecisive: 2, closeTied: 1, closeDecidedByTactics: 1 });
     expect(result.decidedByTactics.map((d) => d.label).sort()).toEqual(["Game 10", "Game 7"]);
   });
 
   it("covers all four points levels", () => {
-    expect(pointsLevelInsight(standard).map((row) => [row.level, row.n])).toEqual([[1000, 3], [1250, 4], [1500, 1], [2000, 12]]);
+    expect(pointsLevelInsight("aos", standard).map((row) => [row.level, row.n])).toEqual([[1000, 3], [1250, 4], [1500, 1], [2000, 12]]);
   });
 
   it("has named tactic scoring for only game 20", () => {
-    const result = tacticsInsight(standard, lists, roundGames, scored);
+    const result = tacticsInsight("aos", standard, lists, roundGames, scored);
     expect(result.namedGames).toBe(1);
     expect(result.n + result.excluded).toBe(39);
     expect(result.rows.find((row) => row.tactic === "Siege of Ashes")).toMatchObject({ namedPicks: 1, namedScored: 1, vpPerPick: 10 });

@@ -1,10 +1,11 @@
+import { fetchBothGames } from "../../test/games";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seededDb } from "../../test/db";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { fetchArmyLists } from "../armies/data";
 import type { ArmyList } from "../armies/types";
-import { fetchAllRounds, fetchGames, type GameView, type RoundRow, type SeatView } from "../games";
+import { fetchAllRounds, type GameView, type RoundRow, type SeatView } from "../games";
 import type { RoundGame } from "../insight-cards/underdog";
 import {
   AWARDS,
@@ -93,7 +94,7 @@ describe("plan roller", () => {
   const names = ["Confirmed", "Maybe", "Doubtful", "Fresh"];
 
   it("never treats a Medium or Low match as played for certain", () => {
-    const { plans } = yearPlanStatus("2025-26", names, games);
+    const { plans } = yearPlanStatus("aos", "2025-26", names, games);
     const of = (name: string) => plans.find((plan) => plan.name === name)!;
     expect(of("Confirmed")).toMatchObject({ status: "played", confirmedGames: 1 });
     expect(of("Maybe")).toMatchObject({ status: "possibly", possibleConfidence: "Medium" });
@@ -101,18 +102,18 @@ describe("plan roller", () => {
   });
 
   it("keeps years apart and counts games with no known plan", () => {
-    const year = yearPlanStatus("2025-26", names, games);
+    const year = yearPlanStatus("aos", "2025-26", names, games);
     expect(year.plans.find((p) => p.name === "Fresh")!.status).toBe("unplayed");
     expect(year).toMatchObject({ games: 4, unknownPlanGames: 1 });
   });
 
   it("ignores Spearhead games", () => {
     const spearhead = game(["Matt", 5], ["Kurt", 4], { mode: "spearhead", handbookYear: null });
-    expect(yearPlanStatus("2025-26", [], [spearhead]).games).toBe(0);
+    expect(yearPlanStatus("aos", "2025-26", [], [spearhead]).games).toBe(0);
   });
 
   it("skips played and possibly played plans only when asked", () => {
-    const { plans } = yearPlanStatus("2025-26", names, games);
+    const { plans } = yearPlanStatus("aos", "2025-26", names, games);
     expect(rollPool(plans, true).map((p) => p.name)).toEqual(["Fresh"]);
     expect(rollPool(plans, false)).toHaveLength(4);
   });
@@ -142,27 +143,27 @@ describe("next matchup", () => {
   ];
 
   it("puts unplayed pairs first, then least played, then longest ago", () => {
-    const order = suggestPairings(games, ["Matt", "Kurt", "Thom", "Jonty"]).map((p) => `${p.a}-${p.b}:${p.n}`);
+    const order = suggestPairings("aos", games, ["Matt", "Kurt", "Thom", "Jonty"]).map((p) => `${p.a}-${p.b}:${p.n}`);
     expect(order).toEqual(["Jonty-Kurt:0", "Jonty-Matt:0", "Jonty-Thom:0", "Matt-Thom:1", "Kurt-Thom:1", "Kurt-Matt:2"]);
   });
 
   it("records the last date played", () => {
-    const pair = suggestPairings(games, ["Matt", "Kurt"])[0];
+    const pair = suggestPairings("aos", games, ["Matt", "Kurt"])[0];
     expect(pair).toMatchObject({ n: 2, lastPlayed: "2026-02-01" });
   });
 
   it("needs two players", () => {
-    expect(suggestPairings(games, ["Matt"])).toEqual([]);
-    expect(suggestPairings(games, ["Matt", "Matt"])).toEqual([]);
+    expect(suggestPairings("aos", games, ["Matt"])).toEqual([]);
+    expect(suggestPairings("aos", games, ["Matt", "Matt"])).toEqual([]);
   });
 
   it("suggests the least-seen faction matchups and no mirrors", () => {
-    const options = suggestFactionPairings(games, "Matt", "Kurt", 10);
+    const options = suggestFactionPairings("aos", games, "Matt", "Kurt", 10);
     expect(options.some((o) => o.aFaction === o.bFaction)).toBe(false);
     expect(options[0]).toEqual({ aFaction: "Ironjawz", bFaction: "Sylvaneth", timesMet: 0 });
     const counts = options.map((o) => o.timesMet);
     expect(counts).toEqual([...counts].sort((a, b) => a - b));
-    expect(suggestFactionPairings(games, "Matt", "Kurt")).toHaveLength(2);
+    expect(suggestFactionPairings("aos", games, "Matt", "Kurt")).toHaveLength(2);
   });
 });
 
@@ -183,7 +184,7 @@ describe("awards", () => {
         ...rows("Kurt", [[12, 5, 17], [10, 5, 15], [6, 0, 6], [6, 0, 6], [6, 0, 6]]),
       ]],
     ]);
-    return { games, roundsByGame };
+    return { scope: "aos" as const, games, roundsByGame };
   };
 
   it("totals objective VP over split games only", () => {
@@ -236,7 +237,7 @@ describe("awards", () => {
     expect(longestWinStreak(input).holders).toMatchObject([{ player: "Matt", value: 2 }]);
     const tied = [game(["Matt", 50], ["Kurt", 40]), game(["Matt", 40], ["Kurt", 40]), game(["Matt", 50], ["Kurt", 40])];
     tied.forEach((g, i) => { g.playedOn = `2026-04-0${i + 1}`; });
-    expect(longestWinStreak({ games: tied, roundsByGame: new Map() }).holders).toEqual([]);
+    expect(longestWinStreak({ scope: "aos" as const, games: tied, roundsByGame: new Map() }).holders).toEqual([]);
   });
 
   it("counts distinct recorded factions", () => {
@@ -244,11 +245,11 @@ describe("awards", () => {
     expect(mostFactions(input).holders).toMatchObject([{ player: "Matt", value: 2 }]);
     const none = game(["Matt", 1], ["Kurt", 0]);
     none.seats.forEach((s) => { s.faction = null; });
-    expect(mostFactions({ games: [none], roundsByGame: new Map() }).holders).toEqual([]);
+    expect(mostFactions({ scope: "aos" as const, games: [none], roundsByGame: new Map() }).holders).toEqual([]);
   });
 
   it("gives every award a title, unique id and rule, and copes with no games", () => {
-    const results = computeAwards({ games: [], roundsByGame: new Map() });
+    const results = computeAwards({ scope: "aos" as const, games: [], roundsByGame: new Map() });
     expect(results).toHaveLength(AWARDS.length);
     expect(new Set(results.map((r) => r.id)).size).toBe(results.length);
     expect(results.every((r) => r.title && r.rule.length > 20 && r.holders.length === 0)).toBe(true);
@@ -296,7 +297,7 @@ describe("recap card", () => {
 describe("season recap", () => {
   const line = (a: number, b: number) => ({ a, b, aObjectives: null, aTactics: null, bObjectives: null, bTactics: null });
   const roundGame = (id: number, pairs: [number, number][]): RoundGame => ({
-    gameId: id, label: `Game ${id}`, playedOn: "2026-01-01", a: "A", b: "B",
+    mode: "standard", gameId: id, label: `Game ${id}`, playedOn: "2026-01-01", a: "A", b: "B",
     winner: "A",
     lines: pairs.map(([a, b], i) => ({ round: i + 1, ...line(a, b) })),
   });
@@ -310,23 +311,23 @@ describe("season recap", () => {
   it("picks most lead changes, then the closest game", () => {
     const flat = roundGame(1, [[10, 0], [10, 0], [10, 0], [10, 8], [10, 40]]);
     const swingy = roundGame(2, [[10, 0], [0, 20], [30, 0], [0, 0], [0, 0]]);
-    expect(pickBestGame([flat, swingy])!.gameId).toBe(2);
+    expect(pickBestGame("aos", [flat, swingy])!.gameId).toBe(2);
     const closeA = roundGame(3, [[10, 0], [10, 0], [10, 0], [10, 0], [10, 49]]);
     const closeB = roundGame(4, [[10, 0], [10, 0], [10, 0], [10, 0], [10, 30]]);
-    expect(pickBestGame([closeB, closeA])!.gameId).toBe(3);
-    expect(pickBestGame([])).toBeNull();
+    expect(pickBestGame("aos", [closeB, closeA])!.gameId).toBe(3);
+    expect(pickBestGame("aos", [])).toBeNull();
   });
 
   it("carries ratings across seasons", () => {
     const first = game(["Matt", 60], ["Kurt", 40], { playedOn: "2025-12-01", handbookYear: "2025-26" });
     const second = game(["Matt", 60], ["Kurt", 40], { playedOn: "2026-10-01", handbookYear: "2026-27" });
-    const [matt, kurt] = seasonRatings([first, second], "2026-27");
+    const [matt, kurt] = seasonRatings("aos", [first, second], "2026-27");
     expect(matt.player).toBe("Matt");
     expect(matt.start).toBeCloseTo(1016);
     expect(matt.change).toBeGreaterThan(0);
     expect(matt.change).toBeLessThan(16);
     expect(kurt.change).toBeCloseTo(-matt.change);
-    expect(seasonRatings([first], "2030-31")).toEqual([]);
+    expect(seasonRatings("aos", [first], "2030-31")).toEqual([]);
   });
 
   it("counts only High-confidence lists and plans, and a doubled unit once", () => {
@@ -340,7 +341,7 @@ describe("season recap", () => {
     const g1 = game(["Matt", 50], ["Kurt", 40], { battleplan: "Sure", battleplanMatchConfidence: "High" });
     g1.seats[0] = { ...g1.seats[0], listId: 1, listMatchConfidence: "High" };
     g1.seats[1] = { ...g1.seats[1], listId: 2, listMatchConfidence: "Medium" };
-    const recap = seasonRecap([g1, game(["Matt", 1], ["Kurt", 0], { battleplan: "Unsure", battleplanMatchConfidence: "Medium" })], new Map(), [list(1, ["Rats", "Rats", "Ogors"]), list(2, ["Secret"])], "2025-26");
+    const recap = seasonRecap("aos", [g1, game(["Matt", 1], ["Kurt", 0], { battleplan: "Unsure", battleplanMatchConfidence: "Medium" })], new Map(), [list(1, ["Rats", "Rats", "Ogors"]), list(2, ["Secret"])], "2025-26");
     expect(recap.units).toEqual([{ name: "Ogors", n: 1 }, { name: "Rats", n: 1 }]);
     expect(recap).toMatchObject({ armiesCounted: 1, armiesExcluded: 3, plansCounted: 1, plansExcluded: 1 });
     expect(recap.plans).toEqual([{ name: "Sure", n: 1 }]);
@@ -355,8 +356,8 @@ describe("with the league data", () => {
   let rounds: Map<number, RoundRow[]>;
 
   beforeAll(async () => {
-    games = await fetchGames(db);
-    rounds = await fetchAllRounds(db);
+    games = await fetchBothGames(db);
+    rounds = await fetchAllRounds(db, "aos");
   });
 
   it("offers all 12 plans from each handbook", async () => {
@@ -367,28 +368,28 @@ describe("with the league data", () => {
   });
 
   it("flags the games with no known plan in each year", () => {
-    expect(yearPlanStatus("2025-26", [], games)).toMatchObject({ games: 17, unknownPlanGames: 4 });
-    expect(yearPlanStatus("2026-27", [], games)).toMatchObject({ games: 3, unknownPlanGames: 1 });
+    expect(yearPlanStatus("aos", "2025-26", [], games)).toMatchObject({ games: 17, unknownPlanGames: 4 });
+    expect(yearPlanStatus("aos", "2026-27", [], games)).toMatchObject({ games: 3, unknownPlanGames: 1 });
   });
 
   it("computes every award from real data with a holder in standard games", () => {
     const standard = games.filter((g) => g.mode === "standard");
-    for (const award of computeAwards({ games: standard, roundsByGame: rounds })) {
+    for (const award of computeAwards({ scope: "aos" as const, games: standard, roundsByGame: rounds })) {
       expect(award.holders.length, award.id).toBeGreaterThan(0);
     }
   });
 
   it("gives no round-based awards to Spearhead games", () => {
     const spearhead = games.filter((g) => g.mode === "spearhead");
-    const input = { games: spearhead, roundsByGame: rounds };
+    const input = { scope: "aos" as const, games: spearhead, roundsByGame: rounds };
     expect(mostObjectivePoints(input).holders).toEqual([]);
     expect(biggestComeback(input).holders).toEqual([]);
   });
 
   it("builds a season recap whose ratings are zero-sum", async () => {
-    const lists = await fetchArmyLists(db);
+    const lists = await fetchArmyLists(db, "aos");
     for (const year of ["2025-26", "2026-27"]) {
-      const recap = seasonRecap(games, rounds, lists, year);
+      const recap = seasonRecap("aos", games, rounds, lists, year);
       expect(recap.table.length).toBeGreaterThan(0);
       expect(recap.ratings.reduce((sum, r) => sum + r.change, 0)).toBeCloseTo(0);
       expect(recap.plansCounted + recap.plansExcluded).toBe(recap.games);

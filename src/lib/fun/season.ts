@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "../game-scope";
 import type { ArmyList } from "../armies/types";
 import type { GameView, RoundRow } from "../games";
 import { buildRoundGames, type RoundGame } from "../insight-cards/underdog";
@@ -71,7 +72,8 @@ export function leadChanges(game: RoundGame): number {
 }
 
 /** Most lead changes, then the closest result, then the highest scoring, then earliest. */
-export function pickBestGame(games: RoundGame[]): BestGame | null {
+export function pickBestGame(scope: LeagueGame, input: RoundGame[]): BestGame | null {
+  const games = forGame(scope, input);
   const ranked = games
     .map((game) => {
       const a = game.lines.reduce((sum, line) => sum + line.a, 0);
@@ -103,17 +105,21 @@ export function pickBestGame(games: RoundGame[]): BestGame | null {
  * Ratings carry across seasons, so this replays every standard game and reads
  * each player's rating either side of this season's games.
  */
-export function seasonRatings(standardGames: GameView[], year: string): RatingChange[] {
-  const ordered = [...standardGames].sort(byDateAscending);
+export function seasonRatings(
+  scope: LeagueGame,
+  games: GameView[],
+  year: string,
+): RatingChange[] {
+  const ordered = forGame(scope, games).sort(byDateAscending);
   const season = ordered.filter((game) => game.handbookYear === year);
   if (season.length === 0) return [];
-  const { steps } = eloHistory(ordered);
+  const { steps } = eloHistory(scope, ordered);
   const seasonIds = new Set(season.map((game) => game.id));
   const inSeason = steps.filter((step) => step.gameId !== null && seasonIds.has(step.gameId));
   if (inSeason.length === 0) return [];
   const before = steps[inSeason[0].index - 1].ratings;
   const after = inSeason[inSeason.length - 1].ratings;
-  return playersIn(season)
+  return playersIn(scope, season)
     .map((player) => ({
       player,
       start: before[player],
@@ -133,16 +139,17 @@ const bump = (counts: Map<string, number>, key: string) =>
   counts.set(key, (counts.get(key) ?? 0) + 1);
 
 export function seasonRecap(
+  scope: LeagueGame,
   allGames: GameView[],
   roundsByGame: Map<number, RoundRow[]>,
   lists: ArmyList[],
   year: string,
 ): SeasonRecap {
-  const standard = allGames.filter((game) => game.mode === "standard");
+  const standard = forGame(scope, allGames);
   const season = standard
     .filter((game) => game.handbookYear === year)
     .sort(byDateAscending);
-  const roundGames = buildRoundGames(season, roundsByGame);
+  const roundGames = buildRoundGames(scope, season, roundsByGame);
   const listById = new Map(lists.map((list) => [list.id, list]));
 
   const unitCounts = new Map<string, number>();
@@ -180,9 +187,9 @@ export function seasonRecap(
   return {
     year,
     games: season.length,
-    table: leagueTable(season),
-    ratings: seasonRatings(standard, year),
-    bestGame: pickBestGame(roundGames),
+    table: leagueTable(scope, season),
+    ratings: seasonRatings(scope, standard, year),
+    bestGame: pickBestGame(scope, roundGames),
     gamesWithRounds: roundGames.length,
     units: ranked(unitCounts).slice(0, 5),
     playerUnits: [...byPlayer.entries()]

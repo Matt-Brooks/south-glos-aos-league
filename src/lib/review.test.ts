@@ -106,12 +106,13 @@ const spear = game({
 const all = [g1, g2, spear];
 const ids = (games: GameView[]) => games.map((g) => g.id);
 const run = (params: Record<string, string>, text?: Map<number, string>) =>
-  ids(applyGameFilters(all, parseGameFilters(params), text));
+  ids(applyGameFilters("aos", all, parseGameFilters(params), text));
+const runSpearhead = (params: Record<string, string>) =>
+  ids(applyGameFilters("spearhead", all, parseGameFilters(params)));
 
 describe("URL filters", () => {
   it("ignores invalid values", () => {
     const filters = parseGameFilters({
-      mode: "chess",
       points: "999",
       from: "yesterday",
       lists: "maybe",
@@ -119,7 +120,6 @@ describe("URL filters", () => {
       dir: "sideways",
     });
     expect(filters).toMatchObject({
-      mode: null,
       points: null,
       from: "",
       lists: null,
@@ -130,10 +130,10 @@ describe("URL filters", () => {
   });
 
   it("round-trips through a clean query string", () => {
-    const query = "q=gargant&player=Kurt&mode=standard&points=2000&sort=margin&dir=asc";
+    const query = "q=gargant&player=Kurt&points=2000&sort=margin&dir=asc";
     const filters = parseGameFilters(Object.fromEntries(new URLSearchParams(query)));
     expect(filtersToQuery(filters)).toBe(query);
-    expect(activeFilterCount(filters)).toBe(3 - 0);
+    expect(activeFilterCount(filters)).toBe(2);
   });
 
   it("leaves defaults out of the URL", () => {
@@ -142,19 +142,25 @@ describe("URL filters", () => {
 
   it("flips direction when sorting by the current column", () => {
     const filters = parseGameFilters({ sort: "points", dir: "desc" });
-    expect(sortHref(filters, "points")).toBe("/games?sort=points&dir=asc");
-    expect(sortHref(filters, "plan")).toBe("/games?sort=plan&dir=asc");
+    expect(sortHref("aos", filters, "points")).toBe("/aos/games?sort=points&dir=asc");
+    expect(sortHref("aos", filters, "plan")).toBe("/aos/games?sort=plan&dir=asc");
   });
 });
 
 describe("applyGameFilters", () => {
   it("filters by player", () => expect(run({ player: "Thom" })).toEqual([2]));
-  it("filters by mode", () => expect(run({ mode: "spearhead" })).toEqual([3]));
+  it("takes the game from the path, never a mode in the query", () => {
+    expect(run({ mode: "spearhead" })).toEqual([1, 2]);
+    expect(runSpearhead({ mode: "standard" })).toEqual([3]);
+  });
   it("filters by points", () => expect(run({ points: "1000" })).toEqual([2]));
   it("filters by handbook", () => expect(run({ handbook: "2025-26" })).toEqual([1]));
   it("filters by plan", () => expect(run({ plan: "Roiling Roots" })).toEqual([1]));
   it("filters by first player", () => expect(run({ first: "Thom" })).toEqual([2]));
-  it("filters by winner", () => expect(run({ winner: "Kurt" })).toEqual([1, 3]));
+  it("filters by winner within one game", () => {
+    expect(run({ winner: "Kurt" })).toEqual([1]);
+    expect(runSpearhead({ winner: "Kurt" })).toEqual([3]);
+  });
   it("filters ties", () => expect(run({ winner: "Tie" })).toEqual([2]));
 
   it("applies player and faction to the same seat", () => {
@@ -169,11 +175,13 @@ describe("applyGameFilters", () => {
 
   it("includes both ends of a date range", () => {
     expect(run({ from: "2026-01-10", to: "2026-03-01" })).toEqual([1, 2]);
-    expect(run({ to: "2026-01-09" })).toEqual([3]);
+    expect(run({ to: "2026-01-09" })).toEqual([]);
+    expect(runSpearhead({ to: "2026-01-09" })).toEqual([3]);
   });
 
   it("filters by has lists and has round scores", () => {
-    expect(run({ lists: "no" })).toEqual([3]);
+    expect(run({ lists: "no" })).toEqual([]);
+    expect(runSpearhead({ lists: "no" })).toEqual([3]);
     expect(run({ rounds: "yes" })).toEqual([1]);
   });
 
@@ -209,7 +217,7 @@ describe("sortGames", () => {
 
 describe("filterOptions", () => {
   it("lists unique values and always offers Tie", () => {
-    const options = filterOptions(all);
+    const options = filterOptions("aos", all);
     expect(options.players).toEqual(["Kurt", "Matt", "Thom"]);
     expect(options.points).toEqual([1000, 2000]);
     expect(options.winners.at(-1)).toBe("Tie");
@@ -236,7 +244,7 @@ describe("firstPlayerConfidence", () => {
 
 describe("buildAttention", () => {
   const gaps = (games: GameView[], kind: string) =>
-    buildAttention(games).find((s) => s.kind === kind)!.gaps;
+    buildAttention(games[0]?.mode === "spearhead" ? "spearhead" : "aos", games).find((s) => s.kind === kind)!.gaps;
 
   it("finds missing lists, plans and rounds in standard games", () => {
     expect(gaps(all, "missing_list").map((g) => g.subject)).toEqual(["Matt"]);
@@ -272,7 +280,7 @@ describe("buildAttention", () => {
   });
 
   it("reports nothing for a complete game", () => {
-    expect(buildAttention([g1]).flatMap((s) => s.gaps)).toEqual([]);
+    expect(buildAttention("aos", [g1]).flatMap((s) => s.gaps)).toEqual([]);
   });
 });
 

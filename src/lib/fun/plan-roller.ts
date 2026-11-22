@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "../game-scope";
 import type { Confidence } from "../../import/types";
 import type { GameView } from "../games";
 
@@ -25,11 +26,12 @@ export interface YearPlans {
 
 /** How each plan in a handbook year has been used, by match confidence. */
 export function yearPlanStatus(
+  scope: LeagueGame,
   year: string,
   planNames: string[],
   games: GameView[],
 ): YearPlans {
-  const season = games.filter((g) => g.mode === "standard" && g.handbookYear === year);
+  const season = forGame(scope, games).filter((g) => g.handbookYear === year);
   const plans = [...new Set(planNames)]
     .sort((a, b) => a.localeCompare(b))
     .map((name): PlanStatus => {

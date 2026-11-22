@@ -1,3 +1,4 @@
+import { forGame, type LeagueGame } from "./game-scope";
 import type { GameView, SeatView } from "./games";
 import type { RulesSource } from "./rules-source";
 
@@ -56,8 +57,8 @@ function buildGroup(
 }
 
 /** Compares played lists in standard games by their rules source. */
-export function compareRulesSources(games: GameView[]): RulesComparison {
-  const standard = games.filter((game) => game.mode === "standard");
+export function compareRulesSources(scope: LeagueGame, games: GameView[]): RulesComparison {
+  const standard = forGame(scope, games);
   const entries = standard.flatMap((game) =>
     game.seats
       .filter((seat) => seat.listId !== null && seat.rulesSource !== null)

@@ -1,7 +1,8 @@
+import { forGame, type LeagueGame } from "../game-scope";
 import { firstPlayerConfidence } from "../confidence";
 import type { GameView } from "../games";
 import { breakdown, tally, type BreakdownRow, type Tally } from "../stats/record";
-import { perspectives, type PlayerGame } from "../stats/scope";
+import { allPerspectives, type PlayerGame } from "../stats/scope";
 import type { RoundGame } from "./underdog";
 
 export const POINTS_LEVELS = [1000, 1250, 1500, 2000];
@@ -16,11 +17,11 @@ const average = (values: number[]) =>
 const isConfirmedPlan = (game: GameView) =>
   game.battleplan !== null && game.battleplanMatchConfidence === "High";
 
-const firstSeats = (games: GameView[]): PlayerGame[] =>
-  games
-    .filter((game) => game.firstPlayer !== null)
-    .flatMap(perspectives)
-    .filter((entry) => entry.seat.isFirst);
+const firstSeats = (scope: LeagueGame, games: GameView[]): PlayerGame[] =>
+  allPerspectives(
+    scope,
+    games.filter((game) => game.firstPlayer !== null),
+  ).filter((entry) => entry.seat.isFirst);
 
 /* First versus second turn */
 
@@ -41,8 +42,9 @@ export interface FirstTurnInsight {
   planExcluded: number;
 }
 
-export function firstTurnInsight(games: GameView[]): FirstTurnInsight {
-  const entries = firstSeats(games);
+export function firstTurnInsight(scope: LeagueGame, input: GameView[]): FirstTurnInsight {
+  const games = forGame(scope, input);
+  const entries = firstSeats(scope, games);
   const inferred = entries.filter(
     ({ game }) =>
       firstPlayerConfidence(game.firstPlayer, game.firstPlayerSource).confidence !==
@@ -54,10 +56,10 @@ export function firstTurnInsight(games: GameView[]): FirstTurnInsight {
     missing: games.length - entries.length,
     recorded: entries.length - inferred,
     inferred,
-    overall: tally(entries),
-    byFaction: breakdown(entries, (entry) => entry.seat.faction ?? "Not recorded"),
-    byPlayer: breakdown(entries, (entry) => entry.seat.player),
-    byPlan: breakdown(confirmed, ({ game }) => game.battleplan),
+    overall: tally(scope, entries),
+    byFaction: breakdown(scope, entries, (entry) => entry.seat.faction ?? "Not recorded"),
+    byPlayer: breakdown(scope, entries, (entry) => entry.seat.player),
+    byPlan: breakdown(scope, confirmed, ({ game }) => game.battleplan),
     planExcluded: entries.length - confirmed.length,
   };
 }
@@ -81,8 +83,8 @@ export interface BattleplanInsight {
   rows: BattleplanRow[];
 }
 
-export function battleplanInsight(games: GameView[]): BattleplanInsight {
-  const standard = games.filter((game) => game.mode === "standard");
+export function battleplanInsight(scope: LeagueGame, games: GameView[]): BattleplanInsight {
+  const standard = forGame(scope, games);
   const confirmed = standard.filter(isConfirmedPlan);
   const plans = [...new Set(confirmed.map((game) => game.battleplan!))];
   const rows = plans
@@ -98,9 +100,10 @@ export function battleplanInsight(games: GameView[]): BattleplanInsight {
         n: planGames.length,
         averageCombined: average(combined),
         scoredN: combined.length,
-        first: tally(firstSeats(planGames)),
+        first: tally(scope, firstSeats(scope, planGames)),
         factions: breakdown(
-          planGames.flatMap(perspectives),
+          scope,
+          allPerspectives(scope, planGames),
           (entry) => entry.seat.faction ?? "Not recorded",
         ),
       };
@@ -155,8 +158,8 @@ const hasSplit = (game: RoundGame) =>
       line.bTactics !== null,
   );
 
-export function objectivesInsight(games: RoundGame[]): ObjectivesInsight {
-  const split = games.filter(hasSplit);
+export function objectivesInsight(scope: LeagueGame, games: RoundGame[]): ObjectivesInsight {
+  const split = forGame(scope, games).filter(hasSplit);
   const totals = new Map<string, { objectives: number[]; tactics: number[] }>();
   const record = (player: string, objectives: number, tactics: number) => {
     const current = totals.get(player) ?? { objectives: [], tactics: [] };
@@ -246,8 +249,8 @@ export interface PointsLevelRow {
   players: BreakdownRow[];
 }
 
-export function pointsLevelInsight(games: GameView[]): PointsLevelRow[] {
-  const standard = games.filter((game) => game.mode === "standard");
+export function pointsLevelInsight(scope: LeagueGame, games: GameView[]): PointsLevelRow[] {
+  const standard = forGame(scope, games);
   return POINTS_LEVELS.flatMap((level) => {
     const levelGames = standard.filter((game) => game.pointsLevel === level);
     if (levelGames.length === 0) return [];
@@ -263,8 +266,8 @@ export function pointsLevelInsight(games: GameView[]): PointsLevelRow[] {
         averageScore: average(scored.flatMap((g) => g.seats.map((s) => s.score!))),
         averageCombined: average(scored.map((g) => g.seats[0].score! + g.seats[1].score!)),
         averageMargin: average(scored.map((g) => Math.abs(g.seats[0].score! - g.seats[1].score!))),
-        first: tally(firstSeats(levelGames)),
-        players: breakdown(levelGames.flatMap(perspectives), (entry) => entry.seat.player),
+        first: tally(scope, firstSeats(scope, levelGames)),
+        players: breakdown(scope, allPerspectives(scope, levelGames), (entry) => entry.seat.player),
       },
     ];
   });

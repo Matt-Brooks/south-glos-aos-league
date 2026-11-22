@@ -50,6 +50,7 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   await signIn(page);
   await page.goto("/admin/games/new");
   await page.locator('[data-ready="true"]').waitFor();
+  await page.getByTestId("game-choice").getByRole("button", { name: "Age of Sigmar" }).click();
 
   await page.getByLabel("Date played").fill("2026-11-20");
   await page.getByLabel("Points level").selectOption("1000");
@@ -99,8 +100,8 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   await expect(page.getByText("Game saved.")).toBeVisible();
 
   // A draft is private.
-  await page.goto("/games");
-  await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
+  await page.goto("/aos/games");
+  await expect(page.getByTestId("game-count")).toHaveText("Showing 20 of 20 games");
   await expect(page.getByText("Grasp of Thorns")).toHaveCount(0);
 
   await page.goto("/admin/games?status=draft");
@@ -112,9 +113,9 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   await expect(page.getByText("Game saved.")).toBeVisible();
 
   // Confirmed games update the public pages immediately.
-  await page.goto("/games");
-  await expect(page.getByTestId("game-count")).toHaveText("Showing 100 of 100 games");
-  await page.goto("/stats");
+  await page.goto("/aos/games");
+  await expect(page.getByTestId("game-count")).toHaveText("Showing 21 of 21 games");
+  await page.goto("/aos/stats");
   await expect(page.getByTestId("stats-scope")).toContainText("Based on 21 games");
   await expect(
     page.getByTestId("league-table").getByRole("row", { name: /^Matt/ }),
@@ -128,14 +129,14 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   await page.goto("/admin/games?status=confirmed");
   await page.getByRole("button", { name: "Delete Game 21" }).click();
   await expect(page).toHaveURL(/status=deleted/);
-  await page.goto("/games");
-  await expect(page.getByTestId("game-count")).toHaveText("Showing 99 of 99 games");
-  await page.goto("/stats");
+  await page.goto("/aos/games");
+  await expect(page.getByTestId("game-count")).toHaveText("Showing 20 of 20 games");
+  await page.goto("/aos/stats");
   await expect(page.getByTestId("stats-scope")).toContainText("Based on 20 games");
   await page.goto("/admin/games?status=deleted");
   await page.getByRole("button", { name: "Restore Game 21" }).click();
   await expect(page).toHaveURL(/\/admin\/games$/);
-  await page.goto("/games");
+  await page.goto("/aos/games");
   await expect(page.locator("tr", { hasText: "Grasp of Thorns" })).toBeVisible();
 
   // Leave the shared database as other tests expect it.
@@ -148,6 +149,7 @@ test("dropdowns follow the handbook and unrecognised names must be resolved", as
   await signIn(page);
   await page.goto("/admin/games/new");
   await page.locator('[data-ready="true"]').waitFor();
+  await page.getByTestId("game-choice").getByRole("button", { name: "Age of Sigmar" }).click();
 
   await page.getByLabel("Date played").fill("2026-07-03");
   await expect(page.getByLabel("Handbook year")).toHaveValue("2025-26");

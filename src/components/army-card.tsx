@@ -201,7 +201,7 @@ export function ArmyCard({
       )}
       {seat.listId !== null && (
         <Link
-          href={`/lists/${seat.listId}`}
+          href={`/aos/lists/${seat.listId}`}
           className="block text-sm underline underline-offset-2"
         >
           View full list and versions

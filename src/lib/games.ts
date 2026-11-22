@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import type { AppDb } from "../db";
 import * as schema from "../db/schema";
 import type { Confidence } from "../import/types";
 import { groupBy } from "./group";
+import { modeOf, type GameMode, type LeagueGame } from "./game-scope";
 import { fetchListCards, type TacticCardView } from "./reference/queries";
 import type { RulesSource, RulesSourceBasis } from "./rules-source";
 
@@ -46,7 +47,7 @@ export interface GameView {
   gameNumber: number | null;
   playedOn: string;
   recordedOn: string | null;
-  mode: "standard" | "spearhead";
+  mode: GameMode;
   pointsLevel: number | null;
   handbookYear: string | null;
   battleplan: string | null;
@@ -150,10 +151,19 @@ export const isPublicGame = and(
   isNull(games.deletedAt),
 );
 
-export async function fetchGames(
-  db: AppDb,
-  gameId?: number,
-): Promise<GameView[]> {
+/** One game's public games, newest first. The game is required so results can't mix. */
+export function fetchGames(db: AppDb, game: LeagueGame): Promise<GameView[]> {
+  return loadGames(db, eq(games.mode, modeOf(game)));
+}
+
+/** A public game by id, whichever game it belongs to. Pages check it matches the URL. */
+export async function fetchGameById(db: AppDb, gameId: number): Promise<GameView | null> {
+  const [game] = await loadGames(db, eq(games.id, gameId));
+  return game ?? null;
+}
+
+async function loadGames(db: AppDb, scope: SQL | undefined): Promise<GameView[]> {
+  const visible = and(isPublicGame, scope);
   const gameQuery = db
     .select({
       id: games.id,
@@ -195,6 +205,7 @@ export async function fetchGames(
       rulesSourceBasis: gamePlayers.rulesSourceBasis,
     })
     .from(gamePlayers)
+    .innerJoin(games, eq(gamePlayers.gameId, games.id))
     .innerJoin(players, eq(gamePlayers.playerId, players.id))
     .leftJoin(factions, eq(gamePlayers.factionId, factions.id))
     .leftJoin(lists, eq(gamePlayers.listId, lists.id));
@@ -205,24 +216,13 @@ export async function fetchGames(
       total: count(),
       split: count(rounds.objectives),
     })
-    .from(rounds);
+    .from(rounds)
+    .innerJoin(games, eq(rounds.gameId, games.id));
 
   const [gameRows, seatRows, roundRows, releaseRows] = await Promise.all([
-    gameQuery
-      .where(
-        gameId === undefined
-          ? isPublicGame
-          : and(isPublicGame, eq(games.id, gameId)),
-      )
-      .orderBy(desc(games.playedOn), desc(games.id)),
-    (gameId === undefined
-      ? seatQuery
-      : seatQuery.where(eq(gamePlayers.gameId, gameId))
-    ).orderBy(asc(players.name)),
-    (gameId === undefined
-      ? roundQuery
-      : roundQuery.where(eq(rounds.gameId, gameId))
-    ).groupBy(rounds.gameId),
+    gameQuery.where(visible).orderBy(desc(games.playedOn), desc(games.id)),
+    seatQuery.where(visible).orderBy(asc(players.name)),
+    roundQuery.where(visible).groupBy(rounds.gameId),
     db
       .select()
       .from(factionReleases)
@@ -265,7 +265,10 @@ export async function fetchGames(
 /** Unit and enhancement names per list, loaded only when searching. */
 export async function fetchListSearchText(
   db: AppDb,
+  game: LeagueGame,
 ): Promise<Map<number, string>> {
+  // Lists belong to Age of Sigmar games only.
+  if (game !== "aos") return new Map();
   const rows = await db
     .select({
       listId: listUnits.listId,
@@ -296,6 +299,7 @@ function rowsByGame<T extends { gameId: number }>(rows: T[]): Map<number, Omit<T
 /** Every round row, grouped by game, for round-based stats. */
 export async function fetchAllRounds(
   db: AppDb,
+  game: LeagueGame,
 ): Promise<Map<number, RoundRow[]>> {
   const rows = await db
     .select({
@@ -309,7 +313,7 @@ export async function fetchAllRounds(
     .from(rounds)
     .innerJoin(players, eq(rounds.playerId, players.id))
     .innerJoin(games, eq(rounds.gameId, games.id))
-    .where(isPublicGame)
+    .where(and(isPublicGame, eq(games.mode, modeOf(game))))
     .orderBy(asc(rounds.gameId), asc(players.name), asc(rounds.round));
 
   return rowsByGame(rows);
@@ -318,6 +322,7 @@ export async function fetchAllRounds(
 /** Every named tactic score, grouped by game. */
 export async function fetchAllTacticsScored(
   db: AppDb,
+  game: LeagueGame,
 ): Promise<Map<number, { player: string; tactic: string; round: number }[]>> {
   const rows = await db
     .select({
@@ -329,7 +334,7 @@ export async function fetchAllTacticsScored(
     .from(tacticsScored)
     .innerJoin(players, eq(tacticsScored.playerId, players.id))
     .innerJoin(games, eq(tacticsScored.gameId, games.id))
-    .where(isPublicGame)
+    .where(and(isPublicGame, eq(games.mode, modeOf(game))))
     .orderBy(asc(tacticsScored.gameId), asc(tacticsScored.round));
 
   return rowsByGame(rows);
@@ -426,7 +431,7 @@ export async function fetchGameDetail(
   db: AppDb,
   gameId: number,
 ): Promise<GameDetail | null> {
-  const [game] = await fetchGames(db, gameId);
+  const game = await fetchGameById(db, gameId);
   if (!game) return null;
 
   const listIds = [
