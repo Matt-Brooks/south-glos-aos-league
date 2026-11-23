@@ -216,8 +216,21 @@ export const listUnits = pgTable(
     isGeneral: boolean("is_general").notNull().default(false),
     isReinforced: boolean("is_reinforced").notNull().default(false),
     kind: listUnitKind("kind").notNull().default("unit"),
+    /** The canonical unit. The written name above is always kept as entered. */
+    unitId: integer("unit_id").references(() => units.id, { onDelete: "set null" }),
+    /** True on the entry where this unit first appeared in a confirmed game. */
+    firstSeen: boolean("first_seen").notNull().default(false),
+    /** The confirmed game of that first appearance. */
+    firstSeenGameId: integer("first_seen_game_id").references(() => games.id, {
+      onDelete: "set null",
+    }),
+    /** A first appearance of this loadout whose base_name had been seen before. */
+    firstSeenNewVariant: boolean("first_seen_new_variant").notNull().default(false),
   },
-  (t) => [unique("list_units_list_position_unique").on(t.listId, t.position)],
+  (t) => [
+    unique("list_units_list_position_unique").on(t.listId, t.position),
+    index("list_units_unit_idx").on(t.unitId),
+  ],
 );
 
 export const unitEnhancements = pgTable("unit_enhancements", {
@@ -462,3 +475,39 @@ export const siteSettings = pgTable(
     ),
   ],
 );
+
+export const heroSource = pgEnum("hero_source", ["unit_data", "manual"]);
+export const unitNameAliasStatus = pgEnum("unit_name_alias_status", [
+  "auto",
+  "review",
+  "confirmed",
+]);
+
+/**
+ * Canonical Age of Sigmar units. Every full entry name is its own unit, so
+ * loadouts such as "Infernal Cohort with Hashutite Spears" are separate rows.
+ */
+export const units = pgTable("units", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  name: text("name").notNull().unique(),
+  factionId: integer("faction_id").references(() => factions.id),
+  /** The text before " with ". Only for grouping variants, never for counting. */
+  baseName: text("base_name"),
+  /** Null until known. Never guessed. */
+  isHero: boolean("is_hero"),
+  heroSource: heroSource("hero_source"),
+  notes: text("notes"),
+});
+
+/** Every written spelling, matched by a key that ignores case and spacing. */
+export const unitNameAliases = pgTable("unit_name_aliases", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  aliasKey: text("alias_key").notNull().unique(),
+  aliasName: text("alias_name").notNull(),
+  unitId: integer("unit_id")
+    .notNull()
+    .references(() => units.id, { onDelete: "cascade" }),
+  /** auto: same key. review: a likely typo, waiting for an admin. confirmed: set by an admin. */
+  status: unitNameAliasStatus("status").notNull(),
+  reason: text("reason"),
+});

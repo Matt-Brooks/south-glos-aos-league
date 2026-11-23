@@ -194,7 +194,7 @@ describe("2000-only stats on made-up games", () => {
       battleFormation: null, battleFormationPoints: null, armyOfRenown: null, spellLore: "Lore",
       prayerLore: null, manifestationLore: null, manifestationLorePoints: null, factionTerrain: null,
       factionTerrainPoints: null, drops: 2, wounds: 40, tactics: [],
-      units: [{ name: `Unit ${id}`, points: 100, regimentIndex: 0, regimentName: "General's Regiment", isGeneral: true, isReinforced: false, kind: "unit", enhancements: [] }],
+      units: [{ listUnitId: 0, unitId: null, unitName: null, baseName: null, isHero: null, firstSeen: false, name: `Unit ${id}`, points: 100, regimentIndex: 0, regimentName: "General's Regiment", isGeneral: true, isReinforced: false, kind: "unit", enhancements: [] }],
     });
     const lists = [list(1, [1000]), list(2, [2000]), list(3, [1000, 2000]), list(4, [])];
     expect(listsForPoints("2000", lists).map((l) => l.id)).toEqual([2, 3]);

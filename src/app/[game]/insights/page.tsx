@@ -12,6 +12,9 @@ import {
 } from "@/components/insights/insight-card";
 import { SampleSize } from "@/components/sample-size";
 import { PointsScopeControl } from "@/components/points-scope-control";
+import { SummaryCardGroup } from "@/components/insights/summary-card";
+import { heroDataComplete, summaryCards } from "@/lib/insight-cards/summary";
+import { fetchListCardNames } from "@/lib/reference/queries";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { fetchArmyLists } from "@/lib/armies/data";
@@ -96,13 +99,14 @@ export default async function InsightsPage({
   const game = await routeGame(params);
   const admin = await isAdmin();
   const query = await searchParams;
-  const [allGames, rounds, scoredTactics, lists, defaultPoints] = await withDb((db) =>
+  const [allGames, rounds, scoredTactics, lists, defaultPoints, cardsByList] = await withDb((db) =>
     Promise.all([
       fetchGames(db, game),
       fetchAllRounds(db, game),
       fetchAllTacticsScored(db, game),
       fetchArmyLists(db, game),
       fetchDefaultPointsScope(db),
+      fetchListCardNames(db, game),
     ]),
   );
   const filters = parseStatsFilters(game, query, defaultPoints);
@@ -121,6 +125,9 @@ export default async function InsightsPage({
   const objectives = objectivesInsight(game, points, roundGames);
   const levels = pointsLevelInsight(game, points, games);
   const rules = compareRulesSources(game, points, games);
+  // Headline cards are Age of Sigmar only, since Spearhead has no lists.
+  const summary = isStandard ? summaryCards(game, points, { games, lists, cardsByList }, new Date()) : null;
+  const heroesKnown = heroDataComplete(lists);
 
   const biggestComeback = underdog.comebacks[0];
   const bestCombined = Math.max(0, ...plans.rows.map((row) => row.averageCombined ?? 0));
@@ -166,6 +173,14 @@ export default async function InsightsPage({
             ))}
           </ul>
         </aside>
+      )}
+
+      {summary && (
+        <div className="space-y-5" data-testid="summary-cards">
+          <SummaryCardGroup title="Units" cards={summary.units} heroDataComplete={heroesKnown} testId="summary-units" />
+          <SummaryCardGroup title="Lists" cards={summary.lists} heroDataComplete={heroesKnown} testId="summary-lists" />
+          <SummaryCardGroup title="Games" cards={summary.games} heroDataComplete={heroesKnown} testId="summary-games" />
+        </div>
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">

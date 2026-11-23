@@ -5,6 +5,7 @@ import type {
   PgQueryResultHKT,
 } from "drizzle-orm/pg-core";
 import * as schema from "../db/schema";
+import { syncUnits } from "../lib/units/sync";
 import { loadReference } from "./load-reference";
 import type { ImportData } from "./types";
 
@@ -401,5 +402,6 @@ export async function loadImport<T extends PgQueryResultHKT>(
     for (const batch of chunks(scoredRows)) {
       await tx.insert(tacticsScored).values(batch);
     }
+    await syncUnits(tx);
   });
 }

@@ -26,8 +26,14 @@ export async function fetchArmyLists(db: AppDb, game: LeagueGame): Promise<ArmyL
         .innerJoin(factions, eq(lists.factionId, factions.id))
         .orderBy(asc(lists.postedAt), asc(lists.id)),
       db
-        .select()
+        .select({
+          unit: listUnits,
+          unitName: schema.units.name,
+          baseName: schema.units.baseName,
+          isHero: schema.units.isHero,
+        })
         .from(listUnits)
+        .leftJoin(schema.units, eq(listUnits.unitId, schema.units.id))
         .orderBy(asc(listUnits.listId), asc(listUnits.position)),
       db.select().from(unitEnhancements).orderBy(asc(unitEnhancements.id)),
       db.select().from(listTactics).orderBy(asc(listTactics.tactic)),
@@ -56,9 +62,15 @@ export async function fetchArmyLists(db: AppDb, game: LeagueGame): Promise<ArmyL
   }
 
   const units = new Map<number, ArmyListUnit[]>();
-  for (const row of unitRows) {
+  for (const { unit: row, unitName, baseName, isHero } of unitRows) {
     const current = units.get(row.listId) ?? [];
     current.push({
+      listUnitId: row.id,
+      unitId: row.unitId,
+      unitName,
+      baseName,
+      isHero,
+      firstSeen: row.firstSeen,
       name: row.name,
       points: row.points,
       regimentIndex: row.regimentIndex,

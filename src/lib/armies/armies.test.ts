@@ -23,6 +23,12 @@ import { displayNames, nameKey, parseCopies } from "./names";
 import type { ArmyList, ArmyListUnit } from "./types";
 
 const unit = (name: string, over: Partial<ArmyListUnit> = {}): ArmyListUnit => ({
+  listUnitId: 0,
+  unitId: null,
+  unitName: null,
+  baseName: null,
+  isHero: null,
+  firstSeen: false,
   name,
   points: 100,
   regimentIndex: 1,

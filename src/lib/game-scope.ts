@@ -50,7 +50,7 @@ export function entriesForGame<T extends { game: { mode: GameMode } }>(
 }
 
 /** Sections that rely on lists or handbooks, which Spearhead doesn't have. */
-export const AOS_ONLY_SECTIONS = ["armies", "lists", "season", "plan-roller"] as const;
+export const AOS_ONLY_SECTIONS = ["armies", "lists", "units", "season", "plan-roller"] as const;
 
 const isAosOnly = (section: string) =>
   (AOS_ONLY_SECTIONS as readonly string[]).includes(section);

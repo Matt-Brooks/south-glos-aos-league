@@ -43,6 +43,13 @@
       "when": 1795463843821,
       "tag": "0005_site_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795466495430,
+      "tag": "0006_unit_normalisation",
+      "breakpoints": true
     }
   ]
 }

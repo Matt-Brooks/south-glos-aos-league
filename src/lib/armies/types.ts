@@ -5,7 +5,17 @@ export interface ArmyEnhancement {
 }
 
 export interface ArmyListUnit {
+  listUnitId: number;
+  /** As written in the list. */
   name: string;
+  /** The canonical unit, or null for a Regiment of Renown's header line. */
+  unitId: number | null;
+  unitName: string | null;
+  baseName: string | null;
+  /** Null until known. Never guessed. */
+  isHero: boolean | null;
+  /** True on the entry where this unit first appeared in a confirmed game. */
+  firstSeen: boolean;
   points: number | null;
   regimentIndex: number;
   regimentName: string;

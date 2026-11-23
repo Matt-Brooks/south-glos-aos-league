@@ -25,6 +25,14 @@ import {
 } from "@/lib/auth";
 import { parsePointsSetting } from "@/lib/points-scope";
 import { savePointsSetting } from "@/lib/site-settings";
+import {
+  confirmUnitAlias,
+  mergeUnits,
+  moveUnitAlias,
+  renameUnit,
+  setUnitHeroes,
+  splitUnitAlias,
+} from "@/lib/units/admin";
 import { confirmAlias } from "@/lib/unit-data/queries";
 import { refreshUnitData } from "@/lib/unit-data/refresh";
 import { getUnitDataSource } from "@/lib/unit-data/sources";
@@ -113,6 +121,78 @@ export async function setPointsDefaultAction(formData: FormData): Promise<void> 
   await withDb((db) => savePointsSetting(db, value, ADMIN_ACTOR));
   refreshSite();
   redirect("/admin?settings=saved");
+}
+
+/** Runs a unit change and returns to the units page with what happened. */
+async function unitChange(work: () => Promise<string>): Promise<never> {
+  let target: string;
+  try {
+    const done = await work();
+    refreshSite();
+    target = `/admin/units?done=${encodeURIComponent(done)}`;
+  } catch (error) {
+    if (!(error instanceof AdminInputError)) throw error;
+    target = `/admin/units?error=${encodeURIComponent(error.messages.join(" "))}`;
+  }
+  redirect(target);
+}
+
+/** Confirms, moves or separates one written spelling of a unit. */
+export async function unitNameAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const aliasId = positiveId(formData.get("aliasId"));
+  const op = formData.get("op");
+  if (aliasId === null) throw new Error("Invalid unit name update");
+  await unitChange(async () => {
+    if (op === "confirm") {
+      await withDb((db) => confirmUnitAlias(db, aliasId, ADMIN_ACTOR));
+      return "Name confirmed.";
+    }
+    if (op === "split") {
+      await withDb((db) => splitUnitAlias(db, aliasId, ADMIN_ACTOR));
+      return "Name made into its own unit.";
+    }
+    const unitId = positiveId(formData.get("unitId"));
+    if (op !== "move" || unitId === null) throw new Error("Invalid unit name update");
+    await withDb((db) => moveUnitAlias(db, aliasId, unitId, ADMIN_ACTOR));
+    return "Name moved.";
+  });
+}
+
+/** Renames a unit or merges it into another. */
+export async function unitAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const unitId = positiveId(formData.get("unitId"));
+  const op = formData.get("op");
+  if (unitId === null) throw new Error("Invalid unit update");
+  await unitChange(async () => {
+    if (op === "rename") {
+      const name = formData.get("name");
+      if (typeof name !== "string") throw new Error("Invalid unit update");
+      await withDb((db) => renameUnit(db, unitId, name, ADMIN_ACTOR));
+      return "Unit renamed.";
+    }
+    const intoId = positiveId(formData.get("intoId"));
+    if (op !== "merge" || intoId === null) throw new Error("Invalid unit update");
+    await withDb((db) => mergeUnits(db, unitId, intoId, ADMIN_ACTOR));
+    return "Units merged.";
+  });
+}
+
+/** Saves hero flags for the units on the form. */
+export async function unitHeroesAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const values = new Map<number, boolean | null>();
+  for (const [key, value] of formData.entries()) {
+    const match = /^hero-(\d{1,9})$/.exec(key);
+    if (!match) continue;
+    if (value !== "hero" && value !== "unit" && value !== "") throw new Error("Invalid hero flag");
+    values.set(Number(match[1]), value === "" ? null : value === "hero");
+  }
+  await unitChange(async () => {
+    const changed = await withDb((db) => setUnitHeroes(db, values, ADMIN_ACTOR));
+    return `${changed} hero ${changed === 1 ? "flag" : "flags"} saved.`;
+  });
 }
 
 export async function confirmAliasAction(formData: FormData): Promise<void> {

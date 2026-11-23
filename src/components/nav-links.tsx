@@ -11,6 +11,8 @@ const GAME_LINKS = [
   ["stats", "Stats"],
   ["head-to-head", "Head to head"],
   ["armies", "Armies"],
+  ["units", "Units"],
+  ["lists", "Lists"],
   ["insights", "Insights"],
   ["season", "Season"],
   ["plan-roller", "Plan roller"],

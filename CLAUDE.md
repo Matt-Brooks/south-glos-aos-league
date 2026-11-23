@@ -47,6 +47,14 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - The games browser and game pages always show every game. Next matchup and the plan roller are planning tools and pass `PLANNING_POINTS_SCOPE` ('all').
 - When confirmed 2000-point Age of Sigmar games reach `POINTS_DEFAULT_SWITCH_THRESHOLD` (`src/lib/config.ts`), /admin offers a switch to 2000 only. Never change the default automatically.
 
+## Units
+- Age of Sigmar only. `units` holds one canonical unit per full entry name, so each loadout ('Infernal Cohort with Hashutite Spears') is its own unit. `base_name` (text before ' with ') is only for the 'Group variants' toggle on `/aos/units` and the 'Variant of' note, never for counting, cards or first appearances.
+- `unit_name_aliases` maps every written spelling to a unit. (`unit_aliases` is the separate table that matches names to hover-card unit data.) Names merge automatically only when `unitKey` matches (case, spacing, apostrophes). A likely typo joins the closest unit with status `review` and shows in /admin/units until an admin confirms, separates or moves it. Never create or merge units silently.
+- `list_units.name` always keeps the text as written. `unit_id`, `first_seen`, `first_seen_game_id` and `first_seen_new_variant` are derived by `syncUnits` (`src/lib/units/sync.ts`), which runs after imports, admin game and list saves, deletes and restores, and unit data refreshes. It never undoes an admin's decision. `pnpm units:sync` runs it by hand and prints the review report.
+- First appearance: the earliest confirmed game whose list includes the unit, by date played, ties to the lower game number. Both players count if they debut a unit in the same game.
+- `is_hero` comes from unit data's HERO keyword where a unit matches, otherwise an admin sets it on /admin/units. Manual flags win. Never guess. Cards that depend on it show 'Hero data incomplete' until every unit is classified.
+- Unit and list cards (`src/lib/insight-cards/summary.ts`) and the units page count lists matched with High or Medium confidence (`isUsableMatch`). Each card returns null when it has no data, and the page leaves it out.
+
 ## Public and admin views
 - The data keeps every confidence value and note. This only controls what is displayed.
 - The public sees no confidence labels, match or parser notes, sources, or 'inferred' markers. High and Medium matches show nothing.
@@ -115,4 +123,5 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - `pnpm seed --force`: overwrite existing games and lists from data/, undoing admin edits to them. Status, soft deletes, screenshots, the audit log and manual rules sources are kept
 - `pnpm seed --dry-run`: validate data/ and print the summary without a database
 - `pnpm units:refresh`: load the latest unit data commit and log what changed (`--force` reloads the same commit)
+- `pnpm units:sync`: match list entries to units, refresh first appearances and print the name review report
 - `pnpm db:generate`: regenerate the SQL in drizzle/ after a schema change (the importer tests run against it)

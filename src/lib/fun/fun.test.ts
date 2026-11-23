@@ -335,7 +335,7 @@ describe("season recap", () => {
       battleFormation: null, battleFormationPoints: null, armyOfRenown: null, spellLore: null,
       prayerLore: null, manifestationLore: null, manifestationLorePoints: null, factionTerrain: null,
       factionTerrainPoints: null, drops: 2, wounds: null, tactics: [],
-      units: names.map((name) => ({ name, points: 100, regimentIndex: 0, regimentName: "R", isGeneral: false, isReinforced: false, kind: "unit" as const, enhancements: [] })),
+      units: names.map((name) => ({ listUnitId: 0, unitId: null, unitName: null, baseName: null, isHero: null, firstSeen: false, name, points: 100, regimentIndex: 0, regimentName: "R", isGeneral: false, isReinforced: false, kind: "unit" as const, enhancements: [] })),
     });
     const g1 = game(["Matt", 50], ["Kurt", 40], { battleplan: "Sure", battleplanMatchConfidence: "High" });
     g1.seats[0] = { ...g1.seats[0], listId: 1, listMatchConfidence: "High" };

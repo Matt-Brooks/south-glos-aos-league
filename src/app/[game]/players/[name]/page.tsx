@@ -11,6 +11,9 @@ import { SampleSize } from "@/components/sample-size";
 import { RoundAverageChart } from "@/components/stats-charts";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
+import { SummaryCardTile } from "@/components/insights/summary-card";
+import { fetchArmyLists } from "@/lib/armies/data";
+import { signatureUnit } from "@/lib/insight-cards/summary";
 import { withDb } from "@/db";
 import { factionColour } from "@/lib/design/factions";
 import { formatAverage } from "@/lib/format";
@@ -89,12 +92,14 @@ export default async function PlayerPage({
   const player = decodeName((await params).name);
   const query = await searchParams;
   const other = otherGame(game);
-  const [allGames, rounds, otherGames, defaultPoints] = await withDb((db) =>
+  const [allGames, rounds, otherGames, defaultPoints, lists] = await withDb((db) =>
     Promise.all([
       fetchGames(db, game),
       fetchAllRounds(db, game),
       fetchGames(db, other),
       fetchDefaultPointsScope(db),
+      // Lists are Age of Sigmar only.
+      game === "aos" ? fetchArmyLists(db, game) : Promise.resolve([]),
     ]),
   );
   const filters = parseStatsFilters(game, query, defaultPoints);
@@ -111,6 +116,7 @@ export default async function PlayerPage({
   const isStandard = game === "aos";
   const stats = profile.rounds;
   const awards = computeAwards({ scope: game, points, games, roundsByGame: rounds });
+  const signature = game === "aos" ? signatureUnit(game, points, { games, lists, cardsByList: new Map() }, player) : null;
   const rating = eloHistory(game, points, games).final.find((row) => row.player === player)?.rating ?? null;
   const topFaction = profile.byFaction[0]
     ? { name: profile.byFaction[0].key, n: profile.byFaction[0].tally.n }
@@ -162,6 +168,12 @@ export default async function PlayerPage({
           topFaction={topFaction}
           awards={awards}
         />
+      )}
+
+      {signature && (
+        <div className="max-w-xs">
+          <SummaryCardTile card={signature} heroDataComplete />
+        </div>
       )}
 
       <Section title="Overall">

@@ -10,6 +10,7 @@ import {
   type ReferenceOptions,
 } from "../reference/resolve";
 import { defaultRulesSource } from "../rules-source";
+import { syncUnits } from "../units/sync";
 import {
   ROUND_NUMBERS,
   emptyRounds,
@@ -449,6 +450,7 @@ export async function saveGame(
       before,
       after: await gameSnapshot(tx, id),
     });
+    await syncUnits(tx);
     return id;
   });
 }
@@ -471,6 +473,7 @@ export async function setGameDeleted(
       before: { deletedAt: row.deletedAt },
       after: { deletedAt },
     });
+    await syncUnits(tx);
   });
 }
 
@@ -563,6 +566,7 @@ export async function saveList(
         text,
       },
     });
+    await syncUnits(tx);
   });
 }
 

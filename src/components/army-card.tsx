@@ -4,6 +4,7 @@ import { ListMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
 import { TacticCards } from "@/components/tactic-cards";
 import { FactionName } from "@/components/ui/badge";
+import { FirstAppearanceBadge } from "@/components/units/first-appearance-badge";
 import { UnitLabel } from "@/components/units/unit-label";
 import { factionColour } from "@/lib/design/factions";
 import type { Army, ArmyUnit, SeatView } from "@/lib/games";
@@ -62,6 +63,7 @@ function Unit({
           {unit.isReinforced && (
             <span className="ml-1.5 text-xs text-muted">Reinforced</span>
           )}
+          {unit.firstSeen && <FirstAppearanceBadge info={unit.firstSeen} />}
         </span>
         {unit.points !== null && (
           <span className="shrink-0 font-display tabular-nums">{unit.points}</span>

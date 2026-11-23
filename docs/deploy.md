@@ -61,7 +61,7 @@ pnpm seed
 Remove-Item Env:DATABASE_URL, Env:DATABASE_URL_UNPOOLED
 ```
 
-`pnpm seed` is safe to repeat. It updates reference data and adds new games and lists, and leaves existing ones alone. **Don't use `pnpm seed --force` on live** unless you mean to replace admin edits with the contents of `data/`.
+`pnpm seed` is safe to repeat. It updates reference data and adds new games and lists, and leaves existing ones alone. It also matches every list entry to a unit and works out first appearances, so run it after a migration that adds the unit tables. `pnpm units:sync` does only that step and prints the name review report. **Don't use `pnpm seed --force` on live** unless you mean to replace admin edits with the contents of `data/`.
 
 ## Reference data
 
