@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
 import { isAdmin } from "@/lib/session";
@@ -52,6 +53,15 @@ export default async function RootLayout({
         <div id="content" tabIndex={-1} className="outline-none">
           {children}
         </div>
+        <footer className="mx-auto mt-section max-w-6xl border-t border-line px-4 py-4 text-xs text-muted">
+          <p className="flex flex-wrap justify-between gap-2">
+            <span>{SITE_NAME}</span>
+            {/* Admin is only in the main navigation once signed in. */}
+            <Link href="/admin" className="underline underline-offset-2 hover:text-foreground">
+              {admin ? "Admin" : "Admin sign in"}
+            </Link>
+          </p>
+        </footer>
       </body>
     </html>
   );

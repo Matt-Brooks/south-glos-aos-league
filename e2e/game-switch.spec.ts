@@ -12,7 +12,7 @@ async function firstSpearheadGameId(page: Page): Promise<string> {
 test("the switch is on every kind of page and marks the selected game", async ({ page }) => {
   for (const [path, selected] of [
     ["/aos", "Age of Sigmar"],
-    ["/spearhead/stats", "Spearhead"],
+    ["/spearhead/insights", "Spearhead"],
     ["/aos/this-page-does-not-exist", "Age of Sigmar"],
     ["/admin", "Age of Sigmar"],
   ]) {
@@ -47,15 +47,17 @@ test("the root goes to the last game chosen, which stays in the URL", async ({ p
   await page.goto("/");
   await expect(page).toHaveURL(/\/spearhead$/);
   // A shared link always wins over the cookie.
-  await page.goto("/aos/stats");
+  await page.goto("/aos/insights");
   await expect(page.getByTestId("stats-scope")).toContainText("Based on 20 games");
 });
 
 test("old links reach the matching page", async ({ page }) => {
   for (const [from, to] of [
-    ["/stats", /\/aos\/stats$/],
-    ["/stats?handbook=2026-27", /\/aos\/stats\?handbook=2026-27$/],
-    ["/stats?mode=spearhead", /\/spearhead\/stats/],
+    // Stats became Insights, and old Stats links still arrive there with their filters.
+    ["/stats", /\/aos\/insights$/],
+    ["/aos/stats", /\/aos\/insights$/],
+    ["/stats?handbook=2026-27", /\/aos\/insights\?handbook=2026-27$/],
+    ["/stats?mode=spearhead", /\/spearhead\/insights/],
     ["/head-to-head?mode=spearhead", /\/spearhead\/head-to-head/],
     ["/games/12", /\/aos\/games\/12$/],
     ["/lists/1", /\/aos\/lists\/1$/],
@@ -88,11 +90,11 @@ test("Spearhead hides what it doesn't have", async ({ page }) => {
   for (const name of ["Armies", "Season", "Plan roller"]) {
     await expect(nav.getByRole("link", { name })).toHaveCount(0);
   }
-  for (const path of ["armies", "season", "plan-roller", "lists/1"]) {
+  for (const path of ["armies", "season", "plan-roller", "lists", "lists/1", "units"]) {
     expect((await page.goto(`/spearhead/${path}`))?.status(), path).toBe(404);
   }
 
-  await page.goto("/spearhead/stats");
+  await page.goto("/spearhead/insights");
   await expect(page.getByRole("heading", { name: "Battleplans" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Battle tactic cards" })).toHaveCount(0);
 
@@ -127,8 +129,8 @@ test("a profile links to the same player in the other game only if they played i
 
   await page.goto("/spearhead/players/Ben");
   await expect(page.getByTestId("other-game-link")).toHaveCount(0);
-  await page.goto("/aos/stats");
-  await expect(page.getByTestId("league-table").getByRole("link", { name: "Ben", exact: true })).toHaveCount(0);
+  await page.goto("/aos/players");
+  await expect(page.getByTestId("players-table").getByRole("link", { name: "Ben", exact: true })).toHaveCount(0);
 });
 
 test("an unknown game is not found", async ({ page }) => {

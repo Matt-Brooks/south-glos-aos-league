@@ -10,7 +10,7 @@ import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { withDb } from "@/db";
 import { fetchArmyLists } from "@/lib/armies/data";
-import { formatDate, formatSigned } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { seasonRecap, type Favourite } from "@/lib/fun/season";
 import { fetchAllRounds, fetchGames } from "@/lib/games";
 import { fetchDefaultPointsScope } from "@/lib/site-settings";
@@ -107,7 +107,7 @@ export default async function SeasonPage({
         <RecordTable
           heading="Player"
           testId="season-table"
-          rows={recap.table.map((row) => ({
+          rows={[...recap.table].sort((a, b) => a.player.localeCompare(b.player)).map((row) => ({
             key: row.player,
             tally: row.tally,
             href: statsHref(`/players/${encodeURIComponent(row.player)}`, { ...filters, handbook: year }),
@@ -115,26 +115,7 @@ export default async function SeasonPage({
         />
       </Section>
 
-      <Section title="Rating changes" testId="season-ratings">
-        <p className="text-xs text-muted">
-          Ratings carry over between seasons, so these can differ from the Stats page filtered to one year,
-          which restarts everyone at 1000.
-        </p>
-        <ul className="divide-y divide-line text-sm">
-          {recap.ratings.map((row) => (
-            <li key={row.player} data-testid={`rating-${row.player}`} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-              <span className="font-medium">{row.player}</span>
-              <span className="flex items-center gap-2 tabular-nums">
-                {Math.round(row.start)} to {Math.round(row.end)}
-                <span className="font-semibold">{formatSigned(row.change)}</span>
-                <SampleSize n={row.n} compact />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <Section title="Best game" testId="season-best-game">
+      <Section title="Game of the season" testId="season-best-game">
         <p className="text-xs text-muted">
           Most lead changes, then the closest result, from the {recap.gamesWithRounds} of {recap.games} games with
           all five rounds recorded.

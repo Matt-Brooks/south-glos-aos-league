@@ -21,11 +21,8 @@ export function PlayerCard({
   const earned = awards.filter((award) => award.holders.some((h) => h.player === player));
   return (
     <section data-testid="player-card" className="space-y-3 rounded-xl border-2 border-ember p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-bold">{player}</h2>
-        {rating !== null && <p className="text-sm">Rating <span className="font-bold tabular-nums">{Math.round(rating)}</span></p>}
-      </div>
-      <dl className="grid grid-cols-3 gap-2 text-sm">
+      <h2 className="text-xl font-bold">{player}</h2>
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
         <div>
           <dt className="text-xs text-muted">Record</dt>
           <dd className="font-semibold tabular-nums">{overall.wins}-{overall.losses}-{overall.ties}</dd>
@@ -40,6 +37,13 @@ export function PlayerCard({
           <dd className="font-semibold break-words">{topFaction?.name ?? "None"}</dd>
           {topFaction && <dd><SampleSize n={topFaction.n} compact /></dd>}
         </div>
+        {/* Elo appears only here, as one small figure for this player. */}
+        {rating !== null && (
+          <div data-testid="player-rating">
+            <dt className="text-xs text-muted">Elo rating</dt>
+            <dd className="font-semibold tabular-nums">{Math.round(rating)}</dd>
+          </div>
+        )}
       </dl>
       <p className="text-sm" data-testid="awards-earned">
         {earned.length === 0

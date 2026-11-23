@@ -4,7 +4,10 @@ import { signIn } from "./helpers";
 const PUBLIC_PAGES = [
   "/aos",
   "/aos/games",
-  "/aos/stats",
+  "/aos/players",
+  "/aos/factions",
+  "/aos/lists",
+  "/aos/units",
   "/aos/head-to-head",
   "/aos/armies",
   "/aos/armies?faction=Stormcast%20Eternals",
@@ -18,7 +21,7 @@ const PUBLIC_PAGES = [
   "/aos/lists/1",
   "/spearhead",
   "/spearhead/games",
-  "/spearhead/stats",
+  "/spearhead/players",
   "/spearhead/insights",
   "/spearhead/head-to-head",
   "/spearhead/players/Matt",
@@ -111,9 +114,12 @@ test.describe("signed in as admin", () => {
     expect((await page.goto("/aos/needs-attention"))?.status()).toBe(200);
     await expect(page.getByTestId("gap-count")).toBeVisible();
     await expect(page.getByTestId("admin-view")).toBeVisible();
+    // It lives in the admin bar, and Admin joins the main navigation once signed in.
+    await page.goto("/admin");
     await expect(
-      page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Needs attention" }),
+      page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Needs attention" }),
     ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Admin" })).toBeVisible();
     expect((await page.goto("/spearhead/needs-attention"))?.status()).toBe(200);
   });
 

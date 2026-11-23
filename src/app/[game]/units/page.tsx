@@ -35,11 +35,11 @@ function Row({ row, indent }: { row: UnitRow; indent?: boolean }) {
           {row.baseName && !indent && <span className="block">Variant of {row.baseName}</span>}
         </span>
       </th>
+      <td className={td}>{row.timesPlayed}</td>
+      <td className={td}>{row.timesReinforced}</td>
       <td className="px-2 py-1.5 text-left text-xs">
         {row.firstSeen ? <FirstSeen info={row.firstSeen} /> : <span className="text-muted">–</span>}
       </td>
-      <td className={td}>{row.timesPlayed}</td>
-      <td className={td}>{row.timesReinforced}</td>
       <td className="px-2 py-1.5 text-left text-xs">
         {row.players.map((p) => `${p.player} (${p.n})`).join(", ")}
       </td>
@@ -160,9 +160,9 @@ export default async function UnitsPage({
             <thead className="border-b border-line-strong text-xs">
               <tr>
                 <th scope="col" className="px-2 py-1.5 text-left font-semibold">Unit</th>
-                <th scope="col" className="px-2 py-1.5 text-left font-semibold">First appearance</th>
                 <th scope="col" className={th}>Played</th>
                 <th scope="col" className={th}>Reinforced</th>
+                <th scope="col" className="px-2 py-1.5 text-left font-semibold">First appearance</th>
                 <th scope="col" className="px-2 py-1.5 text-left font-semibold">Played by</th>
               </tr>
             </thead>

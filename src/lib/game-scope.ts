@@ -64,7 +64,8 @@ export function switchTarget(pathname: string, target: LeagueGame): string {
   const [, current, section] = pathname.split("/");
   if (!parseGame(current) || !section) return gamePath(target);
   if (target === "spearhead" && isAosOnly(section)) return gamePath(target);
-  if (section === "players" || section === "factions") return gamePath(target, "/stats");
+  // Players and factions differ between games, so a detail page goes to the index.
+  if (section === "players" || section === "factions") return gamePath(target, `/${section}`);
   if (section === "share") return gamePath(target, "/games");
   return gamePath(target, `/${section}`);
 }

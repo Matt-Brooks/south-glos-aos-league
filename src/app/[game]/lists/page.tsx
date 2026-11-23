@@ -21,7 +21,7 @@ const one = (value: string | string[] | undefined) =>
 
 const control = "w-full rounded-control border border-line-strong bg-surface px-2 py-1.5 text-sm";
 
-/** Every list played in a confirmed game. Like the games browser, it shows every points level. */
+/** Every list played in a confirmed game, with its units. Like the games browser, it shows every points level. */
 export default async function ListsPage({
   params,
   searchParams,
@@ -103,18 +103,29 @@ export default async function ListsPage({
       {shown.length === 0 ? (
         <EmptyState title="No lists match">Try a different search or clear the filters.</EmptyState>
       ) : (
-        <ul className="space-y-3" data-testid="lists">
+        <ul className="grid items-start gap-3 lg:grid-cols-2" data-testid="lists">
           {shown.map(({ list, played }) => {
-            const debuts = list.units.filter((unit) => firstSeen.has(unit.listUnitId));
+            // Each unit once, in list order, with how many were taken.
+            const units = new Map<string, { name: string; copies: number; entryId: number | null }>();
+            for (const unit of list.units) {
+              if (unit.kind === "renown_regiment") continue;
+              const current = units.get(unit.name) ?? { name: unit.name, copies: 0, entryId: null };
+              current.copies++;
+              if (current.entryId === null && firstSeen.has(unit.listUnitId)) current.entryId = unit.listUnitId;
+              units.set(unit.name, current);
+            }
             return (
-              <li key={list.id} className="plate space-y-1.5 p-3" data-testid={`list-${list.id}`}>
-                <Link href={gamePath(game, `/lists/${list.id}`)} className="font-semibold break-words underline underline-offset-2">
-                  {list.name}
-                </Link>
+              <li key={list.id} className="plate space-y-2 p-3" data-testid={`list-${list.id}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <Link href={gamePath(game, `/lists/${list.id}`)} className="font-semibold break-words underline underline-offset-2">
+                    {list.name}
+                  </Link>
+                  <span className="font-display text-lg font-semibold tabular-nums">{list.points} pts</span>
+                </div>
                 <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
                   <span>{list.player ?? "Unknown player"}</span>
                   <FactionName faction={list.faction} />
-                  <span>{list.points} points</span>
+                  {list.battleFormation && <span data-testid="battle-formation">{list.battleFormation}</span>}
                 </p>
                 {played.length > 0 && (
                   <p className="text-xs text-muted">
@@ -130,16 +141,16 @@ export default async function ListsPage({
                     ))}
                   </p>
                 )}
-                {debuts.length > 0 && (
-                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="First appearances">
-                    {debuts.map((unit) => (
-                      <li key={unit.listUnitId}>
-                        {unit.name}
-                        <FirstAppearanceBadge info={firstSeen.get(unit.listUnitId)!} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ul className="flex flex-wrap gap-x-1.5 gap-y-1 border-t border-line pt-2 text-sm" aria-label={`Units in ${list.name}`}>
+                  {[...units.values()].map((unit, index) => (
+                    <li key={unit.name} className="break-words">
+                      {index > 0 && <span aria-hidden="true" className="mr-1.5 text-muted">·</span>}
+                      {unit.copies > 1 && <span className="text-muted">{unit.copies}× </span>}
+                      {unit.name}
+                      {unit.entryId !== null && <FirstAppearanceBadge info={firstSeen.get(unit.entryId)!} />}
+                    </li>
+                  ))}
+                </ul>
               </li>
             );
           })}

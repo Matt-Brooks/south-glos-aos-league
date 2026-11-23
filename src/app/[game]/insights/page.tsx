@@ -40,6 +40,8 @@ import {
 } from "@/lib/insight-cards/underdog";
 import { compareRulesSources, type RulesGroup } from "@/lib/insights";
 import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { UsageTable } from "@/components/usage-table";
+import { battleplanUsage, tacticCardUsage } from "@/lib/stats/reference-usage";
 import type { BreakdownRow } from "@/lib/stats/record";
 import {
   handbookYears,
@@ -125,8 +127,10 @@ export default async function InsightsPage({
   const objectives = objectivesInsight(game, points, roundGames);
   const levels = pointsLevelInsight(game, points, games);
   const rules = compareRulesSources(game, points, games);
-  // Headline cards are Age of Sigmar only, since Spearhead has no lists.
-  const summary = isStandard ? summaryCards(game, points, { games, lists, cardsByList }, new Date()) : null;
+  // Spearhead has no lists, so only its game cards have data.
+  const summary = summaryCards(game, points, { games, lists, cardsByList }, new Date());
+  const planUsage = battleplanUsage(game, points, games);
+  const cardUsage = tacticCardUsage(game, points, games, cardsByList);
   const heroesKnown = heroDataComplete(lists);
 
   const biggestComeback = underdog.comebacks[0];
@@ -164,6 +168,9 @@ export default async function InsightsPage({
       <h1 className="page-title">Insights</h1>
       <PointsScopeControl game={game} path="/insights" params={query} points={points} fullPointsGames={games.length} />
       <StatsFilterBar path="/insights" filters={filters} handbooks={handbookYears(game, allGames)} />
+      <p className="text-sm text-muted" data-testid="stats-scope">
+        Based on {gameCount(games.length)}
+      </p>
       {admin && (
         <aside className="space-y-1 rounded-lg bg-raised px-3 py-2.5 text-sm" data-testid="coverage">
           <AdminView show />
@@ -680,10 +687,54 @@ export default async function InsightsPage({
         )}
       </div>
 
+      {isStandard && (
+        <>
+          <section className="space-y-2">
+            <h2 className="section-title">Battleplans</h2>
+            <p className="text-xs text-muted" data-testid="plan-usage-note">
+              From <SampleSize n={planUsage.n} />. Every game has one winner, so win rate here is how often the first player won.
+              {admin && ` Uses High-confidence plans only. ${planUsage.excluded} with an uncertain or unknown plan are not counted, and ${planUsage.inferredFirst} counted games have an inferred first player.`}
+            </p>
+            <UsageTable heading="Battleplan" recordHeading="First player W-L-T" rows={planUsage.rows} testId="plan-usage" />
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="section-title">Battle tactic cards</h2>
+            <p className="text-xs text-muted" data-testid="card-usage-note">
+              From {cardUsage.n} {cardUsage.n === 1 ? "army" : "armies"}.{" "}
+              {admin && `Uses High-confidence lists with two recorded cards. ${cardUsage.excluded} others are not counted. `}
+              {cardUsage.mirrorGames > 0 && `Win rates leave out ${cardUsage.mirrorGames} cases where both players took the same card.`}
+            </p>
+            <UsageTable heading="Card" recordHeading="W-L-T" rows={cardUsage.rows} testId="card-usage" />
+          </section>
+        </>
+      )}
+
+      <nav aria-label="More" className="space-y-2 border-t border-line pt-4" data-testid="more-links">
+        <h2 className="section-title">More</h2>
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {(isStandard
+            ? [
+                ["/season", "Season recap"],
+                ["/armies", "Army analysis"],
+                ["/plan-roller", "Plan roller"],
+                ["/next-matchup", "Next matchup"],
+              ]
+            : [["/next-matchup", "Next matchup"]]
+          ).map(([href, label]) => (
+            <li key={href}>
+              <Link href={gamePath(game, href)} className="inline-block rounded-control border border-line-strong px-3 py-1.5 hover:text-ember-soft">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {!isStandard && (
         <p className="text-sm text-muted" data-testid="spearhead-note">
-          Spearhead games have no round scores, lists, battleplans or points levels, so only the
-          first-turn insight applies.
+          Spearhead games have no round scores, lists, battleplans or points levels, so the round, list
+          and plan insights don&apos;t apply.
         </p>
       )}
     </main>

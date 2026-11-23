@@ -80,7 +80,7 @@ function topValue(values: string[][]): { name: string; count: number; tied: numb
   return { name, count, tied: ranked.filter(([, n]) => n === count).length - 1 };
 }
 
-const jointNote = (tied: number) => (tied > 0 ? `, joint top with ${plural(tied, "other")}` : "");
+const jointNote = (tied: number) => (tied > 0 ? `, level with ${plural(tied, "other")}` : "");
 
 /* Units */
 

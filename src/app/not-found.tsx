@@ -14,7 +14,7 @@ export default function NotFound() {
       <div className="flex flex-wrap justify-center gap-2">
         <GameLink className="rounded bg-ember px-4 py-2 text-sm font-medium text-on-ember">Home</GameLink>
         <GameLink path="/games" className="rounded-control border border-line-strong px-4 py-2 text-sm font-medium">All games</GameLink>
-        <GameLink path="/stats" className="rounded-control border border-line-strong px-4 py-2 text-sm font-medium">Stats</GameLink>
+        <GameLink path="/insights" className="rounded-control border border-line-strong px-4 py-2 text-sm font-medium">Insights</GameLink>
       </div>
     </main>
   );

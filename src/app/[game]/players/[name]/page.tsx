@@ -132,8 +132,8 @@ export default async function PlayerPage({
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
-        <Link href={statsHref("/stats", filters)} className="text-sm underline underline-offset-2">
-          All stats
+        <Link href={statsHref("/players", filters)} className="text-sm underline underline-offset-2">
+          All players
         </Link>
         <h1 className="page-title">{player}</h1>
         <AdminView show={admin} />

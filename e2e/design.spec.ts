@@ -1,12 +1,44 @@
 import { expect, test } from "@playwright/test";
 
-test("the home hero shows the league, standings and latest result", async ({ page }) => {
+test("the home page leads with tracking, then insights, then a small standings strip", async ({ page }) => {
   await page.goto("/aos");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("South Gloucestershire");
-  await expect(page.getByTestId("hero-leader")).toContainText("Matt");
   await expect(page.getByTestId("hero-games")).toContainText("20");
-  await expect(page.getByTestId("home-latest")).toContainText("Game 20");
-  await expect(page.getByTestId("home-table")).toContainText("8-2-0");
+  await expect(page.getByTestId("hero-lists")).toContainText("37");
+  await expect(page.getByTestId("hero-latest")).toContainText("Game 20");
+  await expect(page.getByRole("checkbox", { name: "Include all points levels" })).toBeVisible();
+
+  const latest = page.getByTestId("home-latest");
+  await expect(latest.locator("article")).toHaveCount(4);
+  await expect(latest.locator("article").first()).toContainText("Game 20");
+  await expect(latest.getByText(/pts$/).first()).toBeVisible();
+  await expect(latest.getByTestId("first-appearance").first()).toBeVisible();
+
+  const insights = page.getByTestId("home-insights").locator("a[data-testid^='summary-']");
+  const ids = await insights.evaluateAll((cards) => cards.slice(0, 5).map((card) => card.getAttribute("data-testid")));
+  expect(ids).toEqual([
+    "summary-most-taken-unit",
+    "summary-newest-unit",
+    "summary-leanest-winning-list",
+    "summary-hero-share",
+    "summary-reinforced-share",
+  ]);
+  await expect(page.getByTestId("home-standings")).toContainText("8-2-0");
+
+  // Sections come in this order.
+  const order = await page.locator("[data-testid^='home-']").evaluateAll((sections) =>
+    sections.map((section) => section.getAttribute("data-testid")).filter((id) => id !== "home-browse"),
+  );
+  expect(order).toEqual(["home-hero", "home-latest", "home-insights", "home-standings"]);
+});
+
+test("games and lists are one click from the home page", async ({ page }) => {
+  await page.goto("/aos");
+  await page.getByTestId("home-browse").getByRole("link", { name: "Browse lists" }).click();
+  await expect(page).toHaveURL(/\/aos\/lists$/);
+  await page.goto("/aos");
+  await page.getByTestId("home-browse").getByRole("link", { name: "Browse games" }).click();
+  await expect(page).toHaveURL(/\/aos\/games$/);
 });
 
 test.describe("with reduced motion", () => {
@@ -20,45 +52,6 @@ test.describe("with reduced motion", () => {
     );
     expect(animated).toBe(0);
   });
-});
-
-test("the Elo chart has tooltips, zoom, keyboard control and click-through", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/aos/stats");
-  await page.waitForLoadState("networkidle");
-  const chart = page.getByTestId("elo-explorer");
-  const slider = chart.getByRole("slider");
-  await slider.scrollIntoViewIfNeeded();
-
-  const box = (await slider.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page.getByTestId("elo-tooltip")).toContainText(/Game \d+/);
-  await page.mouse.move(0, 0);
-
-  await chart.getByRole("button", { name: "Last 5" }).click();
-  await expect(chart.getByText("Showing 5 of 20 games")).toBeVisible();
-  await chart.getByRole("button", { name: "All", exact: true }).click();
-  await expect(chart.getByText("Showing 20 of 20 games")).toBeVisible();
-
-  await slider.focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(slider).toHaveAttribute("aria-valuetext", /^Game 19:/);
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/aos\/games\/\d+$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Game 19" })).toBeVisible();
-});
-
-test("a tap on the Elo chart shows a link to the game on a phone", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  const page = await context.newPage();
-  await page.goto("/aos/stats");
-  await page.waitForLoadState("networkidle");
-  const slider = page.getByTestId("elo-explorer").getByRole("slider");
-  await slider.scrollIntoViewIfNeeded();
-  const box = (await slider.boundingBox())!;
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 20);
-  await expect(page.getByTestId("elo-tooltip").getByRole("link", { name: "Open game" })).toBeVisible();
-  await context.close();
 });
 
 test("the running score chart highlights its table", async ({ page }) => {

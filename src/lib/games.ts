@@ -75,6 +75,8 @@ export interface ArmyUnit {
   kind: "unit" | "renown_regiment" | "renown_unit";
   /** The canonical unit's name. `name` stays exactly as the list wrote it. */
   unitName: string | null;
+  /** Null until known. Never guessed. */
+  isHero: boolean | null;
   /** Set on the entry where this unit first appeared in a confirmed game. */
   firstSeen: FirstSeenInfo | null;
   enhancements: {
@@ -371,9 +373,13 @@ export async function fetchArmies(
     fetchFirstSeen(db, listIds),
     canonicalIds.length === 0
       ? []
-      : db.select({ id: units.id, name: units.name }).from(units).where(inArray(units.id, canonicalIds)),
+      : db
+          .select({ id: units.id, name: units.name, isHero: units.isHero })
+          .from(units)
+          .where(inArray(units.id, canonicalIds)),
   ]);
   const canonicalName = new Map(canonical.map((unit) => [unit.id, unit.name]));
+  const heroFlag = new Map(canonical.map((unit) => [unit.id, unit.isHero]));
   const unitIds = unitRows.map((unit) => unit.id);
   const enhancementRows =
     unitIds.length === 0
@@ -409,6 +415,7 @@ export async function fetchArmies(
         isReinforced: unit.isReinforced,
         kind: unit.kind,
         unitName: unit.unitId === null ? null : (canonicalName.get(unit.unitId) ?? null),
+        isHero: unit.unitId === null ? null : (heroFlag.get(unit.unitId) ?? null),
         firstSeen: firstSeen.get(unit.id) ?? null,
         enhancements: (enhancementsByUnit.get(unit.id) ?? [])
           .map((e) => ({

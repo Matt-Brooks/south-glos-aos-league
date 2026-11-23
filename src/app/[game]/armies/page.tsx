@@ -166,7 +166,7 @@ export default async function ArmiesPage({
           cards={pairs.labels.map((label) => unitCardProps(unitIndex, label, { faction }))}
         />
         <div>
-          <h3 className="text-sm font-semibold">Top 10 pairs</h3>
+          <h3 className="text-sm font-semibold">10 most common pairs</h3>
           {pairs.pairs.length === 0 ? (
             <p className="text-sm text-muted">No pairs to show.</p>
           ) : (

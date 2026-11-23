@@ -15,7 +15,7 @@ export function PointsScopeControl({
   fullPointsGames,
 }: {
   game: LeagueGame;
-  /** The page path without the game prefix, such as "/stats". */
+  /** The page path without the game prefix, such as "/insights". */
   path: string;
   params: Record<string, string | string[] | undefined>;
   points: PointsScope;

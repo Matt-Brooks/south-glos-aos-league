@@ -3,6 +3,8 @@ import { factionColour } from "@/lib/design/factions";
 import { gamePath } from "@/lib/game-scope";
 import type { Metadata } from "next";
 import { MatrixTable } from "@/components/matrix-table";
+import { RecordCards } from "@/components/record-cards";
+import { leagueRecords } from "@/lib/stats/league";
 import { SampleSize } from "@/components/sample-size";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
@@ -90,6 +92,8 @@ export default async function HeadToHeadPage({
         />
       </section>
       )}
+
+      <RecordCards game={game} records={leagueRecords(game, points, games)} />
     </main>
   );
 }

@@ -30,6 +30,15 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Unit hover data comes from opengameproject/aos-data, which states no licence. The owner accepted that risk on 2026-11-21 (see docs/unit-data-audit.md). Keep the attribution footer on any page showing it, and never claim a licence the source doesn't state.
 - Unit data refreshes only when run by hand or from /admin. Never schedule it. All source-specific code stays behind `UnitDataSource` in `src/lib/unit-data`.
 
+## Positioning
+- The site is a tracker with fun insights first. Competitive figures stay available but are never featured. Never remove data or calculations to achieve this, only change what is prominent.
+- Navigation order: Games, Lists, Units, Insights, Factions, Players, Head to head, then Admin only when signed in (the footer has 'Admin sign in'). Season, armies, plan roller and next matchup are linked from Insights. Needs attention is in the admin bar.
+- The home page order is: hero (league name, games played, lists recorded, latest game, points checkbox, one-click links to the games and lists browsers), the latest games as large `GameDetailCard`s with lists and first-appearance badges, the insight cards led by most taken unit, newest unit, leanest winning list, hero share and reinforced share, then a small league standings strip in name order.
+- Elo appears only on a player's own page, as one small figure in their player card. No Elo rankings, charts or rating changes anywhere else. `src/lib/stats/elo.ts` stays.
+- No leaderboards or win-rate rankings on the home page or in the navigation. Tables of players or seasons are in name order. Win rates appear only in context, such as a small line on a faction page, never as a headline.
+- Never use ranking language on public pages: no 'best', 'top', 'worst', 'leader', 'leaderboard'. Describe instead ('most taken', 'game of the season', 'longest win run'). `e2e/positioning.spec.ts` checks this.
+- `/stats` became `/insights` and redirects there with its query. Player records and streaks are on `/players`, and league records on Head to head.
+
 ## Game scoping
 - Age of Sigmar and Spearhead are different games. Every query, statistic and page is scoped to one game, and nothing may combine them.
 - The game is the first URL segment (`/aos/...`, `/spearhead/...`). The `league_game` cookie only picks where `/` redirects.
@@ -101,11 +110,11 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - The site has one fixed dark theme. There is no theme switcher. Never add `dark:` variants, `prefers-color-scheme` handling or a second palette.
 - Tokens live in the `@theme` block of `src/app/globals.css`, because Tailwind 4 has no config file: surfaces (`background`, `surface`, `raised`, `raised-2`, `line`, `line-strong`), text (`foreground`, `muted`), accents (`ember`, `ember-soft`, `on-ember`, `brass`, `steel`, `win`, `loss`), type (`font-display`, `font-sans`, `text-hero`, `text-title`, `text-heading`, `text-stat`), spacing (`card`, `section`), radius (`chip`, `control`, `card`) and shadows (`plate`, `lift`, `ember`). Use tokens, never raw colours.
 - Every faction has a colour in `src/lib/design/factions.ts` and a matching `--color-faction-*` token. A test keeps them in step and checks WCAG AA contrast. Use `factionColour`, or `factionHex` where CSS variables aren't available.
-- Reusable components are in `src/components/ui`: `SectionHeading`, `StatTile`, `CountUp`, `Badge`, `FactionName`, `GameCard`, `ChartFrame`, `LegendSwatch` and `Sparkline`. The header is `src/components/site-header.tsx`. Use the `plate` and `plate-hover` utilities for cards.
+- Reusable components are in `src/components/ui`: `SectionHeading`, `StatTile`, `CountUp`, `Badge`, `FactionName`, `GameCard`, `GameDetailCard`, `ChartFrame`, `LegendSwatch` and `Sparkline`. Headline insight cards use `SummaryCardTile` (a linked `StatTile`), and first appearances use `FirstAppearanceBadge`. The header is `src/components/site-header.tsx`. Use the `plate` and `plate-hover` utilities for cards.
 - Motion is subtle and must stop under `prefers-reduced-motion`. Animate shapes only (`chart-draw`, `chart-grow`), never text opacity, so contrast always holds.
 - Use only original shapes, icons and textures. Never use Games Workshop logos, artwork or official images.
 - Every chart has a table or text alternative and stays readable on a phone. Don't add a chart where a number or table is clearer.
-- Interactive charts are client components in `src/components/charts`, built with Visx: `EloExplorer` (tooltips, brush, zoom presets, keyboard, click-through) and `RunningScore` (linked table highlight). Sparklines and small multiples stay plain SVG. `playerColours` gives each player a distinct colour from their most-played faction.
+- Interactive charts are client components in `src/components/charts`, built with Visx, such as `RunningScore` (linked table highlight). Sparklines and small multiples stay plain SVG. `playerColours` gives each player a distinct colour from their most-played faction.
 - For design review, run a production server and use `node e2e/screens.mjs <folder> <base URL>` to screenshot key pages at 390px and 1440px.
 
 ## Commands
