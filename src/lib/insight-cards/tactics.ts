@@ -1,6 +1,7 @@
 import type { LeagueGame } from "../game-scope";
 import type { ArmyList } from "../armies/types";
 import type { GameView } from "../games";
+import type { PointsScope } from "../points-scope";
 import { allPerspectives, type PlayerGame } from "../stats/scope";
 import type { RoundGame } from "./underdog";
 
@@ -44,6 +45,7 @@ export interface TacticsInsight {
 
 export function tacticsInsight(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
   lists: ArmyList[],
   roundGames: RoundGame[],
@@ -51,7 +53,7 @@ export function tacticsInsight(
 ): TacticsInsight {
   const listById = new Map(lists.map((list) => [list.id, list]));
   const roundById = new Map(roundGames.map((game) => [game.gameId, game]));
-  const listed = allPerspectives(scope, games).filter((entry) => entry.seat.listId !== null);
+  const listed = allPerspectives(scope, points, games).filter((entry) => entry.seat.listId !== null);
   const uses: { entry: PlayerGame; tactics: string[] }[] = listed.flatMap((entry) => {
     const tactics = listById.get(entry.seat.listId!)?.tactics ?? [];
     return entry.seat.listMatchConfidence === "High" && tactics.length === 2

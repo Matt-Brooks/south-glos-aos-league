@@ -2,6 +2,7 @@ import type { GameView } from "../games";
 import { tally, type Tally } from "../stats/record";
 import { allPerspectives } from "../stats/scope";
 import type { LeagueGame } from "../game-scope";
+import { inPointsScope, type PointsScope } from "../points-scope";
 import { displayNames, nameKey, parseCopies } from "./names";
 import type { ArmyList, ArmyListUnit } from "./types";
 
@@ -10,6 +11,13 @@ export { heatLevel } from "./heat-level";
 /** Units that can be picked individually. A renown regiment's header is not. */
 export const pickableUnits = (list: ArmyList): ArmyListUnit[] =>
   list.units.filter((unit) => unit.kind !== "renown_regiment");
+
+/** Lists played in at least one game inside the points scope. */
+export function listsForPoints(points: PointsScope, lists: ArmyList[]): ArmyList[] {
+  return points === "all"
+    ? lists
+    : lists.filter((list) => list.pointsLevels.some((level) => inPointsScope(points, level)));
+}
 
 const unitNames = (lists: ArmyList[]) =>
   displayNames(lists.flatMap((list) => pickableUnits(list).map((u) => u.name)));
@@ -27,7 +35,9 @@ export interface FrequencyRow {
   counts: number[];
 }
 
-export function unitFrequency(lists: ArmyList[]): FrequencyRow[] {
+/** Pass lists already filtered with listsForPoints, so columns line up with `counts`. */
+export function unitFrequency(points: PointsScope, input: ArmyList[]): FrequencyRow[] {
+  const lists = listsForPoints(points, input);
   const names = unitNames(lists);
   return [...names.entries()]
     .map(([key, name]) => {
@@ -63,8 +73,9 @@ export interface Cooccurrence {
   pairs: UnitPair[];
 }
 
-export function unitCooccurrence(lists: ArmyList[]): Cooccurrence {
-  const rows = unitFrequency(lists);
+export function unitCooccurrence(points: PointsScope, input: ArmyList[]): Cooccurrence {
+  const lists = listsForPoints(points, input);
+  const rows = unitFrequency(points, lists);
   const labels = rows.map((row) => row.name);
   const counts = rows.map((row) =>
     rows.map((other) =>
@@ -106,9 +117,11 @@ export interface ChoiceChart {
 
 /** Counts each choice once per list, grouping spelling variants. */
 export function choiceChart(
-  lists: ArmyList[],
+  points: PointsScope,
+  input: ArmyList[],
   valuesOf: (list: ArmyList) => (string | null)[],
 ): ChoiceChart {
+  const lists = listsForPoints(points, input);
   const perList = lists.map((list) => [
     ...new Map(
       valuesOf(list)
@@ -165,9 +178,11 @@ export interface NumberSummary {
 }
 
 export function numberSummary(
-  lists: ArmyList[],
+  points: PointsScope,
+  input: ArmyList[],
   valueOf: (list: ArmyList) => number | null,
 ): NumberSummary {
+  const lists = listsForPoints(points, input);
   const values = lists.flatMap((list) => {
     const value = valueOf(list);
     return value === null ? [] : [value];
@@ -278,11 +293,13 @@ export interface UnitWinRates {
 /** Results of games where the unit was in a High-confidence matched list. */
 export function unitWinRates(
   scope: LeagueGame,
-  lists: ArmyList[],
+  points: PointsScope,
+  input: ArmyList[],
   games: GameView[],
 ): UnitWinRates {
+  const lists = listsForPoints(points, input);
   const byId = new Map(lists.map((list) => [list.id, list]));
-  const entries = allPerspectives(scope, games).filter(
+  const entries = allPerspectives(scope, points, games).filter(
     (entry) => entry.seat.listId !== null && byId.has(entry.seat.listId),
   );
   const confirmed = entries.filter(
@@ -295,6 +312,7 @@ export function unitWinRates(
       name,
       tally: tally(
         scope,
+        points,
         confirmed.filter((entry) =>
           pickableUnits(byId.get(entry.seat.listId!)!).some(
             (unit) => nameKey(unit.name) === key,

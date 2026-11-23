@@ -5,10 +5,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { RecordTable } from "@/components/record-table";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { FACTIONS } from "@/import/normalise";
 import { fetchGames } from "@/lib/games";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { factionProfile } from "@/lib/stats/profiles";
 import {
   handbookYears,
@@ -44,18 +46,20 @@ export default async function FactionPage({
   const faction = decodeName((await params).name);
   if (!FACTIONS.some((item) => item.name === faction)) notFound();
 
-  const filters = parseStatsFilters(game, await searchParams);
+  const query = await searchParams;
   const other = otherGame(game);
-  const [allGames, otherGames] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchGames(db, other)]),
+  const [allGames, otherGames, defaultPoints] = await withDb((db) =>
+    Promise.all([fetchGames(db, game), fetchGames(db, other), fetchDefaultPointsScope(db)]),
   );
+  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { points } = filters;
   const path = `/factions/${encodeURIComponent(faction)}`;
   const fielded = (list: typeof allGames) =>
     list.some((item) => item.seats.some((seat) => seat.faction === faction));
   // Old links to a faction only played in the other game still work.
   if (!fielded(allGames) && fielded(otherGames)) redirect(gamePath(other, path));
   const games = scopeGames(allGames, filters);
-  const profile = factionProfile(game, faction, games);
+  const profile = factionProfile(game, points, faction, games);
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
@@ -64,6 +68,13 @@ export default async function FactionPage({
           Head to head
         </Link>
         <h1 className="page-title border-l-4 pl-3" style={{ borderLeftColor: factionColour(faction) }}>{faction}</h1>
+        <PointsScopeControl
+          game={game}
+          path={path}
+          params={query}
+          points={points}
+          fullPointsGames={profile.overall.n + profile.mirrorGames}
+        />
         <StatsFilterBar path={path} filters={filters} handbooks={handbookYears(game, allGames)} />
       </div>
 

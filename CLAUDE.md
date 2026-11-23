@@ -39,6 +39,14 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Players appear only under games they have played. The audit log and exports keep both games with a game column.
 - V1 URLs redirect through `src/lib/legacy-redirects.ts`. Keep them working.
 
+## Points scope
+- Every stat takes an explicit `PointsScope` ('all' | '2000') as a required argument, straight after the `LeagueGame`, and filters by it. Never give it a default value. This covers everything in `src/lib/stats`, `src/lib/insights.ts`, `src/lib/insight-cards`, `src/lib/fun` and the aggregate functions in `src/lib/armies/analysis.ts` (those take it first, and lists count when played in a game inside the scope, via `listsForPoints`). Use `statsGames(game, points, games)` or `statsEntries` to filter, and do the same for any new stat.
+- Pages read the scope with `parseStatsFilters(game, params, defaultPoints)`. `?points=all` or `?points=2000` in the URL wins, otherwise the site default from `fetchDefaultPointsScope`. Links keep the scope only when the URL chose it.
+- The site default is the `stats_default_points_scope` row in `site_settings` ('all' or '2000_only', 'all' when unset). Only an admin changes it in /admin, through `setPointsDefaultAction`, which writes to audit_log.
+- Every Age of Sigmar stats page shows `PointsScopeControl` ('Include all points levels') near the top. Spearhead has no points levels, so it always uses 'all' and shows no checkbox.
+- The games browser and game pages always show every game. Next matchup and the plan roller are planning tools and pass `PLANNING_POINTS_SCOPE` ('all').
+- When confirmed 2000-point Age of Sigmar games reach `POINTS_DEFAULT_SWITCH_THRESHOLD` (`src/lib/config.ts`), /admin offers a switch to 2000 only. Never change the default automatically.
+
 ## Public and admin views
 - The data keeps every confidence value and note. This only controls what is displayed.
 - The public sees no confidence labels, match or parser notes, sources, or 'inferred' markers. High and Medium matches show nothing.

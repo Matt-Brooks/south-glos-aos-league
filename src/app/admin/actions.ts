@@ -23,6 +23,8 @@ import {
   isUsableSecret,
   passwordMatches,
 } from "@/lib/auth";
+import { parsePointsSetting } from "@/lib/points-scope";
+import { savePointsSetting } from "@/lib/site-settings";
 import { confirmAlias } from "@/lib/unit-data/queries";
 import { refreshUnitData } from "@/lib/unit-data/refresh";
 import { getUnitDataSource } from "@/lib/unit-data/sources";
@@ -101,6 +103,16 @@ export async function refreshUnitsAction(formData: FormData): Promise<void> {
 
   refreshSite();
   redirect(`/admin?units=${outcome}`);
+}
+
+/** Changes which points levels stats use by default. Only ever run by an admin. */
+export async function setPointsDefaultAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const value = parsePointsSetting(formData.get("value"));
+  if (!value) throw new Error("Invalid points setting");
+  await withDb((db) => savePointsSetting(db, value, ADMIN_ACTOR));
+  refreshSite();
+  redirect("/admin?settings=saved");
 }
 
 export async function confirmAliasAction(formData: FormData): Promise<void> {

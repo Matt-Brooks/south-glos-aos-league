@@ -39,7 +39,7 @@ describe("stats edge cases", () => {
   });
 
   it("skips games that aren't two-player or involve an unlisted player", () => {
-    const history = eloHistory("aos", 
+    const history = eloHistory("aos", "all", 
       [game([seat("A", 1)]), game([seat("A", 2, { isWinner: true }), seat("Z", 1)])],
       ["A", "B"],
     );
@@ -48,20 +48,20 @@ describe("stats edge cases", () => {
   });
 
   it("handles no games", () => {
-    expect(leagueTable("aos", [])).toEqual([]);
-    expect(leagueStreaks("aos", [])).toEqual([]);
+    expect(leagueTable("aos", "all", [])).toEqual([]);
+    expect(leagueStreaks("aos", "all", [])).toEqual([]);
     expect(handbookYears("aos", [])).toEqual([]);
-    expect(eloHistory("aos", []).final).toEqual([]);
+    expect(eloHistory("aos", "all", []).final).toEqual([]);
   });
 
   it("gives a player with no games a null win rate and sorts them last", () => {
-    const table = leagueTable("aos", [game([seat("A", 2, { isWinner: true }), seat("B", 1)])], ["C", "B", "A"]);
+    const table = leagueTable("aos", "all", [game([seat("A", 2, { isWinner: true }), seat("B", 1)])], ["C", "B", "A"]);
     expect(table.map((row) => row.player)).toEqual(["A", "B", "C"]);
     expect(table[2].tally.winRate).toBeNull();
   });
 
   it("leaves mirror matches out of a faction's record", () => {
-    const profile = factionProfile("aos", "Skaven", [
+    const profile = factionProfile("aos", "all", "Skaven", [
       game([seat("A", 2, { isWinner: true }), seat("B", 1)]),
       game([seat("A", 2, { isWinner: true }), seat("B", 1, { faction: "Seraphon" })]),
       game([seat("A", 2, { isWinner: true }), seat("B", 1, { faction: null })]),
@@ -72,11 +72,11 @@ describe("stats edge cases", () => {
   });
 
   it("reads filters from the URL and drops handbooks for Spearhead", () => {
-    expect(parseStatsFilters("spearhead", { handbook: "2025-26" })).toEqual({ game: "spearhead", handbook: null });
-    expect(parseStatsFilters("aos", { handbook: ["2026-27", "x"] })).toEqual({ game: "aos", handbook: "2026-27" });
-    expect(parseStatsFilters("aos", { handbook: "<script>" }).handbook).toBeNull();
-    expect(statsQuery({ game: "aos", handbook: null })).toBe("");
-    expect(statsHref("/stats", { game: "spearhead", handbook: null })).toBe("/spearhead/stats");
+    expect(parseStatsFilters("spearhead", { handbook: "2025-26" }, "all")).toEqual({ game: "spearhead", handbook: null, points: "all", pointsInUrl: false });
+    expect(parseStatsFilters("aos", { handbook: ["2026-27", "x"] }, "all")).toEqual({ game: "aos", handbook: "2026-27", points: "all", pointsInUrl: false });
+    expect(parseStatsFilters("aos", { handbook: "<script>" }, "all").handbook).toBeNull();
+    expect(statsQuery({ game: "aos", handbook: null, points: "all", pointsInUrl: false })).toBe("");
+    expect(statsHref("/stats", { game: "spearhead", handbook: null, points: "all", pointsInUrl: false })).toBe("/spearhead/stats");
   });
 });
 

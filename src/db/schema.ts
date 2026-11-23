@@ -446,3 +446,19 @@ export const auditLog = pgTable("audit_log", {
   after: jsonb("after"),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Site-wide settings an admin can change in /admin, one row per key. */
+export const siteSettings = pgTable(
+  "site_settings",
+  {
+    key: text("key").primaryKey(),
+    value: text("value").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "site_settings_points_scope_check",
+      sql`${t.key} <> 'stats_default_points_scope' OR ${t.value} IN ('all', '2000_only')`,
+    ),
+  ],
+);

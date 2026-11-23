@@ -1,8 +1,9 @@
-import { forGame, type LeagueGame } from "../game-scope";
+import type { LeagueGame } from "../game-scope";
+import type { PointsScope } from "../points-scope";
 import { firstPlayerConfidence } from "../confidence";
 import type { GameView } from "../games";
 import { tally, type Tally } from "./record";
-import { allPerspectives, perspectives, type PlayerGame } from "./scope";
+import { allPerspectives, perspectives, statsGames, type PlayerGame } from "./scope";
 
 export interface UsageRow {
   name: string;
@@ -40,8 +41,12 @@ const byUse = (a: UsageRow, b: UsageRow) => b.used - a.used || a.name.localeComp
  * Every game has one winner, so a plan's win rate is the first player's: how
  * often whoever went first won on it. High-confidence plans only.
  */
-export function battleplanUsage(scope: LeagueGame, games: GameView[]): BattleplanUsage {
-  const standard = forGame(scope, games);
+export function battleplanUsage(
+  scope: LeagueGame,
+  points: PointsScope,
+  games: GameView[],
+): BattleplanUsage {
+  const standard = statsGames(scope, points, games);
   const counted = standard.filter(
     (game) => game.battleplan !== null && game.battleplanMatchConfidence === "High",
   );
@@ -61,7 +66,7 @@ export function battleplanUsage(scope: LeagueGame, games: GameView[]): Battlepla
           name,
           used: plays.length,
           share: plays.length / counted.length,
-          record: tally(scope, allPerspectives(scope, plays).filter((entry) => entry.seat.isFirst)),
+          record: tally(scope, points, allPerspectives(scope, points, plays).filter((entry) => entry.seat.isFirst)),
         };
       })
       .sort(byUse),
@@ -71,10 +76,11 @@ export function battleplanUsage(scope: LeagueGame, games: GameView[]): Battlepla
 /** Usage and win rate per card. High-confidence lists only. */
 export function tacticCardUsage(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
   cardsByList: Map<number, string[]>,
 ): CardUsage {
-  const listed = allPerspectives(scope, games).filter((entry) => entry.seat.listId !== null);
+  const listed = allPerspectives(scope, points, games).filter((entry) => entry.seat.listId !== null);
   const cardsOf = (entry: PlayerGame) =>
     entry.seat.listMatchConfidence === "High" && entry.seat.listId !== null
       ? (cardsByList.get(entry.seat.listId) ?? [])
@@ -95,7 +101,7 @@ export function tacticCardUsage(
         if (mirror) mirrors.add(`${entry.game.id}:${name}`);
         return !mirror;
       });
-      return { name, used: picked.length, share: picked.length / uses.length, record: tally(scope, decided) };
+      return { name, used: picked.length, share: picked.length / uses.length, record: tally(scope, points, decided) };
     })
     .sort(byUse);
 

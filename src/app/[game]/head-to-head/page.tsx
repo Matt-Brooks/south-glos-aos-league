@@ -4,9 +4,12 @@ import { gamePath } from "@/lib/game-scope";
 import type { Metadata } from "next";
 import { MatrixTable } from "@/components/matrix-table";
 import { SampleSize } from "@/components/sample-size";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { fetchGames } from "@/lib/games";
+import { FULL_POINTS_LEVEL } from "@/lib/points-scope";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { factionMatrix, playerMatrix } from "@/lib/stats/matrix";
 import {
   handbookYears,
@@ -26,15 +29,21 @@ export default async function HeadToHeadPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const game = await routeGame(params);
-  const filters = parseStatsFilters(game, await searchParams);
-  const allGames = await withDb((db) => fetchGames(db, game));
+  const query = await searchParams;
+  const [allGames, defaultPoints] = await withDb((db) =>
+    Promise.all([fetchGames(db, game), fetchDefaultPointsScope(db)]),
+  );
+  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { points } = filters;
   const games = scopeGames(allGames, filters);
-  const players = playerMatrix(game, games);
-  const factions = factionMatrix(game, games);
+  const players = playerMatrix(game, points, games);
+  const factions = factionMatrix(game, points, games);
 
   const gamesHref = (player: string, opponent: string) => {
     const query = new URLSearchParams({ player, opponent });
     if (filters.handbook) query.set("handbook", filters.handbook);
+    // The games browser has its own points filter, which matches this scope.
+    if (points === "2000") query.set("points", String(FULL_POINTS_LEVEL));
     return `${gamePath(game, "/games")}?${query}`;
   };
 
@@ -42,6 +51,7 @@ export default async function HeadToHeadPage({
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
         <h1 className="page-title">Head to head</h1>
+        <PointsScopeControl game={game} path="/head-to-head" params={query} points={points} fullPointsGames={games.length} />
         <StatsFilterBar path="/head-to-head" filters={filters} handbooks={handbookYears(game, allGames)} />
         <p className="text-sm text-muted">
           Records read as row v column, in wins, losses and ties.

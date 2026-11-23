@@ -5,6 +5,7 @@ import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LinkPending } from "@/components/link-pending";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { withDb } from "@/db";
@@ -12,7 +13,8 @@ import { fetchArmyLists } from "@/lib/armies/data";
 import { formatDate, formatSigned } from "@/lib/format";
 import { seasonRecap, type Favourite } from "@/lib/fun/season";
 import { fetchAllRounds, fetchGames } from "@/lib/games";
-import { handbookYears } from "@/lib/stats/scope";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { handbookYears, parseStatsFilters, statsHref } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Season recap" };
@@ -44,14 +46,24 @@ export default async function SeasonPage({
   searchParams,
 }: {
   params: GameParams;
-  searchParams: Promise<{ year?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const game = await requireAos(params);
   const admin = await isAdmin();
-  const { year: requested } = await searchParams;
-  const [games, rounds, lists] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchAllRounds(db, game), fetchArmyLists(db, game)]),
+  const query = await searchParams;
+  const requested = typeof query.year === "string" ? query.year : undefined;
+  const [games, rounds, lists, defaultPoints] = await withDb((db) =>
+    Promise.all([
+      fetchGames(db, game),
+      fetchAllRounds(db, game),
+      fetchArmyLists(db, game),
+      fetchDefaultPointsScope(db),
+    ]),
   );
+  // The year is chosen below, so only the points scope comes from these filters.
+  const filters = { ...parseStatsFilters(game, query, defaultPoints), handbook: null };
+  const { points } = filters;
+  const keepPoints = filters.pointsInUrl ? `&points=${points}` : "";
   const years = handbookYears(game, games);
   const latest = years[years.length - 1];
   const year = requested && years.includes(requested) ? requested : latest;
@@ -64,7 +76,7 @@ export default async function SeasonPage({
       </main>
     );
   }
-  const recap = seasonRecap(game, games, rounds, lists, year);
+  const recap = seasonRecap(game, points, games, rounds, lists, year);
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
@@ -74,7 +86,7 @@ export default async function SeasonPage({
           {years.map((option) => (
             <Link
               key={option}
-              href={gamePath(game, `/season?year=${option}`)}
+              href={gamePath(game, `/season?year=${option}${keepPoints}`)}
               aria-current={option === year ? "page" : undefined}
               className={`rounded px-3 py-2 ${option === year ? "bg-ember text-on-ember" : "border border-line-strong "}`}
             >
@@ -84,6 +96,7 @@ export default async function SeasonPage({
           ))}
         </nav>
         <AdminView show={admin} />
+        <PointsScopeControl game={game} path="/season" params={query} points={points} fullPointsGames={recap.games} />
         <p className="text-sm text-muted" data-testid="season-scope">
           {recap.games} standard games. Spearhead games have no handbook year, so
           they aren&apos;t included.
@@ -97,7 +110,7 @@ export default async function SeasonPage({
           rows={recap.table.map((row) => ({
             key: row.player,
             tally: row.tally,
-            href: gamePath(game, `/players/${encodeURIComponent(row.player)}?handbook=${year}`),
+            href: statsHref(`/players/${encodeURIComponent(row.player)}`, { ...filters, handbook: year }),
           }))}
         />
       </Section>

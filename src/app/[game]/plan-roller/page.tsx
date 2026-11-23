@@ -7,6 +7,7 @@ import { withDb } from "@/db";
 import * as schema from "@/db/schema";
 import { yearPlanStatus } from "@/lib/fun/plan-roller";
 import { fetchGames } from "@/lib/games";
+import { PLANNING_POINTS_SCOPE } from "@/lib/points-scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Plan roller" };
@@ -22,6 +23,7 @@ export default async function PlanRollerPage({ params }: { params: GameParams })
     .map((year) => {
       const status = yearPlanStatus(
         game,
+        PLANNING_POINTS_SCOPE,
         year,
         plans.filter((plan) => plan.handbookYear === year).map((plan) => plan.name),
         games,

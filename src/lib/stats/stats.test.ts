@@ -81,23 +81,27 @@ function game(
 
 describe("filters and scope", () => {
   it("takes the game from the path and ignores invalid values", () => {
-    expect(parseStatsFilters("aos", {})).toEqual({ game: "aos", handbook: null });
-    expect(parseStatsFilters("aos", { mode: "spearhead", handbook: "soon" })).toEqual({
+    expect(parseStatsFilters("aos", {}, "all")).toEqual({ game: "aos", handbook: null, points: "all", pointsInUrl: false });
+    expect(parseStatsFilters("aos", { mode: "spearhead", handbook: "soon" }, "all")).toEqual({
       game: "aos",
       handbook: null,
+      points: "all",
+      pointsInUrl: false,
     });
   });
 
   it("drops the handbook filter for Spearhead", () => {
-    expect(parseStatsFilters("spearhead", { handbook: "2025-26" })).toEqual({
+    expect(parseStatsFilters("spearhead", { handbook: "2025-26" }, "all")).toEqual({
       game: "spearhead",
       handbook: null,
+      points: "all",
+      pointsInUrl: false,
     });
   });
 
   it("builds clean URLs", () => {
-    expect(statsQuery({ game: "aos", handbook: null })).toBe("");
-    expect(statsHref("/stats", { game: "aos", handbook: "2026-27" })).toBe(
+    expect(statsQuery({ game: "aos", handbook: null, points: "all", pointsInUrl: false })).toBe("");
+    expect(statsHref("/stats", { game: "aos", handbook: "2026-27", points: "all", pointsInUrl: false })).toBe(
       "/aos/stats?handbook=2026-27",
     );
   });
@@ -109,8 +113,8 @@ describe("filters and scope", () => {
       game(["Matt", 20], ["Ben", 10], { mode: "spearhead" }),
       game(["Matt (Thom)", 20], ["Jonty", 10], { mode: "spearhead" }),
     ];
-    expect(scopeGames(games, { game: "aos", handbook: null })).toHaveLength(1);
-    const spearhead = scopeGames(games, { game: "spearhead", handbook: null });
+    expect(scopeGames(games, { game: "aos", handbook: null, points: "all", pointsInUrl: false })).toHaveLength(1);
+    const spearhead = scopeGames(games, { game: "spearhead", handbook: null, points: "all", pointsInUrl: false });
     expect(spearhead).toHaveLength(3);
     expect(playersIn("spearhead", spearhead)).toEqual(["Ben", "Jonty", "Kurt", "Matt", "Matt (Thom)"]);
   });
@@ -118,18 +122,18 @@ describe("filters and scope", () => {
   it("filters by handbook and sorts oldest first", () => {
     const later = game(["Matt", 60], ["Kurt", 40], { playedOn: "2026-09-01", handbookYear: "2026-27" });
     const earlier = game(["Matt", 60], ["Kurt", 40], { playedOn: "2025-12-01" });
-    expect(scopeGames([later, earlier], { game: "aos", handbook: null }).map((g) => g.id)).toEqual([earlier.id, later.id]);
-    expect(scopeGames([later, earlier], { game: "aos", handbook: "2026-27" }).map((g) => g.id)).toEqual([later.id]);
+    expect(scopeGames([later, earlier], { game: "aos", handbook: null, points: "all", pointsInUrl: false }).map((g) => g.id)).toEqual([earlier.id, later.id]);
+    expect(scopeGames([later, earlier], { game: "aos", handbook: "2026-27", points: "all", pointsInUrl: false }).map((g) => g.id)).toEqual([later.id]);
   });
 });
 
 describe("tally", () => {
   it("counts wins, losses, ties and averages", () => {
-    const entries = playerGames("aos", 
+    const entries = playerGames("aos", "all", 
       [game(["Matt", 60], ["Kurt", 40]), game(["Matt", 30], ["Kurt", 50]), game(["Matt", 45], ["Kurt", 45])],
       "Matt",
     );
-    const result = tally("aos", entries);
+    const result = tally("aos", "all", entries);
     expect(result).toMatchObject({ n: 3, wins: 1, losses: 1, ties: 1, scoredN: 3 });
     expect(result.winRate).toBeCloseTo(1 / 3);
     expect(result.averageFor).toBeCloseTo(45);
@@ -138,25 +142,25 @@ describe("tally", () => {
   });
 
   it("counts a blank-score result but leaves it out of averages", () => {
-    const entries = playerGames("aos", 
+    const entries = playerGames("aos", "all", 
       [game(["Matt", null], ["Kurt", null], {}, "Matt"), game(["Matt", 20], ["Kurt", 10])],
       "Matt",
     );
-    const result = tally("aos", entries);
+    const result = tally("aos", "all", entries);
     expect(result).toMatchObject({ n: 2, wins: 2, scoredN: 1, averageFor: 20, averageMargin: 10 });
   });
 
   it("returns null rates for no games", () => {
-    expect(tally("aos", [])).toMatchObject({ n: 0, winRate: null, averageFor: null, averageMargin: null });
+    expect(tally("aos", "all", [])).toMatchObject({ n: 0, winRate: null, averageFor: null, averageMargin: null });
   });
 
   it("groups by key, most played first, skipping null keys", () => {
-    const entries = playerGames("aos", 
+    const entries = playerGames("aos", "all", 
       [game(["Matt", 60], ["Kurt", 40]), game(["Matt", 60], ["Kurt", 40]), game(["Matt", 60], ["Thom", 40])],
       "Matt",
     );
-    expect(breakdown("aos", entries, (e) => e.opponent.player).map((r) => [r.key, r.tally.n])).toEqual([["Kurt", 2], ["Thom", 1]]);
-    expect(breakdown("aos", entries, () => null)).toEqual([]);
+    expect(breakdown("aos", "all", entries, (e) => e.opponent.player).map((r) => [r.key, r.tally.n])).toEqual([["Kurt", 2], ["Thom", 1]]);
+    expect(breakdown("aos", "all", entries, () => null)).toEqual([]);
   });
 });
 
@@ -169,29 +173,29 @@ describe("league table and records", () => {
   ];
 
   it("ranks by win rate and includes players with no games last", () => {
-    const table = leagueTable("aos", games.slice(0, 1), ["Matt", "Jonty", "Kurt"]);
+    const table = leagueTable("aos", "all", games.slice(0, 1), ["Matt", "Jonty", "Kurt"]);
     expect(table.map((row) => row.player)).toEqual(["Matt", "Jonty", "Kurt"]);
     expect(table[2].tally.winRate).toBeNull();
   });
 
   it("returns every game tied for biggest win", () => {
-    expect(leagueRecords("aos", games).biggestWins.map((r) => r.value)).toEqual([47, 47]);
+    expect(leagueRecords("aos", "all", games).biggestWins.map((r) => r.value)).toEqual([47, 47]);
   });
 
   it("treats a tie as the closest game", () => {
-    const [closest] = leagueRecords("aos", games).closestGames;
+    const [closest] = leagueRecords("aos", "all", games).closestGames;
     expect(closest.value).toBe(0);
     expect(closest.summary).toContain("55");
   });
 
   it("finds highest and lowest individual scores", () => {
-    const records = leagueRecords("aos", games);
+    const records = leagueRecords("aos", "all", games);
     expect(records.highestScores[0].summary).toBe("Matt 80 v Jonty 33");
     expect(records.lowestScores[0].value).toBe(28);
   });
 
   it("ignores games with blank scores", () => {
-    const records = leagueRecords("aos", [game(["Matt", null], ["Kurt", null], {}, "Matt")]);
+    const records = leagueRecords("aos", "all", [game(["Matt", null], ["Kurt", null], {}, "Matt")]);
     expect(records.scoredGames).toBe(0);
     expect(records.biggestWins).toEqual([]);
   });
@@ -202,7 +206,7 @@ describe("streaks", () => {
     scores.map(([a, b]) => game(["Matt", a], ["Kurt", b]));
 
   it("finds longest and current streaks", () => {
-    const streak = playerStreaks("aos", 
+    const streak = playerStreaks("aos", "all", 
       sequence([[60, 40], [60, 40], [60, 40], [40, 60], [40, 60], [60, 40]]),
       "Matt",
     );
@@ -210,12 +214,12 @@ describe("streaks", () => {
   });
 
   it("a tie breaks a streak", () => {
-    const streak = playerStreaks("aos", sequence([[60, 40], [50, 50], [60, 40]]), "Matt");
+    const streak = playerStreaks("aos", "all", sequence([[60, 40], [50, 50], [60, 40]]), "Matt");
     expect(streak.longestWin).toBe(1);
   });
 
   it("handles no games", () => {
-    expect(playerStreaks("aos", [], "Matt")).toMatchObject({ n: 0, longestWin: 0, current: null });
+    expect(playerStreaks("aos", "all", [], "Matt")).toMatchObject({ n: 0, longestWin: 0, current: null });
   });
 });
 
@@ -243,7 +247,7 @@ describe("Elo", () => {
   });
 
   it("replays games from 1000 in order and conserves total rating", () => {
-    const history = eloHistory("aos", 
+    const history = eloHistory("aos", "all", 
       [game(["Matt", 60], ["Kurt", 40]), game(["Kurt", 60], ["Thom", 40]), game(["Matt", 50], ["Thom", 50])],
       ["Matt", "Kurt", "Thom"],
     );
@@ -271,8 +275,8 @@ describe("round stats", () => {
     const withData = game(["Matt", 50], ["Kurt", 40]);
     const totalsOnly = game(["Matt", 60], ["Kurt", 40]);
     const noData = game(["Matt", 70], ["Kurt", 40]);
-    const stats = playerRoundStats("aos", 
-      playerGames("aos", [withData, totalsOnly, noData], "Matt"),
+    const stats = playerRoundStats("aos", "all", 
+      playerGames("aos", "all", [withData, totalsOnly, noData], "Matt"),
       new Map([
         [withData.id, rows("Matt", true, [10, 10, 10, 10, 10])],
         [totalsOnly.id, rows("Matt", false, [20, 10, 10, 10, 10])],
@@ -286,8 +290,8 @@ describe("round stats", () => {
   it("averages objectives and tactics per game from split games only", () => {
     const split = game(["Matt", 50], ["Kurt", 40]);
     const totalsOnly = game(["Matt", 60], ["Kurt", 40]);
-    const stats = playerRoundStats("aos", 
-      playerGames("aos", [split, totalsOnly], "Matt"),
+    const stats = playerRoundStats("aos", "all", 
+      playerGames("aos", "all", [split, totalsOnly], "Matt"),
       new Map([
         [split.id, rows("Matt", true, [10, 10, 10, 10, 10])],
         [totalsOnly.id, rows("Matt", false, [12, 12, 12, 12, 12])],
@@ -298,7 +302,7 @@ describe("round stats", () => {
   });
 
   it("returns nulls with no round data", () => {
-    const stats = playerRoundStats("aos", playerGames("aos", [game(["Matt", 50], ["Kurt", 40])], "Matt"), new Map());
+    const stats = playerRoundStats("aos", "all", playerGames("aos", "all", [game(["Matt", 50], ["Kurt", 40])], "Matt"), new Map());
     expect(stats).toMatchObject({ gamesWithRounds: 0, averageObjectives: null });
     expect(stats.perRound[0]).toEqual({ round: 1, average: null, n: 0 });
   });
@@ -306,7 +310,7 @@ describe("round stats", () => {
 
 describe("matrices", () => {
   it("shows each player's record from the row's side", () => {
-    const matrix = playerMatrix("aos", 
+    const matrix = playerMatrix("aos", "all", 
       [game(["Matt", 60], ["Kurt", 40]), game(["Kurt", 50], ["Matt", 50]), game(["Kurt", 60], ["Matt", 40]), game(["Matt", 70], ["Kurt", 40])],
       ["Matt", "Kurt"],
     );
@@ -317,20 +321,20 @@ describe("matrices", () => {
   });
 
   it("builds a faction matrix from factions in play", () => {
-    const matrix = factionMatrix("aos", [game(["Matt", 60, "Seraphon"], ["Kurt", 40, "Skaven"])]);
+    const matrix = factionMatrix("aos", "all", [game(["Matt", 60, "Seraphon"], ["Kurt", 40, "Skaven"])]);
     expect(matrix.labels).toEqual(["Seraphon", "Skaven"]);
     expect(matrix.cells.Seraphon.Skaven).toEqual({ n: 1, wins: 1, losses: 0, ties: 0 });
   });
 
   it("counts a mirror match once, with no win or loss", () => {
-    const matrix = factionMatrix("aos", [game(["Matt", 60, "Skaven"], ["Kurt", 40, "Skaven"])]);
+    const matrix = factionMatrix("aos", "all", [game(["Matt", 60, "Skaven"], ["Kurt", 40, "Skaven"])]);
     expect(matrix.cells.Skaven.Skaven).toEqual({ n: 1, wins: 0, losses: 0, ties: 0 });
   });
 
   it("skips games with a missing faction", () => {
     const missing = game(["Matt", 60], ["Kurt", 40]);
     missing.seats[0].faction = null;
-    expect(factionMatrix("aos", [missing]).n).toBe(0);
+    expect(factionMatrix("aos", "all", [missing]).n).toBe(0);
   });
 });
 
@@ -341,14 +345,14 @@ describe("profiles", () => {
     const inferred = game(["Matt", 60], ["Kurt", 40], { firstPlayerSource: "Chat (inferred)" });
     const missing = game(["Matt", 60], ["Kurt", 40], { firstPlayer: null, firstPlayerSource: null });
     missing.seats[0].isFirst = false;
-    const record = firstTurnRecord("aos", playerGames("aos", [recorded, second, inferred, missing], "Matt"));
+    const record = firstTurnRecord("aos", "all", playerGames("aos", "all", [recorded, second, inferred, missing], "Matt"));
     expect(record).toMatchObject({ n: 3, inferred: 1, excluded: 1 });
     expect(record.first).toMatchObject({ n: 2, wins: 2 });
     expect(record.second).toMatchObject({ n: 1, losses: 1 });
   });
 
   it("counts only High confidence plans", () => {
-    const profile = playerProfile("aos", 
+    const profile = playerProfile("aos", "all", 
       "Matt",
       [
         game(["Matt", 60], ["Kurt", 40]),
@@ -363,7 +367,7 @@ describe("profiles", () => {
   });
 
   it("breaks a player's record down by faction, points and opponent", () => {
-    const profile = playerProfile("aos", 
+    const profile = playerProfile("aos", "all", 
       "Matt",
       [
         game(["Matt", 60, "Seraphon"], ["Kurt", 40]),
@@ -378,7 +382,7 @@ describe("profiles", () => {
   });
 
   it("builds a faction profile and leaves mirrors out of its record", () => {
-    const profile = factionProfile("aos", "Skaven", [
+    const profile = factionProfile("aos", "all", "Skaven", [
       game(["Matt", 60, "Skaven"], ["Kurt", 40, "Seraphon"]),
       game(["Thom", 30, "Skaven"], ["Jonty", 50, "Ironjawz"]),
       game(["Matt", 60, "Skaven"], ["Kurt", 40, "Skaven"]),
@@ -400,11 +404,11 @@ describe("stats on the real league data", () => {
     rounds = await fetchAllRounds(db as unknown as AppDb, "aos");
   });
 
-  const standard = () => scopeGames(games, { game: "aos", handbook: null });
-  const spearhead = () => scopeGames(games, { game: "spearhead", handbook: null });
+  const standard = () => scopeGames(games, { game: "aos", handbook: null, points: "all", pointsInUrl: false });
+  const spearhead = () => scopeGames(games, { game: "spearhead", handbook: null, points: "all", pointsInUrl: false });
 
   it("matches the standard league records", () => {
-    const table = Object.fromEntries(leagueTable("aos", standard()).map((r) => [r.player, r.tally]));
+    const table = Object.fromEntries(leagueTable("aos", "all", standard()).map((r) => [r.player, r.tally]));
     expect(table.Matt).toMatchObject({ n: 10, wins: 8, losses: 2, ties: 0 });
     expect(table.Thom).toMatchObject({ n: 10, wins: 4, losses: 5, ties: 1 });
     expect(table.Jonty).toMatchObject({ n: 10, wins: 4, losses: 6, ties: 0 });
@@ -413,7 +417,7 @@ describe("stats on the real league data", () => {
 
   it("balances wins and losses in both modes", () => {
     for (const [league, scoped] of [["aos", standard()], ["spearhead", spearhead()]] as const) {
-      const rows = leagueTable(league, scoped);
+      const rows = leagueTable(league, "all", scoped);
       expect(rows.reduce((n, r) => n + r.tally.wins, 0)).toBe(
         rows.reduce((n, r) => n + r.tally.losses, 0),
       );
@@ -423,19 +427,19 @@ describe("stats on the real league data", () => {
 
   it("includes Ben and Matt (Thom) in all 79 Spearhead games", () => {
     expect(spearhead()).toHaveLength(79);
-    const table = Object.fromEntries(leagueTable("spearhead", spearhead()).map((r) => [r.player, r.tally]));
+    const table = Object.fromEntries(leagueTable("spearhead", "all", spearhead()).map((r) => [r.player, r.tally]));
     expect(Object.keys(table).sort()).toEqual(["Ben", "Jonty", "Kurt", "Matt", "Matt (Thom)", "Thom"]);
     expect(table.Ben).toMatchObject({ n: 1, losses: 1 });
     expect(table["Matt (Thom)"].n).toBe(3);
     expect(table.Matt.n).toBe(52);
-    expect(playerMatrix("spearhead", spearhead()).cells.Matt.Ben).toMatchObject({ n: 1, wins: 1 });
-    const elo = eloHistory("spearhead", spearhead()).final;
+    expect(playerMatrix("spearhead", "all", spearhead()).cells.Matt.Ben).toMatchObject({ n: 1, wins: 1 });
+    const elo = eloHistory("spearhead", "all", spearhead()).final;
     expect(elo).toHaveLength(6);
     expect(elo.reduce((n, r) => n + r.rating, 0)).toBeCloseTo(6000);
   });
 
   it("finds the real records, including ties", () => {
-    const records = leagueRecords("aos", standard());
+    const records = leagueRecords("aos", "all", standard());
     expect(records.scoredGames).toBe(20);
     expect(records.biggestWins.map((r) => r.value)).toEqual([47, 47]);
     expect(records.closestGames.map((r) => r.label)).toEqual(["Game 8"]);
@@ -444,14 +448,14 @@ describe("stats on the real league data", () => {
   });
 
   it("keeps total Elo at 4000", () => {
-    const { final } = eloHistory("aos", standard());
+    const { final } = eloHistory("aos", "all", standard());
     expect(final.reduce((n, r) => n + r.rating, 0)).toBeCloseTo(4000);
     expect(final[0].player).toBe("Matt");
   });
 
   it("round stats cover 15 games, with 14 having a split", () => {
     const totals = ["Matt", "Thom", "Jonty", "Kurt"].map((player) =>
-      playerRoundStats("aos", playerGames("aos", standard(), player), rounds),
+      playerRoundStats("aos", "all", playerGames("aos", "all", standard(), player), rounds),
     );
     expect(totals.reduce((n, s) => n + s.gamesWithRounds, 0)).toBe(30);
     expect(totals.reduce((n, s) => n + s.gamesWithSplit, 0)).toBe(28);
@@ -459,26 +463,26 @@ describe("stats on the real league data", () => {
 
   it("includes game 5's inferred first player and discloses it", () => {
     for (const player of ["Thom", "Jonty"]) {
-      expect(firstTurnRecord("aos", playerGames("aos", standard(), player))).toMatchObject({
+      expect(firstTurnRecord("aos", "all", playerGames("aos", "all", standard(), player))).toMatchObject({
         n: 10,
         inferred: 1,
         excluded: 0,
       });
     }
-    expect(firstTurnRecord("aos", playerGames("aos", standard(), "Matt")).inferred).toBe(0);
+    expect(firstTurnRecord("aos", "all", playerGames("aos", "all", standard(), "Matt")).inferred).toBe(0);
   });
 
   it("uses 12 high-confidence plans across the league", () => {
     const planGames = ["Matt", "Thom", "Jonty", "Kurt"]
-      .flatMap((player) => playerProfile("aos", player, standard(), rounds).byPlan)
+      .flatMap((player) => playerProfile("aos", "all", player, standard(), rounds).byPlan)
       .reduce((n, row) => n + row.tally.n, 0);
     expect(planGames).toBe(24);
   });
 
   it("groups Hedonites under one spelling", () => {
-    const { labels } = factionMatrix("aos", standard());
+    const { labels } = factionMatrix("aos", "all", standard());
     expect(labels).toContain("Hedonites of Slaanesh");
     expect(labels.filter((label) => label.startsWith("Hedonites"))).toHaveLength(1);
-    expect(playerMatrix("aos", standard()).n).toBe(20);
+    expect(playerMatrix("aos", "all", standard()).n).toBe(20);
   });
 });

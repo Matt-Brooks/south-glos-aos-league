@@ -22,6 +22,8 @@ export interface ArmyList {
   faction: string;
   /** Who played it. A list can be posted by someone else. */
   player: string | null;
+  /** Points levels of the public games it was played in, for the stats points scope. */
+  pointsLevels: number[];
   postedAt: string | null;
   battleFormation: string | null;
   battleFormationPoints: number | null;

@@ -9,12 +9,14 @@ import { AwardsGrid, PlayerCard } from "@/components/fun/player-card";
 import { RecordTable, type RecordRow } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { RoundAverageChart } from "@/components/stats-charts";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { factionColour } from "@/lib/design/factions";
 import { formatAverage } from "@/lib/format";
 import { computeAwards } from "@/lib/fun/awards";
 import { fetchAllRounds, fetchGames } from "@/lib/games";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { eloHistory } from "@/lib/stats/elo";
 import { playerProfile } from "@/lib/stats/profiles";
 import type { BreakdownRow } from "@/lib/stats/record";
@@ -85,11 +87,18 @@ export default async function PlayerPage({
   const game = await routeGame(params);
   const admin = await isAdmin();
   const player = decodeName((await params).name);
-  const filters = parseStatsFilters(game, await searchParams);
+  const query = await searchParams;
   const other = otherGame(game);
-  const [allGames, rounds, otherGames] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchAllRounds(db, game), fetchGames(db, other)]),
+  const [allGames, rounds, otherGames, defaultPoints] = await withDb((db) =>
+    Promise.all([
+      fetchGames(db, game),
+      fetchAllRounds(db, game),
+      fetchGames(db, other),
+      fetchDefaultPointsScope(db),
+    ]),
   );
+  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { points } = filters;
   const playerPath = `/players/${encodeURIComponent(player)}`;
   const inOtherGame = playersIn(other, otherGames).includes(player);
   if (!playersIn(game, allGames).includes(player)) {
@@ -98,11 +107,11 @@ export default async function PlayerPage({
     notFound();
   }
   const games = scopeGames(allGames, filters);
-  const profile = playerProfile(game, player, games, rounds);
+  const profile = playerProfile(game, points, player, games, rounds);
   const isStandard = game === "aos";
   const stats = profile.rounds;
-  const awards = computeAwards({ scope: game, games, roundsByGame: rounds });
-  const rating = eloHistory(game, games).final.find((row) => row.player === player)?.rating ?? null;
+  const awards = computeAwards({ scope: game, points, games, roundsByGame: rounds });
+  const rating = eloHistory(game, points, games).final.find((row) => row.player === player)?.rating ?? null;
   const topFaction = profile.byFaction[0]
     ? { name: profile.byFaction[0].key, n: profile.byFaction[0].tally.n }
     : null;
@@ -131,6 +140,13 @@ export default async function PlayerPage({
             {player} in {GAME_LABELS[other]}
           </Link>
         )}
+        <PointsScopeControl
+          game={game}
+          path={playerPath}
+          params={query}
+          points={points}
+          fullPointsGames={profile.overall.n}
+        />
         <StatsFilterBar
           path={`/players/${encodeURIComponent(player)}`}
           filters={filters}

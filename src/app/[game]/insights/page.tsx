@@ -11,6 +11,7 @@ import {
   ValueBars,
 } from "@/components/insights/insight-card";
 import { SampleSize } from "@/components/sample-size";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { fetchArmyLists } from "@/lib/armies/data";
@@ -35,6 +36,7 @@ import {
   underdogInsight,
 } from "@/lib/insight-cards/underdog";
 import { compareRulesSources, type RulesGroup } from "@/lib/insights";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import type { BreakdownRow } from "@/lib/stats/record";
 import {
   handbookYears,
@@ -93,29 +95,32 @@ export default async function InsightsPage({
 }) {
   const game = await routeGame(params);
   const admin = await isAdmin();
-  const filters = parseStatsFilters(game, await searchParams);
-  const [allGames, rounds, scoredTactics, lists] = await withDb((db) =>
+  const query = await searchParams;
+  const [allGames, rounds, scoredTactics, lists, defaultPoints] = await withDb((db) =>
     Promise.all([
       fetchGames(db, game),
       fetchAllRounds(db, game),
       fetchAllTacticsScored(db, game),
       fetchArmyLists(db, game),
+      fetchDefaultPointsScope(db),
     ]),
   );
+  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { points } = filters;
   const games = scopeGames(allGames, filters);
   const isStandard = game === "aos";
-  const roundGames = buildRoundGames(game, games, rounds);
+  const roundGames = buildRoundGames(game, points, games, rounds);
 
-  const first = firstTurnInsight(game, games);
-  const underdog = underdogInsight(game, roundGames);
-  const leaders = roundTwoLeaders(game, roundGames);
-  const swings = roundSwings(game, roundGames);
+  const first = firstTurnInsight(game, points, games);
+  const underdog = underdogInsight(game, points, roundGames);
+  const leaders = roundTwoLeaders(game, points, roundGames);
+  const swings = roundSwings(game, points, roundGames);
   const topSwing = swings[0]?.swing ?? 0;
-  const plans = battleplanInsight(game, games);
-  const tactics = tacticsInsight(game, games, lists, roundGames, scoredTactics);
-  const objectives = objectivesInsight(game, roundGames);
-  const levels = pointsLevelInsight(game, games);
-  const rules = compareRulesSources(game, games);
+  const plans = battleplanInsight(game, points, games);
+  const tactics = tacticsInsight(game, points, games, lists, roundGames, scoredTactics);
+  const objectives = objectivesInsight(game, points, roundGames);
+  const levels = pointsLevelInsight(game, points, games);
+  const rules = compareRulesSources(game, points, games);
 
   const biggestComeback = underdog.comebacks[0];
   const bestCombined = Math.max(0, ...plans.rows.map((row) => row.averageCombined ?? 0));
@@ -150,6 +155,7 @@ export default async function InsightsPage({
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
       <h1 className="page-title">Insights</h1>
+      <PointsScopeControl game={game} path="/insights" params={query} points={points} fullPointsGames={games.length} />
       <StatsFilterBar path="/insights" filters={filters} handbooks={handbookYears(game, allGames)} />
       {admin && (
         <aside className="space-y-1 rounded-lg bg-raised px-3 py-2.5 text-sm" data-testid="coverage">

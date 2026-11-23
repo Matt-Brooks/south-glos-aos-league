@@ -435,14 +435,14 @@ describe("usage tables", () => {
       view([seat("A", { isFirst: true, isWinner: true }), seat("B", {})], { battleplanMatchConfidence: "Medium" }),
       view([seat("A", {}), seat("B", { isWinner: true })], { battleplan: null, battleplanMatchConfidence: "None", firstPlayer: null }),
     ];
-    const usage = battleplanUsage("aos", games);
+    const usage = battleplanUsage("aos", "all", games);
     expect(usage).toMatchObject({ n: 2, excluded: 2 });
     expect(usage.rows[0]).toMatchObject({ name: "Roots", used: 2, share: 1 });
     expect(usage.rows[0].record).toMatchObject({ n: 2, wins: 1, losses: 1, winRate: 0.5 });
   });
 
   it("counts inferred first players and keeps a plan with none known", () => {
-    const usage = battleplanUsage("aos", [
+    const usage = battleplanUsage("aos", "all", [
       view([seat("A", { isFirst: true, isWinner: true }), seat("B", {})], { firstPlayerSource: "Chat (inferred)" }),
       view([seat("A", { isWinner: true }), seat("B", {})], { firstPlayer: null }),
     ]);
@@ -453,7 +453,7 @@ describe("usage tables", () => {
 
   it("counts card use, High-confidence lists only, without same-card mirrors in the record", () => {
     const cards = new Map([[1, ["X", "Y"]], [2, ["X", "Z"]], [3, ["Q", "R"]]]);
-    const usage = tacticCardUsage("aos", 
+    const usage = tacticCardUsage("aos", "all", 
       [
         view([seat("A", { listId: 1, isWinner: true }), seat("B", { listId: 2 })]),
         view([seat("A", { listId: 1, isWinner: true }), seat("B", { listId: 3, listMatchConfidence: "Medium" })]),

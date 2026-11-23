@@ -12,12 +12,14 @@ import { EloCharts } from "@/components/stats-charts";
 import { ChartFrame } from "@/components/ui/chart-frame";
 import { StatTile } from "@/components/ui/stat-tile";
 import { playerColours } from "@/lib/design/players";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { UsageTable } from "@/components/usage-table";
 import { withDb } from "@/db";
 import { formatDate, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 import { fetchListCardNames } from "@/lib/reference/queries";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { eloHistory } from "@/lib/stats/elo";
 import {
   leagueRecords,
@@ -97,17 +99,19 @@ export default async function StatsPage({
 }) {
   const game = await routeGame(params);
   const admin = await isAdmin();
-  const filters = parseStatsFilters(game, await searchParams);
-  const [allGames, cardsByList] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchListCardNames(db, game)]),
+  const query = await searchParams;
+  const [allGames, cardsByList, defaultPoints] = await withDb((db) =>
+    Promise.all([fetchGames(db, game), fetchListCardNames(db, game), fetchDefaultPointsScope(db)]),
   );
+  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { points } = filters;
   const games = scopeGames(allGames, filters);
-  const table = leagueTable(game, games);
-  const records = leagueRecords(game, games);
-  const streaks = leagueStreaks(game, games);
-  const elo = eloHistory(game, games);
-  const planUsage = battleplanUsage(game, games);
-  const cardUsage = tacticCardUsage(game, games, cardsByList);
+  const table = leagueTable(game, points, games);
+  const records = leagueRecords(game, points, games);
+  const streaks = leagueStreaks(game, points, games);
+  const elo = eloHistory(game, points, games);
+  const planUsage = battleplanUsage(game, points, games);
+  const cardUsage = tacticCardUsage(game, points, games, cardsByList);
   const colours = playerColours(game, games);
   const summaries = Object.fromEntries(
     games.map((item) => [item.id, item.seats.map((seat) => `${seat.player} ${seat.score ?? "–"}`).join(" v ")]),
@@ -123,6 +127,7 @@ export default async function StatsPage({
       <div className="space-y-3">
         <h1 className="page-title">Stats</h1>
         <AdminView show={admin} />
+        <PointsScopeControl game={game} path="/stats" params={query} points={points} fullPointsGames={games.length} />
         <StatsFilterBar path="/stats" filters={filters} handbooks={handbookYears(game, allGames)} />
         <p className="text-sm text-muted" data-testid="stats-scope">
           Based on {games.length} {games.length === 1 ? "game" : "games"}

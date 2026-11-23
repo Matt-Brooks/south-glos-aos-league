@@ -32,7 +32,11 @@ export async function fetchArmyLists(db: AppDb, game: LeagueGame): Promise<ArmyL
       db.select().from(unitEnhancements).orderBy(asc(unitEnhancements.id)),
       db.select().from(listTactics).orderBy(asc(listTactics.tactic)),
       db
-        .select({ listId: gamePlayers.listId, player: players.name })
+        .select({
+          listId: gamePlayers.listId,
+          player: players.name,
+          pointsLevel: schema.games.pointsLevel,
+        })
         .from(gamePlayers)
         .innerJoin(players, eq(gamePlayers.playerId, players.id))
         .innerJoin(schema.games, eq(gamePlayers.gameId, schema.games.id))
@@ -70,9 +74,12 @@ export async function fetchArmyLists(db: AppDb, game: LeagueGame): Promise<ArmyL
   const tactics = groupBy(tacticRows, (row) => row.listId);
 
   const owners = new Map<number, string>();
+  const levels = new Map<number, Set<number>>();
   for (const row of seatRows) {
-    if (row.listId !== null && !owners.has(row.listId)) {
-      owners.set(row.listId, row.player);
+    if (row.listId === null) continue;
+    if (!owners.has(row.listId)) owners.set(row.listId, row.player);
+    if (row.pointsLevel !== null) {
+      levels.set(row.listId, (levels.get(row.listId) ?? new Set()).add(row.pointsLevel));
     }
   }
 
@@ -84,6 +91,7 @@ export async function fetchArmyLists(db: AppDb, game: LeagueGame): Promise<ArmyL
     points: list.points,
     faction,
     player: owners.get(list.id) ?? null,
+    pointsLevels: [...(levels.get(list.id) ?? [])].sort((a, b) => a - b),
     postedAt: list.postedAt,
     battleFormation: list.battleFormation,
     battleFormationPoints: list.battleFormationPoints,

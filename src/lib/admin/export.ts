@@ -24,6 +24,7 @@ export const EXPORT_TABLES = {
   unit_stats: schema.unitStats,
   unit_aliases: schema.unitAliases,
   unit_data_versions: schema.unitDataVersions,
+  site_settings: schema.siteSettings,
   audit_log: schema.auditLog,
 } satisfies Record<string, Table>;
 

@@ -1,7 +1,8 @@
-import { forGame, type LeagueGame } from "../game-scope";
+import type { LeagueGame } from "../game-scope";
 import { gameTitle, type GameView } from "../games";
+import type { PointsScope } from "../points-scope";
 import { tally, type Tally } from "./record";
-import { playerGames, playersIn, type GameResult } from "./scope";
+import { playerGames, playersIn, statsGames, type GameResult } from "./scope";
 
 export interface LeagueRow {
   player: string;
@@ -11,11 +12,15 @@ export interface LeagueRow {
 /** Best win rate first, then most games, then name. */
 export function leagueTable(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
-  players: string[] = playersIn(scope, games),
+  players: string[] = playersIn(scope, statsGames(scope, points, games)),
 ): LeagueRow[] {
   return players
-    .map((player) => ({ player, tally: tally(scope, playerGames(scope, games, player)) }))
+    .map((player) => ({
+      player,
+      tally: tally(scope, points, playerGames(scope, points, games, player)),
+    }))
     .sort(
       (a, b) =>
         (b.tally.winRate ?? -1) - (a.tally.winRate ?? -1) ||
@@ -49,8 +54,12 @@ function allBest(records: GameRecord[], pick: "max" | "min"): GameRecord[] {
   return records.filter((record) => record.value === best);
 }
 
-export function leagueRecords(scope: LeagueGame, games: GameView[]): Records {
-  const scored = forGame(scope, games).filter(
+export function leagueRecords(
+  scope: LeagueGame,
+  points: PointsScope,
+  games: GameView[],
+): Records {
+  const scored = statsGames(scope, points, games).filter(
     (game) =>
       game.seats.length === 2 && game.seats.every((seat) => seat.score !== null),
   );
@@ -97,8 +106,13 @@ export interface Streaks {
 }
 
 /** Streaks in date order. A tie ends a winning or losing streak. */
-export function playerStreaks(scope: LeagueGame, games: GameView[], player: string): Streaks {
-  const results = playerGames(scope, games, player).map((entry) => entry.result);
+export function playerStreaks(
+  scope: LeagueGame,
+  points: PointsScope,
+  games: GameView[],
+  player: string,
+): Streaks {
+  const results = playerGames(scope, points, games, player).map((entry) => entry.result);
   let longestWin = 0;
   let longestLoss = 0;
   let run = 0;
@@ -122,8 +136,9 @@ export function playerStreaks(scope: LeagueGame, games: GameView[], player: stri
 
 export function leagueStreaks(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
-  players: string[] = playersIn(scope, games),
+  players: string[] = playersIn(scope, statsGames(scope, points, games)),
 ): Streaks[] {
-  return players.map((player) => playerStreaks(scope, games, player));
+  return players.map((player) => playerStreaks(scope, points, games, player));
 }

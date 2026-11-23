@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { GameCard } from "@/components/ui/game-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Sparkline } from "@/components/ui/sparkline";
@@ -10,9 +11,10 @@ import { routeGame, type GameParams } from "@/lib/game-route";
 import { GAME_LABELS, gamePath } from "@/lib/game-scope";
 import { fetchGames } from "@/lib/games";
 import { SITE_NAME } from "@/lib/site";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { eloHistory } from "@/lib/stats/elo";
 import { leagueTable } from "@/lib/stats/league";
-import { scopeGames } from "@/lib/stats/scope";
+import { parseStatsFilters, scopeGames, statsHref } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +38,25 @@ const th = `${head} text-right`;
 const cell = "px-2 py-2.5 tabular-nums whitespace-nowrap";
 const td = `${cell} text-right`;
 
-export default async function Home({ params }: { params: GameParams }) {
+export default async function Home({
+  params,
+  searchParams,
+}: {
+  params: GameParams;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const game = await routeGame(params);
-  const games = await withDb((db) => fetchGames(db, game));
-  const scoped = scopeGames(games, { game, handbook: null });
-  const table = leagueTable(game, scoped);
-  const elo = eloHistory(game, scoped);
+  const query = await searchParams;
+  const [games, defaultPoints] = await withDb((db) =>
+    Promise.all([fetchGames(db, game), fetchDefaultPointsScope(db)]),
+  );
+  // The home page has no handbook filter, only the points scope.
+  const filters = { ...parseStatsFilters(game, query, defaultPoints), handbook: null };
+  const { points } = filters;
+  // Cards and standings are stats. The latest and recent games always show every game.
+  const scoped = scopeGames(games, filters);
+  const table = leagueTable(game, points, scoped);
+  const elo = eloHistory(game, points, scoped);
   const ratings = new Map(elo.final.map((row) => [row.player, row.rating]));
   const trend = (player: string) => elo.steps.map((step) => step.ratings[player]);
   const [latest, ...earlier] = games;
@@ -57,6 +72,7 @@ export default async function Home({ params }: { params: GameParams }) {
             </p>
             <h1 className="font-display text-hero font-bold uppercase">{SITE_NAME}</h1>
           </div>
+          <PointsScopeControl game={game} path="/" params={query} points={points} fullPointsGames={scoped.length} />
           {leader && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div className="col-span-2 sm:order-2 sm:col-span-1">
@@ -102,7 +118,7 @@ export default async function Home({ params }: { params: GameParams }) {
               title="Current standings"
               note={`${GAME_LABELS[game]}, ${scoped.length} ${scoped.length === 1 ? "game" : "games"}`}
               action={
-                <Link href={gamePath(game, "/stats")} className="text-sm font-medium text-ember-soft underline underline-offset-2">
+                <Link href={statsHref("/stats", filters)} className="text-sm font-medium text-ember-soft underline underline-offset-2">
                   Full stats
                 </Link>
               }
@@ -127,7 +143,7 @@ export default async function Home({ params }: { params: GameParams }) {
                         {index + 1}
                       </td>
                       <th scope="row" className="px-2 py-2.5 text-left font-semibold whitespace-nowrap">
-                        <Link href={gamePath(game, `/players/${encodeURIComponent(row.player)}`)} className="underline decoration-line-strong underline-offset-2 hover:text-ember-soft">
+                        <Link href={statsHref(`/players/${encodeURIComponent(row.player)}`, filters)} className="underline decoration-line-strong underline-offset-2 hover:text-ember-soft">
                           {row.player}
                         </Link>
                       </th>
