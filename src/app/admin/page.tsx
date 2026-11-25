@@ -15,6 +15,7 @@ import {
 import { countFullPointsGames, fetchPointsSetting } from "@/lib/site-settings";
 import { formatDate } from "@/lib/format";
 import { fetchUnitAdmin } from "@/lib/unit-data/queries";
+import { countUnitMatches } from "@/lib/units/report";
 import { NO_LICENCE } from "@/lib/unit-data/types";
 import {
   confirmAliasAction,
@@ -215,11 +216,16 @@ export default async function AdminPage({
   const { error, units, settings } = await searchParams;
   const csrf = await getCsrfToken();
   const admin = csrf !== null;
-  const [counts, pointsSetting, fullPointsGames] = csrf
+  const [counts, pointsSetting, fullPointsGames, unitMatches] = csrf
     ? await withDb((db) =>
-        Promise.all([fetchGameCounts(db), fetchPointsSetting(db), countFullPointsGames(db)]),
+        Promise.all([
+          fetchGameCounts(db),
+          fetchPointsSetting(db),
+          countFullPointsGames(db),
+          countUnitMatches(db),
+        ]),
       )
-    : [null, null, 0];
+    : [null, null, 0, null];
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
@@ -231,6 +237,17 @@ export default async function AdminPage({
             shouldOfferPointsSwitch(fullPointsGames, pointsSetting, POINTS_DEFAULT_SWITCH_THRESHOLD) && (
               <PointsSwitchBanner csrf={csrf!} fullPointsGames={fullPointsGames} />
             )}
+          {unitMatches && unitMatches.unmatched > 0 && (
+            <aside
+              role="status"
+              data-testid="unmatched-units-banner"
+              className="rounded-card border border-ember/60 bg-ember/15 p-3 text-sm"
+            >
+              {unitMatches.unmatched} of {unitMatches.entries} list entries have no unit, so the units page
+              and unit insights leave them out. Run <code>pnpm units:sync</code> against this database to
+              match them.
+            </aside>
+          )}
           {counts && (
             <p className="text-sm" data-testid="admin-counts">
               {counts.confirmed} confirmed, {counts.draft} draft and {counts.deleted} deleted games.

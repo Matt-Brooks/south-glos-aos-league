@@ -4,6 +4,7 @@ import { loadImport } from "../src/import/load";
 import { readImportSources } from "../src/import/read-sources";
 import { formatSummary, hasErrors } from "../src/import/report";
 import { buildImport } from "../src/import/transform";
+import { countUnitMatches, formatUnitMatches } from "../src/lib/units/report";
 
 config({ path: ".env.local", quiet: true });
 
@@ -35,6 +36,7 @@ async function main() {
       ? "\nForced import complete. Existing games and lists now match data/, except manual rules sources."
       : "\nImport complete. New records were added and existing games and lists were left alone.",
   );
+  console.log(formatUnitMatches(await withDb((db) => countUnitMatches(db))));
 }
 
 main()

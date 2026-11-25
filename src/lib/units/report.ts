@@ -1,4 +1,4 @@
-import { asc, eq, ne } from "drizzle-orm";
+import { asc, count, eq, ne } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { ambiguityReason, tidyName, unitKey } from "./normalise";
@@ -7,6 +7,8 @@ const { factions, listUnits, unitNameAliases, units } = schema;
 
 export interface NormalisationReport {
   units: number;
+  /** List entries with no unit yet, such as after a migration before a sync. */
+  unmatched: number;
   /** Spellings that differ only by case, spacing or apostrophes, merged automatically. */
   merged: { unit: string; spellings: string[] }[];
   /** Likely typos joined to a close name, waiting for an admin. */
@@ -69,6 +71,7 @@ export async function buildNormalisationReport(db: AppDb): Promise<Normalisation
 
   return {
     units: live.length,
+    unmatched: entryRows.filter((row) => row.unitId === null).length,
     merged,
     review: aliasRows
       .filter((alias) => alias.status === "review")
@@ -86,12 +89,34 @@ export async function buildNormalisationReport(db: AppDb): Promise<Normalisation
   };
 }
 
+export interface UnitMatchCount {
+  entries: number;
+  unmatched: number;
+}
+
+/** How many list entries have a unit. A Regiment of Renown's header line is a group, not a unit. */
+export async function countUnitMatches(db: AppDb): Promise<UnitMatchCount> {
+  const [row] = await db
+    .select({ entries: count(), matched: count(listUnits.unitId) })
+    .from(listUnits)
+    .where(ne(listUnits.kind, "renown_regiment"));
+  const entries = Number(row?.entries ?? 0);
+  return { entries, unmatched: entries - Number(row?.matched ?? 0) };
+}
+
+/** One line for the command line, saying what to do when entries have no unit. */
+export function formatUnitMatches({ entries, unmatched }: UnitMatchCount): string {
+  const line = `Units matched for ${entries - unmatched} of ${entries} list entries.`;
+  return unmatched === 0 ? line : `${line} Run pnpm units:sync to match the other ${unmatched}.`;
+}
+
 /** The report as plain text, for the command line. */
 export function formatNormalisationReport(report: NormalisationReport): string {
   const section = (title: string, lines: string[]) =>
     [`${title} (${lines.length})`, ...(lines.length === 0 ? ["  None"] : lines.map((line) => `  ${line}`))].join("\n");
   return [
     `Units: ${report.units}`,
+    `List entries with no unit: ${report.unmatched}`,
     section(
       "Merged automatically (case, spacing or apostrophes only)",
       report.merged.map((row) => `${row.unit}: ${row.spellings.join(" | ")}`),

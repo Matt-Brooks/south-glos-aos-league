@@ -103,7 +103,8 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - `pnpm test:e2e` uses a throwaway local database and never touches Neon.
 
 ## Deploying
-- See `docs/deploy.md`. Migrate the live database before merging any change with a new file in `drizzle/`.
+- See `docs/deploy.md`. Migrate the live database before merging any change with a new file in `drizzle/`. Production builds run `scripts/check-migrations.ts` and stop if live is missing a migration. Keep that check in `pnpm build`.
+- `vercel.json`'s `ignoreCommand` skips deploys when a commit changes only `docs/`, `e2e/`, `.github/`, Markdown or `data/` (except `data/gh_battleplans_and_tactics.json`, which the site bundles). If deployed code starts reading another file in `data/`, add it to that exception.
 - Backups run nightly from `/api/cron/backup` to a separate private Blob store. Never write them to the public screenshot store.
 
 ## Design system (Ember Forge)

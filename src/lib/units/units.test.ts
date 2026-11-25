@@ -36,7 +36,7 @@ import {
   planNames,
   unitKey,
 } from "./normalise";
-import { buildNormalisationReport } from "./report";
+import { buildNormalisationReport, countUnitMatches, formatUnitMatches } from "./report";
 import { syncUnits } from "./sync";
 import { firstSeenText } from "./types";
 
@@ -303,6 +303,26 @@ describe("units in the database", () => {
     const again = await db.transaction((tx) => syncUnits(tx));
     expect(again).toMatchObject({ newUnits: [], flagged: [] });
     expect(await db.select().from(schema.units)).toHaveLength(117);
+  });
+
+  it("counts list entries with no unit and says how to match them", async () => {
+    const matched = await countUnitMatches(db);
+    expect(matched.entries).toBeGreaterThan(0);
+    expect(matched.unmatched).toBe(0);
+    expect(formatUnitMatches(matched)).not.toMatch(/units:sync/);
+    expect((await buildNormalisationReport(db)).unmatched).toBe(0);
+
+    await db.insert(schema.listUnits).values({
+      listId: list,
+      position: 950,
+      regimentIndex: 1,
+      regimentName: "Regiment 1",
+      name: "Not synced yet",
+    });
+    const after = await countUnitMatches(db);
+    expect(after).toEqual({ entries: matched.entries + 1, unmatched: 1 });
+    expect(formatUnitMatches(after)).toMatch(/Run pnpm units:sync to match the other 1\./);
+    await db.delete(schema.listUnits).where(eq(schema.listUnits.name, "Not synced yet"));
   });
 
   it("marks one first appearance per unit, at its earliest confirmed game", async () => {

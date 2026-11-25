@@ -61,6 +61,10 @@ pnpm seed
 Remove-Item Env:DATABASE_URL, Env:DATABASE_URL_UNPOOLED
 ```
 
+A production build checks this for you. `pnpm build` runs `scripts/check-migrations.ts` first, and when `VERCEL_ENV` is `production` it stops the build if the live database is missing any migration in `drizzle/`. The site keeps running the previous deployment. Migrate live, then use **Redeploy** on the failed deployment in Vercel. Preview and local builds skip the check.
+
+`pnpm seed` and `pnpm units:sync` end with a line such as `Units matched for 520 of 520 list entries.`. If any are missing, run `pnpm units:sync`. `/admin` shows the same warning.
+
 `pnpm seed` is safe to repeat. It updates reference data and adds new games and lists, and leaves existing ones alone. It also matches every list entry to a unit and works out first appearances, so run it after a migration that adds the unit tables. `pnpm units:sync` does only that step and prints the name review report. **Don't use `pnpm seed --force` on live** unless you mean to replace admin edits with the contents of `data/`.
 
 ## Reference data
