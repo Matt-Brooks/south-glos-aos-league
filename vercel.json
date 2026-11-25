@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)docs' ':(exclude)e2e' ':(exclude)data' ':(exclude).github' ':(exclude)*.md' && git diff --quiet HEAD^ HEAD -- data/gh_battleplans_and_tactics.json",
   "crons": [{ "path": "/api/cron/backup", "schedule": "0 3 * * *" }]
 }

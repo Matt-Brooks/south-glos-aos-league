@@ -9,14 +9,12 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { formatPercent } from "@/lib/format";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
-import { withDb } from "@/db";
 import { FACTIONS } from "@/import/normalise";
-import { fetchGames } from "@/lib/games";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { publicData } from "@/lib/public-data";
+import { loadStatsPage } from "@/lib/stats-page";
 import { factionProfile } from "@/lib/stats/profiles";
 import {
   handbookYears,
-  parseStatsFilters,
   scopeGames,
   statsHref,
 } from "@/lib/stats/scope";
@@ -50,10 +48,10 @@ export default async function FactionPage({
 
   const query = await searchParams;
   const other = otherGame(game);
-  const [allGames, otherGames, defaultPoints] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchGames(db, other), fetchDefaultPointsScope(db)]),
-  );
-  const filters = parseStatsFilters(game, query, defaultPoints);
+  const [{ games: allGames, filters }, otherGames] = await Promise.all([
+    loadStatsPage(game, query),
+    publicData.games(other),
+  ]);
   const { points } = filters;
   const path = `/factions/${encodeURIComponent(faction)}`;
   const fielded = (list: typeof allGames) =>

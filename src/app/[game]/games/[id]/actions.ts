@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { withDb } from "@/db";
 import { ADMIN_ACTOR, requireAdminAction } from "@/lib/admin/guard";
+import { refreshPublicData } from "@/lib/public-data";
 import { setListRulesSource } from "@/lib/rules-override";
 
 const positiveId = (value: FormDataEntryValue | null) => {
@@ -28,5 +29,6 @@ export async function overrideRulesSource(formData: FormData): Promise<void> {
     setListRulesSource(db, { gameId, playerId, rulesSource, who: ADMIN_ACTOR }),
   );
 
+  refreshPublicData();
   revalidatePath("/", "layout");
 }

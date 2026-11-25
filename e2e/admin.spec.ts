@@ -230,3 +230,16 @@ test("a mutation without a valid CSRF token is refused", { tag: "@mutates" }, as
   await page.goto("/admin/games?status=confirmed");
   await expect(page.getByRole("link", { name: /^Confirmed/ })).toHaveText(before);
 });
+
+test("an admin refreshes the cached site data", { tag: "@mutates" }, async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin");
+  // Every list entry in the test data has a unit, so there is nothing to sync.
+  await expect(page.getByTestId("unmatched-units-banner")).toHaveCount(0);
+  const siteData = page.getByTestId("site-data");
+  await siteData.getByRole("button", { name: "Refresh site data" }).click();
+  await expect(page).toHaveURL(/\/admin\?cache=cleared$/);
+  await expect(siteData.getByRole("status")).toHaveText(/Site data refreshed/);
+  await page.goto("/aos");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});

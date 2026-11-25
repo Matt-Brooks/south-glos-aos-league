@@ -1,9 +1,8 @@
 import { gameOfMode, gamePath, parseGame } from "@/lib/game-scope";
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
-import { withDb } from "@/db";
+import { publicData } from "@/lib/public-data";
 import { RECAP_HEIGHT, RECAP_WIDTH, buildRecap, chartPoints } from "@/lib/fun/recap";
-import { fetchGameDetail } from "@/lib/games";
 import { SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +22,7 @@ export async function GET(
   const { game, id } = await params;
   if (!parseGame(game) || !/^\d{1,9}$/.test(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   // Only confirmed, undeleted games are returned here.
-  const detail = await withDb((db) => fetchGameDetail(db, Number(id)));
+  const detail = await publicData.gameDetail(Number(id));
   if (!detail || detail.game.seats.length !== 2) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }

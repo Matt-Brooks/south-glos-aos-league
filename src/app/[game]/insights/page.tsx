@@ -14,16 +14,9 @@ import { SampleSize } from "@/components/sample-size";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { SummaryCardGroup } from "@/components/insights/summary-card";
 import { heroDataComplete, summaryCards } from "@/lib/insight-cards/summary";
-import { fetchListCardNames } from "@/lib/reference/queries";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
-import { withDb } from "@/db";
-import { fetchArmyLists } from "@/lib/armies/data";
+import { publicData } from "@/lib/public-data";
 import { formatAverage, formatPercent } from "@/lib/format";
-import {
-  fetchAllRounds,
-  fetchAllTacticsScored,
-  fetchGames,
-} from "@/lib/games";
 import {
   CLOSE_MARGIN,
   battleplanInsight,
@@ -39,13 +32,12 @@ import {
   underdogInsight,
 } from "@/lib/insight-cards/underdog";
 import { compareRulesSources, type RulesGroup } from "@/lib/insights";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { loadStatsPage } from "@/lib/stats-page";
 import { UsageTable } from "@/components/usage-table";
 import { battleplanUsage, tacticCardUsage } from "@/lib/stats/reference-usage";
 import type { BreakdownRow } from "@/lib/stats/record";
 import {
   handbookYears,
-  parseStatsFilters,
   scopeGames,
   statsHref,
 } from "@/lib/stats/scope";
@@ -101,17 +93,13 @@ export default async function InsightsPage({
   const game = await routeGame(params);
   const admin = await isAdmin();
   const query = await searchParams;
-  const [allGames, rounds, scoredTactics, lists, defaultPoints, cardsByList] = await withDb((db) =>
-    Promise.all([
-      fetchGames(db, game),
-      fetchAllRounds(db, game),
-      fetchAllTacticsScored(db, game),
-      fetchArmyLists(db, game),
-      fetchDefaultPointsScope(db),
-      fetchListCardNames(db, game),
-    ]),
-  );
-  const filters = parseStatsFilters(game, query, defaultPoints);
+  const [{ games: allGames, filters }, rounds, scoredTactics, lists, cardsByList] = await Promise.all([
+    loadStatsPage(game, query),
+    publicData.rounds(game),
+    publicData.tacticsScored(game),
+    publicData.armyLists(game),
+    publicData.listCardNames(game),
+  ]);
   const { points } = filters;
   const games = scopeGames(allGames, filters);
   const isStandard = game === "aos";

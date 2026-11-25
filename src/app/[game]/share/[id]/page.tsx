@@ -5,9 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ShareLinks } from "@/components/fun/share-links";
-import { withDb } from "@/db";
+import { publicData } from "@/lib/public-data";
 import { RECAP_HEIGHT, RECAP_WIDTH } from "@/lib/fun/recap";
-import { fetchGameById, gameTitle } from "@/lib/games";
+import { gameTitle } from "@/lib/games";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Share game", robots: { index: false } };
@@ -20,7 +20,7 @@ export default async function SharePage({
   const scope = await routeGame(params);
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
-  const game = await withDb((db) => fetchGameById(db, Number(id)));
+  const game = await publicData.gameById(Number(id));
   if (!game) notFound();
   const owner = gameOfMode(game.mode);
   if (owner !== scope) redirect(gamePath(owner, `/share/${game.id}`));

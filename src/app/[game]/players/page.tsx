@@ -4,12 +4,10 @@ import { PointsScopeControl } from "@/components/points-scope-control";
 import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
-import { withDb } from "@/db";
 import { routeGame, type GameParams } from "@/lib/game-route";
-import { fetchGames } from "@/lib/games";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { loadStatsPage } from "@/lib/stats-page";
 import { leagueStreaks, leagueTable, type Streaks } from "@/lib/stats/league";
-import { handbookYears, parseStatsFilters, scopeGames, statsHref } from "@/lib/stats/scope";
+import { handbookYears, scopeGames, statsHref } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Players" };
@@ -30,10 +28,7 @@ export default async function PlayersPage({
 }) {
   const game = await routeGame(params);
   const query = await searchParams;
-  const [allGames, defaultPoints] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchDefaultPointsScope(db)]),
-  );
-  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { games: allGames, filters } = await loadStatsPage(game, query);
   const { points } = filters;
   const games = scopeGames(allGames, filters);
   const byName = <T extends { player: string }>(a: T, b: T) => a.player.localeCompare(b.player);

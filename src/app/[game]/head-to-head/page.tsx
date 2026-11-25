@@ -1,4 +1,5 @@
 import { routeGame, type GameParams } from "@/lib/game-route";
+import { loadStatsPage } from "@/lib/stats-page";
 import { factionColour } from "@/lib/design/factions";
 import { gamePath } from "@/lib/game-scope";
 import type { Metadata } from "next";
@@ -8,14 +9,10 @@ import { leagueRecords } from "@/lib/stats/league";
 import { SampleSize } from "@/components/sample-size";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
-import { withDb } from "@/db";
-import { fetchGames } from "@/lib/games";
 import { FULL_POINTS_LEVEL } from "@/lib/points-scope";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { factionMatrix, playerMatrix } from "@/lib/stats/matrix";
 import {
   handbookYears,
-  parseStatsFilters,
   scopeGames,
   statsHref,
 } from "@/lib/stats/scope";
@@ -32,10 +29,7 @@ export default async function HeadToHeadPage({
 }) {
   const game = await routeGame(params);
   const query = await searchParams;
-  const [allGames, defaultPoints] = await withDb((db) =>
-    Promise.all([fetchGames(db, game), fetchDefaultPointsScope(db)]),
-  );
-  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { games: allGames, filters } = await loadStatsPage(game, query);
   const { points } = filters;
   const games = scopeGames(allGames, filters);
   const players = playerMatrix(game, points, games);

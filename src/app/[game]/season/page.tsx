@@ -8,13 +8,11 @@ import { LinkPending } from "@/components/link-pending";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
-import { withDb } from "@/db";
-import { fetchArmyLists } from "@/lib/armies/data";
+import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
 import { seasonRecap, type Favourite } from "@/lib/fun/season";
-import { fetchAllRounds, fetchGames } from "@/lib/games";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
-import { handbookYears, parseStatsFilters, statsHref } from "@/lib/stats/scope";
+import { loadStatsPage } from "@/lib/stats-page";
+import { handbookYears, statsHref } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Season recap" };
@@ -52,16 +50,14 @@ export default async function SeasonPage({
   const admin = await isAdmin();
   const query = await searchParams;
   const requested = typeof query.year === "string" ? query.year : undefined;
-  const [games, rounds, lists, defaultPoints] = await withDb((db) =>
-    Promise.all([
-      fetchGames(db, game),
-      fetchAllRounds(db, game),
-      fetchArmyLists(db, game),
-      fetchDefaultPointsScope(db),
-    ]),
-  );
+  const [stats, rounds, lists] = await Promise.all([
+    loadStatsPage(game, query),
+    publicData.rounds(game),
+    publicData.armyLists(game),
+  ]);
+  const { games } = stats;
   // The year is chosen below, so only the points scope comes from these filters.
-  const filters = { ...parseStatsFilters(game, query, defaultPoints), handbook: null };
+  const filters = { ...stats.filters, handbook: null };
   const { points } = filters;
   const keepPoints = filters.pointsInUrl ? `&points=${points}` : "";
   const years = handbookYears(game, games);

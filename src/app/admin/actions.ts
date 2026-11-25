@@ -24,6 +24,7 @@ import {
   passwordMatches,
 } from "@/lib/auth";
 import { parsePointsSetting } from "@/lib/points-scope";
+import { refreshPublicData } from "@/lib/public-data";
 import { savePointsSetting } from "@/lib/site-settings";
 import {
   confirmUnitAlias,
@@ -46,8 +47,11 @@ const SCREENSHOT_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
-/** Every public page reads from the database, so refresh them all. */
-const refreshSite = () => revalidatePath("/", "layout");
+/** Clears the cached public data and refreshes every page, so changes show at once. */
+const refreshSite = () => {
+  refreshPublicData();
+  revalidatePath("/", "layout");
+};
 
 const positiveId = (value: unknown) =>
   typeof value === "string" && /^\d{1,9}$/.test(value) ? Number(value) : null;
@@ -111,6 +115,25 @@ export async function refreshUnitsAction(formData: FormData): Promise<void> {
 
   refreshSite();
   redirect(`/admin?units=${outcome}`);
+}
+
+/**
+ * Clears the cached public data. Admin saves already do this. It's for changes made
+ * outside the site, such as `pnpm seed` or `pnpm units:sync` against live.
+ */
+export async function refreshSiteDataAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  await withDb((db) =>
+    db.insert(schema.auditLog).values({
+      who: ADMIN_ACTOR,
+      action: "refresh_site_data",
+      entity: "site",
+      before: null,
+      after: null,
+    }),
+  );
+  refreshSite();
+  redirect("/admin?cache=cleared");
 }
 
 /** Changes which points levels stats use by default. Only ever run by an admin. */

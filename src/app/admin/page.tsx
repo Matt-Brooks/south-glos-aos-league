@@ -15,11 +15,13 @@ import {
 import { countFullPointsGames, fetchPointsSetting } from "@/lib/site-settings";
 import { formatDate } from "@/lib/format";
 import { fetchUnitAdmin } from "@/lib/unit-data/queries";
+import { countUnitMatches } from "@/lib/units/report";
 import { NO_LICENCE } from "@/lib/unit-data/types";
 import {
   confirmAliasAction,
   login,
   logout,
+  refreshSiteDataAction,
   refreshUnitsAction,
   setPointsDefaultAction,
 } from "./actions";
@@ -210,16 +212,21 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; units?: string; settings?: string }>;
+  searchParams: Promise<{ error?: string; units?: string; settings?: string; cache?: string }>;
 }) {
-  const { error, units, settings } = await searchParams;
+  const { error, units, settings, cache } = await searchParams;
   const csrf = await getCsrfToken();
   const admin = csrf !== null;
-  const [counts, pointsSetting, fullPointsGames] = csrf
+  const [counts, pointsSetting, fullPointsGames, unitMatches] = csrf
     ? await withDb((db) =>
-        Promise.all([fetchGameCounts(db), fetchPointsSetting(db), countFullPointsGames(db)]),
+        Promise.all([
+          fetchGameCounts(db),
+          fetchPointsSetting(db),
+          countFullPointsGames(db),
+          countUnitMatches(db),
+        ]),
       )
-    : [null, null, 0];
+    : [null, null, 0, null];
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
@@ -231,6 +238,17 @@ export default async function AdminPage({
             shouldOfferPointsSwitch(fullPointsGames, pointsSetting, POINTS_DEFAULT_SWITCH_THRESHOLD) && (
               <PointsSwitchBanner csrf={csrf!} fullPointsGames={fullPointsGames} />
             )}
+          {unitMatches && unitMatches.unmatched > 0 && (
+            <aside
+              role="status"
+              data-testid="unmatched-units-banner"
+              className="rounded-card border border-ember/60 bg-ember/15 p-3 text-sm"
+            >
+              {unitMatches.unmatched} of {unitMatches.entries} list entries have no unit, so the units page
+              and unit insights leave them out. Run <code>pnpm units:sync</code> against this database to
+              match them.
+            </aside>
+          )}
           {counts && (
             <p className="text-sm" data-testid="admin-counts">
               {counts.confirmed} confirmed, {counts.draft} draft and {counts.deleted} deleted games.
@@ -244,6 +262,25 @@ export default async function AdminPage({
               saved={settings === "saved"}
             />
           )}
+          <section className="space-y-2 border-t border-line pt-4" data-testid="site-data">
+            <h2 className="section-title">Site data</h2>
+            {cache === "cleared" && (
+              <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">
+                Site data refreshed. Pages now show the latest from the database.
+              </p>
+            )}
+            <p className="text-sm text-muted">
+              Public pages use a cached copy of the league data, which your saves here refresh straight away. After
+              running <code>pnpm seed</code> or <code>pnpm units:sync</code> against this database, refresh it here.
+              Otherwise the copy updates within an hour.
+            </p>
+            <form action={refreshSiteDataAction}>
+              <CsrfField token={csrf!} />
+              <button type="submit" className="rounded-control border border-line-strong px-3 py-1.5 text-sm">
+                Refresh site data
+              </button>
+            </form>
+          </section>
           <section className="space-y-2 border-t border-line pt-4">
             <h2 className="section-title">Export</h2>
             <a href="/admin/export/all.json" className="inline-block rounded-control border border-line-strong px-3 py-2 text-sm">

@@ -13,7 +13,6 @@ import { RecordTable } from "@/components/record-table";
 import { SampleSize } from "@/components/sample-size";
 import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { UnitLabel } from "@/components/units/unit-label";
-import { withDb } from "@/db";
 import {
   choiceChart,
   enhancementsOf,
@@ -27,14 +26,12 @@ import {
   unitFrequency,
   unitWinRates,
 } from "@/lib/armies/analysis";
-import { fetchArmyLists } from "@/lib/armies/data";
 import { factionColour } from "@/lib/design/factions";
 import { formatAverage, formatPercent } from "@/lib/format";
-import { fetchGames } from "@/lib/games";
 import { unitCardProps } from "@/lib/unit-data/card-props";
-import { fetchUnitIndex } from "@/lib/unit-data/queries";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
-import { parseStatsFilters, statsGames } from "@/lib/stats/scope";
+import { statsGames } from "@/lib/stats/scope";
+import { loadStatsPage } from "@/lib/stats-page";
+import { publicData } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Armies" };
@@ -59,15 +56,13 @@ export default async function ArmiesPage({
   const query = await searchParams;
   const rawFaction = query.faction;
   const requested = Array.isArray(rawFaction) ? rawFaction[0] : rawFaction;
-  const [everyList, games, unitIndex, defaultPoints] = await withDb((db) =>
-    Promise.all([
-      fetchArmyLists(db, game),
-      fetchGames(db, game),
-      fetchUnitIndex(db),
-      fetchDefaultPointsScope(db),
-    ]),
-  );
-  const { points, pointsInUrl } = parseStatsFilters(game, query, defaultPoints);
+  const [everyList, stats, unitIndex] = await Promise.all([
+    publicData.armyLists(game),
+    loadStatsPage(game, query),
+    publicData.unitIndex(),
+  ]);
+  const { games } = stats;
+  const { points, pointsInUrl } = stats.filters;
   // Lists count when they were played in a game inside the points scope.
   const allLists = listsForPoints(points, everyList);
   const scopeControl = (

@@ -2,7 +2,7 @@
 
 A game tracker with statistics, army lists, insights and a password-protected admin area for a friends' Age of Sigmar league.
 
-Built with Next.js 15 (App Router), TypeScript, Tailwind CSS, Drizzle ORM, Neon Postgres and Vercel.
+Built with Next.js 16 (App Router), TypeScript, Tailwind CSS, Drizzle ORM, Neon Postgres and Vercel.
 
 ## Local setup
 

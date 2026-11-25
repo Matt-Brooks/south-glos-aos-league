@@ -12,12 +12,10 @@ import { ConfidenceBadge } from "@/components/confidence-badge";
 import { RulesBadge } from "@/components/rules-badge";
 import { SampleSize } from "@/components/sample-size";
 import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
-import { withDb } from "@/db";
+import { publicData } from "@/lib/public-data";
 import { diffLists, relatedLists } from "@/lib/armies/analysis";
-import { fetchArmyLists } from "@/lib/armies/data";
 import { formatDate } from "@/lib/format";
-import { fetchArmies, fetchGames, gameTitle } from "@/lib/games";
-import { fetchUnitIndex } from "@/lib/unit-data/queries";
+import { gameTitle } from "@/lib/games";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "List" };
@@ -33,14 +31,12 @@ export default async function ListPage({
   if (!/^\d{1,9}$/.test(rawId)) notFound();
   const id = Number(rawId);
 
-  const [allLists, games, armies, unitIndex] = await withDb((db) =>
-    Promise.all([
-      fetchArmyLists(db, scope),
-      fetchGames(db, scope),
-      fetchArmies(db, [id]),
-      fetchUnitIndex(db),
-    ]),
-  );
+  const [allLists, games, armies, unitIndex] = await Promise.all([
+    publicData.armyLists(scope),
+    publicData.games(scope),
+    publicData.armies([id]),
+    publicData.unitIndex(),
+  ]);
   const list = allLists.find((item) => item.id === id);
   const army = armies.get(id);
   if (!list || !army) notFound();

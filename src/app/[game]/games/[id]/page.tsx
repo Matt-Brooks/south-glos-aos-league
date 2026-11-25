@@ -12,11 +12,10 @@ import { DataNotes, FirstPlayerMatch, PlanMatch } from "@/components/matches";
 import { lowConfidenceNotes } from "@/lib/confidence";
 import { RoundCharts } from "@/components/round-charts";
 import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
-import { withDb } from "@/db";
+import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
-import { fetchGameDetail, gameTitle, winnerLabel } from "@/lib/games";
+import { gameTitle, winnerLabel } from "@/lib/games";
 import { getCsrfToken } from "@/lib/admin/guard";
-import { fetchUnitIndex } from "@/lib/unit-data/queries";
 import { overrideRulesSource } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -63,10 +62,9 @@ export default async function GamePage({
   const scope = await routeGame(params);
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
-  const [[detail, unitIndex], csrf] = await Promise.all([
-    withDb((db) =>
-      Promise.all([fetchGameDetail(db, Number(id)), fetchUnitIndex(db)]),
-    ),
+  const [detail, unitIndex, csrf] = await Promise.all([
+    publicData.gameDetail(Number(id)),
+    publicData.unitIndex(),
     getCsrfToken(),
   ]);
   if (!detail) notFound();
