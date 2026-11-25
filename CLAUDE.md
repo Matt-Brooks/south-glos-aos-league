@@ -81,6 +81,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Each award is one tested function in `src/lib/fun/awards.ts`, with its rule text alongside it.
 - A plan is only 'played' on a High-confidence match. Medium or Low is 'possibly played', and games with no known plan are called out.
 - Season favourites count only High-confidence lists and plans.
+- Season Wrapped (`/aos/wrapped`, `/aos/wrapped/<player>?year=` and its `image.png`) is Age of Sigmar only, one per handbook year, and the latest season is labelled 'so far'. Each part is a function in `src/lib/fun/wrapped.ts` that returns null when there's no data, and the story leaves that slide out. Its favourite unit and battleplan use High-confidence lists and plans only, through `fieldedUnitCounts` in `season.ts`, shared with the season page. It has personal facts only: no Elo, rankings or comparisons with other players. Page and image data come from `loadWrapped` in `src/lib/fun/wrapped-data.ts`.
 
 ## Handbook reference data
 - Handbooks, battleplans, battle tactic cards and aliases come only from `data/gh_battleplans_and_tactics.json`. To change them, including adding a new handbook, update that file and run `pnpm seed`. They are never edited in the admin UI.

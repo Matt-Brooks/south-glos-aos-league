@@ -24,6 +24,8 @@ const PUBLIC_ROUTES = [
   "/aos/insights",
   "/aos/season",
   "/aos/season?year=2025-26",
+  "/aos/wrapped",
+  "/aos/wrapped/Matt?year=2025-26",
   "/aos/plan-roller",
   "/aos/next-matchup?factions=1",
   "/aos/players/Matt",
