@@ -50,6 +50,13 @@
       "when": 1795466495430,
       "tag": "0006_unit_normalisation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795644882803,
+      "tag": "0007_planned_games",
+      "breakpoints": true
     }
   ]
 }

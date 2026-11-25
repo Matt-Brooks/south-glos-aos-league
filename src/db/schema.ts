@@ -511,3 +511,50 @@ export const unitNameAliases = pgTable("unit_name_aliases", {
   status: unitNameAliasStatus("status").notNull(),
   reason: text("reason"),
 });
+
+/** open: lists being submitted. confirmed: battleplan chosen, waiting for scores. */
+export const plannedGameStatus = pgEnum("planned_game_status", ["open", "confirmed", "completed", "cancelled"]);
+
+/**
+ * A game planned before it is played. It never counts in stats: when it is
+ * scored, `saveGame` creates an ordinary confirmed game and `game_id` points to it.
+ */
+export const plannedGames = pgTable("planned_games", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  scheduledOn: date("scheduled_on", { mode: "string" }).notNull(),
+  pointsLevel: integer("points_level").notNull().default(2000),
+  handbookYear: text("handbook_year")
+    .notNull()
+    .references(() => handbooks.season),
+  battleplanId: integer("battleplan_id").references(() => battleplans.id),
+  status: plannedGameStatus("status").notNull().default("open"),
+  gameId: integer("game_id").references(() => games.id),
+  /** Passed to saveGame, so scoring the same planned game twice creates one game. */
+  draftId: text("draft_id").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One player's side of a planned game. The list stays hidden until both seats are locked. */
+export const plannedGameSeats = pgTable(
+  "planned_game_seats",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    plannedGameId: integer("planned_game_id")
+      .notNull()
+      .references(() => plannedGames.id, { onDelete: "cascade" }),
+    seat: integer("seat").notNull(),
+    playerId: integer("player_id").references(() => players.id),
+    factionId: integer("faction_id").references(() => factions.id),
+    listText: text("list_text"),
+    tacticCard1Id: integer("tactic_card_1_id").references(() => battleTacticCards.id),
+    tacticCard2Id: integer("tactic_card_2_id").references(() => battleTacticCards.id),
+    /** SHA-256 of the token in the locking phone's cookie. Only that phone can unlock. */
+    lockTokenHash: text("lock_token_hash"),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("planned_game_seats_seat_unique").on(t.plannedGameId, t.seat),
+    check("planned_game_seats_seat_check", sql`${t.seat} IN (1, 2)`),
+  ],
+);

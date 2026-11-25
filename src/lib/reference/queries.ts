@@ -51,17 +51,8 @@ export interface TacticCardView {
 
 const TIER_ORDER = { affray: 0, strike: 1, domination: 2 };
 
-/** Each list's chosen cards with their three tactics. */
-export async function fetchListCards(
-  db: Db,
-  listIds: number[],
-): Promise<Map<number, TacticCardView[]>> {
-  if (listIds.length === 0) return new Map();
-  const rows = await db
-    .select({ id: lists.id, card1: lists.tacticCard1Id, card2: lists.tacticCard2Id })
-    .from(lists)
-    .where(inArray(lists.id, listIds));
-  const cardIds = rows.flatMap((row) => [row.card1, row.card2]).filter((id): id is number => id !== null);
+/** Cards by id, each with its three tactics in tier order. */
+export async function fetchCardViews(db: Db, cardIds: number[]): Promise<Map<number, TacticCardView>> {
   if (cardIds.length === 0) return new Map();
   const tactics = await db
     .select({
@@ -74,17 +65,37 @@ export async function fetchListCards(
     .from(battleTacticCards)
     .innerJoin(battleTactics, eq(battleTactics.cardId, battleTacticCards.id))
     .where(inArray(battleTacticCards.id, cardIds));
+  return new Map(
+    [...new Set(cardIds)].map((id) => {
+      const own = tactics.filter((row) => row.cardId === id);
+      return [
+        id,
+        {
+          id,
+          name: own[0]?.cardName ?? "Unknown card",
+          tactics: own
+            .map(({ tier, name, condition }) => ({ tier, name, condition }))
+            .sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier]),
+        },
+      ];
+    }),
+  );
+}
 
-  const view = (id: number): TacticCardView => {
-    const own = tactics.filter((row) => row.cardId === id);
-    return {
-      id,
-      name: own[0]?.cardName ?? "Unknown card",
-      tactics: own
-        .map(({ tier, name, condition }) => ({ tier, name, condition }))
-        .sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier]),
-    };
-  };
+/** Each list's chosen cards with their three tactics. */
+export async function fetchListCards(
+  db: Db,
+  listIds: number[],
+): Promise<Map<number, TacticCardView[]>> {
+  if (listIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: lists.id, card1: lists.tacticCard1Id, card2: lists.tacticCard2Id })
+    .from(lists)
+    .where(inArray(lists.id, listIds));
+  const cardIds = rows.flatMap((row) => [row.card1, row.card2]).filter((id): id is number => id !== null);
+  if (cardIds.length === 0) return new Map();
+  const views = await fetchCardViews(db, cardIds);
+  const view = (id: number): TacticCardView => views.get(id)!;
   return new Map(
     rows.flatMap((row) =>
       row.card1 === null || row.card2 === null

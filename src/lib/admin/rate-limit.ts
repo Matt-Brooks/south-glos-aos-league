@@ -48,6 +48,27 @@ export async function allowLoginAttempt<T extends PgQueryResultHKT>(
   return client <= MAX_ATTEMPTS_PER_CLIENT && overall <= MAX_ATTEMPTS_OVERALL;
 }
 
+/**
+ * Counts one action for a key in the same 15-minute window as logins, and says
+ * whether it is within `limit`. Used for league code guesses and public writes.
+ */
+export async function allowWithinLimit<T extends PgQueryResultHKT>(
+  db: Db<T>,
+  key: string,
+  limit: number,
+  now = new Date(),
+): Promise<boolean> {
+  await db
+    .delete(loginAttempts)
+    .where(lt(loginAttempts.windowStartedAt, new Date(now.getTime() - LOGIN_WINDOW_MS)));
+  return (await bump(db, key, now)) <= limit;
+}
+
+/** A rate-limit key for one client and purpose that doesn't store the IP. */
+export function purposeKey(purpose: string, ip: string, secret: string): string {
+  return `${purpose}:${createHmac("sha256", secret).update(`${purpose}:${ip}`).digest("hex")}`;
+}
+
 export async function clearLoginAttempts<T extends PgQueryResultHKT>(
   db: Db<T>,
   key: string,
