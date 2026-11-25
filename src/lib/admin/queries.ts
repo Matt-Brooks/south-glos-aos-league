@@ -27,6 +27,7 @@ export async function fetchAdminGames(db: AppDb, filter: AdminGameFilter) {
       status: games.status,
       deletedAt: games.deletedAt,
       battleplan: battleplans.name,
+      sourceKey: games.sourceKey,
     })
     .from(games)
     .leftJoin(battleplans, eq(games.battleplanId, battleplans.id))

@@ -6,6 +6,7 @@ import { PointsScopeControl } from "@/components/points-scope-control";
 import { GameDetailCard } from "@/components/ui/game-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
+import { UpcomingBanner } from "@/components/planned/upcoming-banner";
 import { listsForPoints } from "@/lib/armies/analysis";
 import { formatDate } from "@/lib/format";
 import { routeGame, type GameParams } from "@/lib/game-route";
@@ -59,10 +60,11 @@ export default async function Home({
   const game = await routeGame(params);
   const isStandard = game === "aos";
   const query = await searchParams;
-  const [stats, lists, cardsByList] = await Promise.all([
+  const [stats, lists, cardsByList, planned] = await Promise.all([
     loadStatsPage(game, query),
     isStandard ? publicData.armyLists(game) : Promise.resolve([]),
     publicData.listCardNames(game),
+    isStandard ? publicData.plannedGames() : Promise.resolve([]),
   ]);
   const { games } = stats;
   // The home page has no handbook filter, only the points scope.
@@ -86,6 +88,7 @@ export default async function Home({
 
   return (
     <main className="mx-auto max-w-6xl space-y-section px-4 py-6">
+      {planned.length > 0 && <UpcomingBanner games={planned} />}
       <section className="space-y-4" data-testid="home-hero">
         <div className="grid items-end gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="space-y-3">

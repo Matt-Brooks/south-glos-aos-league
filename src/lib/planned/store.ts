@@ -451,3 +451,23 @@ export async function completePlannedGame(db: AppDb, id: number, scores: Planned
 }
 
 export { isActive };
+
+export const CHECKED_ACTION = "check_planned_game";
+
+/** Games recorded from a planned game that no admin has marked checked yet, newest first. */
+export async function fetchUncheckedPlannedGames(db: AppDb): Promise<{ id: number; gameNumber: number | null; playedOn: string }[]> {
+  const [recorded, checked] = await Promise.all([
+    db
+      .select({ id: games.id, gameNumber: games.gameNumber, playedOn: games.playedOn })
+      .from(games)
+      .where(and(sql`${games.sourceKey} like 'planned:%'`, sql`${games.deletedAt} is null`))
+      .orderBy(sql`${games.playedOn} desc`, sql`${games.id} desc`),
+    db.select({ entity: auditLog.entity }).from(auditLog).where(eq(auditLog.action, CHECKED_ACTION)),
+  ]);
+  const done = new Set(checked.map((row) => row.entity));
+  return recorded.filter((game) => !done.has(`game:${game.id}`));
+}
+
+export async function markPlannedGameChecked(db: AppDb, gameId: number, who: string): Promise<void> {
+  await db.insert(auditLog).values({ who, action: CHECKED_ACTION, entity: `game:${gameId}`, before: null, after: { checked: true } });
+}

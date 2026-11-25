@@ -32,7 +32,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 
 ## Positioning
 - The site is a tracker with fun insights first. Competitive figures stay available but are never featured. Never remove data or calculations to achieve this, only change what is prominent.
-- Navigation order: Games, Lists, Units, Insights, Factions, Players, Head to head, then Admin only when signed in (the footer has 'Admin sign in'). Season, armies, plan roller and next matchup are linked from Insights. Needs attention is in the admin bar.
+- Navigation order: Games, Lists, Units, Insights, Factions, Players, Head to head, then Admin only when signed in (the footer has 'Admin sign in'). Season, armies, plan roller and next matchup are linked from Insights. Needs attention is in the admin bar. The header's **Plan a game** button sits outside the Main nav, so it doesn't change this order.
 - The home page order is: hero (league name, games played, lists recorded, latest game, points checkbox, one-click links to the games and lists browsers), the latest games as large `GameDetailCard`s with lists and first-appearance badges, the insight cards led by most taken unit, newest unit, leanest winning list, hero share and reinforced share, then a small league standings strip in name order.
 - Elo appears only on a player's own page, as one small figure in their player card. No Elo rankings, charts or rating changes anywhere else. `src/lib/stats/elo.ts` stays.
 - No leaderboards or win-rate rankings on the home page or in the navigation. Tables of players or seasons are in name order. Win rates appear only in context, such as a small line on a faction page, never as a headline.
@@ -74,8 +74,17 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 
 ## Admin
 - Only confirmed, undeleted games appear on the public site or in stats. Use `isPublicGame` in any new public query.
-- Every admin write is a server action that calls `requireAdminAction` (session, origin and CSRF) and writes to audit_log.
+- Every admin write is a server action that calls `requireAdminAction` (session, origin and CSRF) and writes to audit_log. The one exception is planned games (see below), whose writes need the league code instead.
 - Editing a game must not raise a match confidence unless that value actually changed.
+
+## Planned games
+- Age of Sigmar only. `/aos/upcoming/new` plans a game (date, points defaulting to 2000), `/aos/upcoming/<id>` collects both lists, and `/aos/upcoming/<id>/score` records it. The home page shows a banner for each open or confirmed one.
+- Viewing is open. Every change (create, date and points, add player, check and lock a list, unlock, battleplan, confirm, cancel, scores) is a server action in `src/app/[game]/upcoming/actions.ts` that calls `requireLeagueAccess()`: same origin, the league code cookie or an admin session, and a per-client rate limit. Each change writes to audit_log, never with a list in it.
+- The league code is set on /admin. Only a salted hash is stored (`league_code_hash` in site_settings). The `league_access` cookie is signed against that hash, so changing the code signs every phone out. See `src/lib/league-code.ts`.
+- Lists are secret until both are locked. They live only in `planned_game_seats`, never in `lists`, and reach a page only through `plannedGameView` (`src/lib/planned/view.ts`), which drops every list until both seats are locked. Never cache or log list text before the reveal.
+- Only the phone that locked a list can unlock it (a token in an httpOnly cookie, its hash on the seat), and only before the reveal. Admins can **Clear lists**, which empties both seats and the battleplan and sets points back to 2000, keeping the date.
+- Lists are checked like the admin wizard's (`checkSeatList`): a recognised faction, within the game's points, the game's handbook, and exactly two of its tactic cards, picked from dropdowns if the list doesn't name them.
+- Scoring calls `saveGame` with `sourceKey` `planned:<id>`, so the game is an ordinary confirmed game in the stats straight away. It's listed under Needs attention until an admin marks it checked.
 
 ## Fun features
 - Each award is one tested function in `src/lib/fun/awards.ts`, with its rule text alongside it.

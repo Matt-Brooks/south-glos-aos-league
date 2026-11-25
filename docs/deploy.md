@@ -65,6 +65,8 @@ A production build checks this for you. `pnpm build` runs `scripts/check-migrati
 
 `pnpm seed` and `pnpm units:sync` end with a line such as `Units matched for 520 of 520 list entries.`. If any are missing, run `pnpm units:sync`. `/admin` shows the same warning.
 
+After the migration that adds planned games (`0007_planned_games`), sign in and set the league code on `/admin`, so players can plan games.
+
 Public pages use a cached copy of the data, so after `pnpm seed` or `pnpm units:sync` against live, sign in and press **Refresh site data** on `/admin`. Otherwise the changes show within an hour.
 
 `pnpm seed` is safe to repeat. It updates reference data and adds new games and lists, and leaves existing ones alone. It also matches every list entry to a unit and works out first appearances, so run it after a migration that adds the unit tables. `pnpm units:sync` does only that step and prints the name review report. **Don't use `pnpm seed --force` on live** unless you mean to replace admin edits with the contents of `data/`.
