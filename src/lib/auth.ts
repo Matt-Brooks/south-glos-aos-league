@@ -20,25 +20,30 @@ export function passwordMatches(
   return timingSafeEqual(sha256(input), sha256(expected));
 }
 
-export function createSessionToken(secret: string, now = Date.now()): string {
+/**
+ * `expires.version.signature`. The version changes with the admin password
+ * (see `sessionVersion`), so changing it signs out every other device.
+ */
+export function createSessionToken(secret: string, version: string, now = Date.now()): string {
   const expires = String(Math.floor(now / 1000) + SESSION_TTL_SECONDS);
-  return `${expires}.${sign(expires, secret)}`;
+  return `${expires}.${version}.${sign(`${expires}.${version}`, secret)}`;
 }
 
 export function verifySessionToken(
   token: string | undefined,
   secret: string | undefined,
+  version: string,
   now = Date.now(),
 ): boolean {
   if (!token || !isUsableSecret(secret)) return false;
-  const [expires, signature, ...rest] = token.split(".");
-  if (!expires || !signature || rest.length > 0 || !/^\d+$/.test(expires)) {
+  const [expires, tokenVersion, signature, ...rest] = token.split(".");
+  if (!expires || !tokenVersion || !signature || rest.length > 0 || !/^\d+$/.test(expires)) {
     return false;
   }
-  if (!timingSafeEqual(sha256(signature), sha256(sign(expires, secret)))) {
+  if (!timingSafeEqual(sha256(signature), sha256(sign(`${expires}.${tokenVersion}`, secret)))) {
     return false;
   }
-  return Number(expires) > Math.floor(now / 1000);
+  return tokenVersion === version && Number(expires) > Math.floor(now / 1000);
 }
 
 /** A CSRF token bound to one session, so it dies with that session. */

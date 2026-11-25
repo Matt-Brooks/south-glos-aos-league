@@ -16,7 +16,9 @@ import { countFullPointsGames, fetchPointsSetting } from "@/lib/site-settings";
 import { formatDate } from "@/lib/format";
 import { fetchUnitAdmin } from "@/lib/unit-data/queries";
 import { countUnitMatches } from "@/lib/units/report";
-import { LEAGUE_CODE_MAX, LEAGUE_CODE_MIN, fetchLeagueCodeHash } from "@/lib/league-code";
+import { LEAGUE_CODE_MAX, LEAGUE_CODE_MIN, fetchLeagueCodeForAdmin, fetchLeagueCodeHash } from "@/lib/league-code";
+import { CopyCode } from "@/components/admin/copy-code";
+import { PasswordForm } from "@/components/admin/password-form";
 import { fetchPlannedGamesForAdmin, type PlannedSummary } from "@/lib/planned/store";
 import { ConfirmSubmit } from "@/components/planned/controls";
 import Link from "next/link";
@@ -215,7 +217,42 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
   );
 }
 
-function LeagueCodePanel({ csrf, codeSet, message }: { csrf: string; codeSet: boolean; message?: string }) {
+const PASSWORD_MESSAGES: Record<string, string> = {
+  changed: "Password changed. Other devices have been signed out.",
+  invalid: "That password change couldn't be read.",
+  locked: "Too many tries. Try again in 15 minutes.",
+};
+
+function PasswordPanel({ csrf, message }: { csrf: string; message?: string }) {
+  const text = message ? (PASSWORD_MESSAGES[message] ?? message) : null;
+  return (
+    <section className="space-y-2 border-t border-line pt-4" data-testid="password-admin">
+      <h2 className="section-title">Admin password</h2>
+      <p className="text-sm text-muted">
+        Enter the current password, then the new one twice. Changing it signs out every other device.
+      </p>
+      {text && (
+        <p role={message === "changed" ? "status" : "alert"} className="rounded bg-raised px-2 py-1.5 text-sm" data-testid="password-message">
+          {text}
+        </p>
+      )}
+      <PasswordForm csrf={csrf} />
+    </section>
+  );
+}
+
+function LeagueCodePanel({
+  csrf,
+  codeSet,
+  currentCode,
+  message,
+}: {
+  csrf: string;
+  codeSet: boolean;
+  /** The code itself, or null when unset or set before codes were kept readable. */
+  currentCode: string | null;
+  message?: string;
+}) {
   return (
     <section className="space-y-2 border-t border-line pt-4" data-testid="league-code-admin">
       <h2 className="section-title">League code</h2>
@@ -223,6 +260,18 @@ function LeagueCodePanel({ csrf, codeSet, message }: { csrf: string; codeSet: bo
         Anyone can view planned games. Planning a game, locking a list and entering scores need this code, which each
         phone enters once. {codeSet ? "A code is set. Changing it means every phone has to enter the new one." : "No code is set yet, so nobody can plan games."}
       </p>
+      {currentCode ? (
+        <div className="space-y-1">
+          <p className="text-sm font-medium">Current code</p>
+          <CopyCode value={currentCode} label="league code" />
+        </div>
+      ) : (
+        codeSet && (
+          <p className="text-sm" data-testid="league-code-hidden">
+            This code was set before codes could be shown here. Set it again (or a new one) to see and copy it.
+          </p>
+        )
+      )}
       {message === "saved" && <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">League code saved.</p>}
       {message === "invalid" && (
         <p role="alert" className="rounded bg-raised px-2 py-1.5 text-sm">
@@ -284,12 +333,20 @@ function PlannedGamesPanel({ csrf, planned, cleared }: { csrf: string; planned: 
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; units?: string; settings?: string; cache?: string; code?: string; cleared?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    units?: string;
+    settings?: string;
+    cache?: string;
+    code?: string;
+    cleared?: string;
+    password?: string;
+  }>;
 }) {
-  const { error, units, settings, cache, code, cleared } = await searchParams;
+  const { error, units, settings, cache, code, cleared, password } = await searchParams;
   const csrf = await getCsrfToken();
   const admin = csrf !== null;
-  const [counts, pointsSetting, fullPointsGames, unitMatches, codeSet, planned] = csrf
+  const [counts, pointsSetting, fullPointsGames, unitMatches, codeSet, planned, currentCode] = csrf
     ? await withDb((db) =>
         Promise.all([
           fetchGameCounts(db),
@@ -298,9 +355,10 @@ export default async function AdminPage({
           countUnitMatches(db),
           fetchLeagueCodeHash(db).then((hash) => hash !== null),
           fetchPlannedGamesForAdmin(db),
+          fetchLeagueCodeForAdmin(db, process.env.SESSION_SECRET),
         ]),
       )
-    : [null, null, 0, null, false, []];
+    : [null, null, 0, null, false, [], null];
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
@@ -336,8 +394,9 @@ export default async function AdminPage({
               saved={settings === "saved"}
             />
           )}
-          <LeagueCodePanel csrf={csrf!} codeSet={codeSet} message={code} />
+          <LeagueCodePanel csrf={csrf!} codeSet={codeSet} currentCode={currentCode} message={code} />
           <PlannedGamesPanel csrf={csrf!} planned={planned} cleared={cleared} />
+          <PasswordPanel csrf={csrf!} message={password} />
           <section className="space-y-2 border-t border-line pt-4" data-testid="site-data">
             <h2 className="section-title">Site data</h2>
             {cache === "cleared" && (

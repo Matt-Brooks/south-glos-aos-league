@@ -21,9 +21,17 @@ import {
   SESSION_TTL_SECONDS,
   createSessionToken,
   isUsableSecret,
-  passwordMatches,
 } from "@/lib/auth";
 import { leagueCodeProblem, saveLeagueCode } from "@/lib/league-code";
+import {
+  PasswordChangeError,
+  adminPasswordMatches,
+  changeAdminPassword,
+  fetchAdminPasswordHash,
+  sessionVersion,
+} from "@/lib/admin-password";
+import { refreshSessionVersion } from "@/lib/admin/session-version";
+import { allowWithinLimit, purposeKey } from "@/lib/admin/rate-limit";
 import { PlannedError, clearPlannedLists, markPlannedGameChecked } from "@/lib/planned/store";
 import { parsePointsSetting } from "@/lib/points-scope";
 import { refreshPublicData } from "@/lib/public-data";
@@ -69,13 +77,14 @@ export async function login(formData: FormData): Promise<void> {
   const key = clientKey(await clientIp(), secret);
   const allowed = await withDb((db) => allowLoginAttempt(db, key));
   if (!allowed) redirect("/admin?error=locked");
-  if (!passwordMatches(password, process.env.ADMIN_PASSWORD)) {
+  const stored = await withDb((db) => fetchAdminPasswordHash(db));
+  if (!adminPasswordMatches(password, stored, process.env.ADMIN_PASSWORD)) {
     redirect("/admin?error=1");
   }
   await withDb((db) => clearLoginAttempts(db, key));
 
   const store = await cookies();
-  store.set(SESSION_COOKIE, createSessionToken(secret), {
+  store.set(SESSION_COOKIE, createSessionToken(secret, sessionVersion(stored)), {
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
@@ -143,8 +152,39 @@ export async function setLeagueCodeAction(formData: FormData): Promise<void> {
   await requireAdminAction(formData.get("csrf"));
   const code = formData.get("code");
   if (typeof code !== "string" || leagueCodeProblem(code)) redirect("/admin?code=invalid");
-  await withDb((db) => saveLeagueCode(db, code, ADMIN_ACTOR));
+  await withDb((db) => saveLeagueCode(db, code, ADMIN_ACTOR, process.env.SESSION_SECRET));
   redirect("/admin?code=saved");
+}
+
+/**
+ * Changes the admin password after checking the current one. Every other
+ * device is signed out; this one gets a new session.
+ */
+export async function changePasswordAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const secret = process.env.SESSION_SECRET;
+  const [current, next, confirm] = ["current", "next", "confirm"].map((field) => formData.get(field));
+  if (!isUsableSecret(secret) || typeof current !== "string" || typeof next !== "string" || typeof confirm !== "string") {
+    redirect("/admin?password=invalid");
+  }
+  const allowed = await withDb((db) => allowWithinLimit(db, purposeKey("password", "admin", secret), 5));
+  if (!allowed) redirect("/admin?password=locked");
+  let version: string;
+  try {
+    version = await withDb((db) => changeAdminPassword(db, { current, next, confirm }, ADMIN_ACTOR, process.env.ADMIN_PASSWORD));
+  } catch (error) {
+    if (!(error instanceof PasswordChangeError)) throw error;
+    redirect(`/admin?password=${encodeURIComponent(error.message)}`);
+  }
+  refreshSessionVersion();
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(secret, version), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+  redirect("/admin?password=changed");
 }
 
 /** Empties a planned game's lists, players and battleplan, keeping its date. */
