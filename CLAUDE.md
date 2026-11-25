@@ -76,6 +76,10 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Only confirmed, undeleted games appear on the public site or in stats. Use `isPublicGame` in any new public query.
 - Every admin write is a server action that calls `requireAdminAction` (session, origin and CSRF) and writes to audit_log. The one exception is planned games (see below), whose writes need the league code instead.
 - Editing a game must not raise a match confidence unless that value actually changed.
+- The admin password is `ADMIN_PASSWORD` until an admin changes it on /admin. That needs the current password and the new one twice, then a confirmation. A salted scrypt hash (`admin_password_hash` in site_settings) then replaces the variable. See `src/lib/admin-password.ts`.
+- Admin session tokens carry a version from the password hash (`sessionVersion`), so changing the password signs out every other device. `isAdmin` looks the version up only when a request has an admin cookie, through a cached lookup cleared on change (`src/lib/admin/session-version.ts`).
+- `SECRET_SETTINGS` (`src/lib/secret-settings.ts`) rows are left out of every export and backup. Add any new secret setting there.
+- `e2e/zz-admin-password.spec.ts` changes the password, which signs out the shared test session, so it must stay the last data-changing test file.
 
 ## Planned games
 - Age of Sigmar only. `/aos/upcoming/new` plans a game (date, points defaulting to 2000, and optionally the players), `/aos/upcoming/<id>` collects both lists, and `/aos/upcoming/<id>/score` records it. The home page shows a banner while one is planned.
@@ -83,7 +87,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Players are saved separately from lists (`setSeatPlayer`), so a game can have its date and players before anyone adds a list. Players are public as soon as they're chosen. Locking uses the seat's saved player, and unlocking keeps it. One phone can fill in and lock both seats.
 - Once both lists are revealed, **Share to WhatsApp** sends the game, the battleplan (or 'not chosen yet') and both lists with their tactics, built by `plannedShareText` in `src/lib/planned/share.ts`.
 - Viewing is open. Every change (create, date and points, add player, check and lock a list, unlock, battleplan, confirm, cancel, scores) is a server action in `src/app/[game]/upcoming/actions.ts` that calls `requireLeagueAccess()`: same origin, the league code cookie or an admin session, and a per-client rate limit. Each change writes to audit_log, never with a list in it.
-- The league code is set on /admin. Only a salted hash is stored (`league_code_hash` in site_settings). The `league_access` cookie is signed against that hash, so changing the code signs every phone out. See `src/lib/league-code.ts`.
+- The league code is set on /admin. A salted hash (`league_code_hash`) checks codes, and the `league_access` cookie is signed against it, so changing the code signs every phone out. A copy encrypted with SESSION_SECRET (`league_code_sealed`) lets /admin show the code with a Copy button. It is never stored in plain text. See `src/lib/league-code.ts`.
 - Lists are secret until both are locked. They live only in `planned_game_seats`, never in `lists`, and reach a page only through `plannedGameView` (`src/lib/planned/view.ts`), which drops every list until both seats are locked. Never cache or log list text before the reveal.
 - Only the phone that locked a list can unlock it (a token in an httpOnly cookie, its hash on the seat), and only before the reveal. Admins can **Clear lists**, which empties both seats and the battleplan and sets points back to 2000, keeping the date.
 - Lists are checked like the admin wizard's (`checkSeatList`): a recognised faction, within the game's points, the game's handbook, and exactly two of its tactic cards, picked from dropdowns if the list doesn't name them.

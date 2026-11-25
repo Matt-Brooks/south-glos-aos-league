@@ -1,6 +1,7 @@
 import { getTableColumns, type Table } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
+import { SECRET_SETTINGS } from "../secret-settings";
 import { auditEntityGame, fetchGameLookup, type GameLookup } from "./game-column";
 
 /** Everything except login counters, which are short-lived security state. */
@@ -65,7 +66,9 @@ const GAME_COLUMN: Partial<Record<ExportTable, (row: Row, lookup: GameLookup) =>
 type Row = Record<string, unknown>;
 
 async function exportRows(db: AppDb, name: ExportTable, lookup: GameLookup): Promise<Row[]> {
-  const rows = (await db.select().from(EXPORT_TABLES[name] as never)) as Row[];
+  const all = (await db.select().from(EXPORT_TABLES[name] as never)) as Row[];
+  // Secrets such as the password hash and league code never leave the database.
+  const rows = name === "site_settings" ? all.filter((row) => !SECRET_SETTINGS.has(row.key as string)) : all;
   const gameOf = GAME_COLUMN[name];
   return gameOf ? rows.map((row) => ({ game: gameOf(row, lookup), ...row })) : rows;
 }

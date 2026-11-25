@@ -8,13 +8,15 @@ import {
   verifyCsrfToken,
   verifySessionToken,
 } from "../auth";
+import { currentSessionVersion } from "./session-version";
 
 export const ADMIN_ACTOR = "admin";
 
 async function sessionToken(): Promise<string | undefined> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  return verifySessionToken(token, process.env.SESSION_SECRET) ? token : undefined;
+  if (!token) return undefined;
+  return verifySessionToken(token, process.env.SESSION_SECRET, await currentSessionVersion()) ? token : undefined;
 }
 
 /** The CSRF token for this session, or null when not signed in. */

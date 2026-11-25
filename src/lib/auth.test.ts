@@ -14,30 +14,37 @@ const now = 1_800_000_000_000;
 
 describe("admin sessions", () => {
   it("accepts a valid token", () => {
-    expect(verifySessionToken(createSessionToken(secret, now), secret, now)).toBe(true);
+    expect(verifySessionToken(createSessionToken(secret, "env", now), secret, "env", now)).toBe(true);
   });
 
   it("rejects an expired token", () => {
     const later = now + (SESSION_TTL_SECONDS + 1) * 1000;
-    expect(verifySessionToken(createSessionToken(secret, now), secret, later)).toBe(false);
+    expect(verifySessionToken(createSessionToken(secret, "env", now), secret, "env", later)).toBe(false);
   });
 
-  it("rejects a tampered expiry", () => {
-    const [expires, signature] = createSessionToken(secret, now).split(".");
-    const forged = `${Number(expires) + 1000}.${signature}`;
-    expect(verifySessionToken(forged, secret, now)).toBe(false);
+  it("rejects a token from before the password changed", () => {
+    const token = createSessionToken(secret, "env", now);
+    expect(verifySessionToken(token, secret, "abc123", now)).toBe(false);
+    expect(verifySessionToken(createSessionToken(secret, "abc123", now), secret, "abc123", now)).toBe(true);
+  });
+
+  it("rejects a tampered expiry or version", () => {
+    const [expires, version, signature] = createSessionToken(secret, "env", now).split(".");
+    expect(verifySessionToken(`${expires}.abc123.${signature}`, secret, "abc123", now)).toBe(false);
+    const forged = `${Number(expires) + 1000}.${version}.${signature}`;
+    expect(verifySessionToken(forged, secret, "env", now)).toBe(false);
   });
 
   it("rejects a token signed with another secret", () => {
-    const token = createSessionToken("b".repeat(32), now);
-    expect(verifySessionToken(token, secret, now)).toBe(false);
+    const token = createSessionToken("b".repeat(32), "env", now);
+    expect(verifySessionToken(token, secret, "env", now)).toBe(false);
   });
 
   it("fails closed with a missing or short secret", () => {
-    const token = createSessionToken(secret, now);
-    expect(verifySessionToken(token, undefined, now)).toBe(false);
-    expect(verifySessionToken(token, "short", now)).toBe(false);
-    expect(verifySessionToken(undefined, secret, now)).toBe(false);
+    const token = createSessionToken(secret, "env", now);
+    expect(verifySessionToken(token, undefined, "env", now)).toBe(false);
+    expect(verifySessionToken(token, "short", "env", now)).toBe(false);
+    expect(verifySessionToken(undefined, secret, "env", now)).toBe(false);
   });
 
   it("matches only the exact password and fails closed when unset", () => {
@@ -49,12 +56,12 @@ describe("admin sessions", () => {
 });
 
 describe("CSRF protection", () => {
-  const session = createSessionToken(secret, now);
+  const session = createSessionToken(secret, "env", now);
 
   it("accepts the token for this session only", () => {
     const token = createCsrfToken(session, secret);
     expect(verifyCsrfToken(token, session, secret)).toBe(true);
-    expect(verifyCsrfToken(token, createSessionToken(secret, now + 1000), secret)).toBe(false);
+    expect(verifyCsrfToken(token, createSessionToken(secret, "env", now + 1000), secret)).toBe(false);
   });
 
   it("rejects missing, malformed or wrongly signed tokens", () => {

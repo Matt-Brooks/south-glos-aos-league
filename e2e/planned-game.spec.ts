@@ -42,6 +42,9 @@ async function setCode(admin: Page) {
   await panel.getByRole("textbox").fill(CODE);
   await panel.getByRole("button", { name: /Set code|Change code/ }).click();
   await expect(admin.getByText("League code saved.")).toBeVisible();
+  // The code itself is shown to admins, ready to copy.
+  await expect(panel.getByTestId("league-code-value")).toHaveText(CODE);
+  await expect(panel.getByRole("button", { name: "Copy league code" })).toBeVisible();
 }
 
 /** Pastes, checks and locks a list for a seat whose player is already chosen. */

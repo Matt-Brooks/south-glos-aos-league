@@ -10,7 +10,7 @@ Set these in Vercel under **Settings > Environment Variables**.
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Neon, connection pooling **on** |
 | `DATABASE_URL_UNPOOLED` | Yes | Neon, connection pooling **off** |
-| `ADMIN_PASSWORD` | Yes | Choose a long password |
+| `ADMIN_PASSWORD` | Yes | Choose a long password. It's the admin password until it's changed on /admin |
 | `SESSION_SECRET` | Yes | At least 32 random characters |
 | `CRON_SECRET` | For backups | Random string |
 | `BACKUP_BLOB_READ_WRITE_TOKEN` | For backups | Token from a **private** Blob store |
@@ -109,3 +109,15 @@ pnpm verify:all  # the above, plus browser tests on a production build
 ```
 
 Browser tests use a throwaway local database. Its driver is kept out of deployed functions, and the app refuses to use it on Vercel.
+
+## Admin password
+
+The admin password starts as `ADMIN_PASSWORD`. Once it's changed on `/admin`, a hash stored in the database replaces it, and `ADMIN_PASSWORD` no longer works.
+
+If the new password is forgotten, delete that row so `ADMIN_PASSWORD` works again. Use the same live connection steps as above, then run:
+
+```powershell
+node -e "const {neon}=require('@neondatabase/serverless');neon(process.env.DATABASE_URL)`delete from site_settings where key = 'admin_password_hash'`.then(()=>console.log('Reset'))"
+```
+
+Then sign in with `ADMIN_PASSWORD` and set a new password on `/admin`.
