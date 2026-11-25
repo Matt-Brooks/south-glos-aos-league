@@ -67,47 +67,47 @@ interface Sources {
 
 /** Every number the site shows for one game. */
 function everyStat(game: LeagueGame, input: GameView[], { rounds, scored, lists, cards }: Sources) {
-  const ordered = scopeGames(input, { game, handbook: null });
-  const roundGames = buildRoundGames(game, input, rounds);
+  const ordered = scopeGames(input, { game, handbook: null, points: "all", pointsInUrl: false });
+  const roundGames = buildRoundGames(game, "all", input, rounds);
   const players = playersIn(game, input);
   const factions = [
     ...new Set(forGame(game, input).flatMap((g) => g.seats.flatMap((s) => s.faction ?? []))),
   ];
-  const entries = allPerspectives(game, input);
+  const entries = allPerspectives(game, "all", input);
   return {
     ids: ordered.map((g) => g.id),
     players,
     handbooks: handbookYears(game, input),
-    table: leagueTable(game, input),
-    records: leagueRecords(game, input),
-    streaks: leagueStreaks(game, ordered),
-    elo: eloHistory(game, ordered),
-    playerMatrix: playerMatrix(game, input),
-    factionMatrix: factionMatrix(game, input),
-    planUsage: battleplanUsage(game, input),
-    cardUsage: tacticCardUsage(game, input, cards),
-    profiles: players.map((player) => playerProfile(game, player, ordered, rounds)),
-    playerStreaks: players.map((player) => playerStreaks(game, ordered, player)),
-    factionProfiles: factions.map((faction) => factionProfile(game, faction, input)),
-    tally: tally(game, entries),
-    breakdown: breakdown(game, entries, (entry) => entry.seat.player),
-    firstTurn: firstTurnRecord(game, entries),
-    roundStats: playerRoundStats(game, entries, rounds),
-    awards: computeAwards({ scope: game, games: ordered, roundsByGame: rounds }),
-    pairings: suggestPairings(game, input, players),
-    firstInsight: firstTurnInsight(game, input),
-    planInsight: battleplanInsight(game, input),
-    objectives: objectivesInsight(game, roundGames),
-    points: pointsLevelInsight(game, input),
-    tactics: tacticsInsight(game, input, lists, roundGames, scored),
-    underdog: underdogInsight(game, roundGames),
-    leaders: roundTwoLeaders(game, roundGames),
-    swings: roundSwings(game, roundGames),
-    rules: compareRulesSources(game, input),
+    table: leagueTable(game, "all", input),
+    records: leagueRecords(game, "all", input),
+    streaks: leagueStreaks(game, "all", ordered),
+    elo: eloHistory(game, "all", ordered),
+    playerMatrix: playerMatrix(game, "all", input),
+    factionMatrix: factionMatrix(game, "all", input),
+    planUsage: battleplanUsage(game, "all", input),
+    cardUsage: tacticCardUsage(game, "all", input, cards),
+    profiles: players.map((player) => playerProfile(game, "all", player, ordered, rounds)),
+    playerStreaks: players.map((player) => playerStreaks(game, "all", ordered, player)),
+    factionProfiles: factions.map((faction) => factionProfile(game, "all", faction, input)),
+    tally: tally(game, "all", entries),
+    breakdown: breakdown(game, "all", entries, (entry) => entry.seat.player),
+    firstTurn: firstTurnRecord(game, "all", entries),
+    roundStats: playerRoundStats(game, "all", entries, rounds),
+    awards: computeAwards({ scope: game, points: "all", games: ordered, roundsByGame: rounds }),
+    pairings: suggestPairings(game, "all", input, players),
+    firstInsight: firstTurnInsight(game, "all", input),
+    planInsight: battleplanInsight(game, "all", input),
+    objectives: objectivesInsight(game, "all", roundGames),
+    points: pointsLevelInsight(game, "all", input),
+    tactics: tacticsInsight(game, "all", input, lists, roundGames, scored),
+    underdog: underdogInsight(game, "all", roundGames),
+    leaders: roundTwoLeaders(game, "all", roundGames),
+    swings: roundSwings(game, "all", roundGames),
+    rules: compareRulesSources(game, "all", input),
     attention: buildAttention(game, input),
-    unitWins: unitWinRates(game, lists, input),
-    season: seasonRecap(game, input, rounds, lists, "2025-26"),
-    plans: yearPlanStatus(game, "2025-26", ["Roiling Roots"], input),
+    unitWins: unitWinRates(game, "all", lists, input),
+    season: seasonRecap(game, "all", input, rounds, lists, "2025-26"),
+    plans: yearPlanStatus(game, "all", "2025-26", ["Roiling Roots"], input),
     browser: applyGameFilters(game, input, parseGameFilters({})).map((g) => g.id),
     filterOptions: filterOptions(game, input),
   };
@@ -158,7 +158,7 @@ describe("the two games never affect each other", () => {
   it("has the known totals in each game", async () => {
     expect(await fetchGames(db, "aos")).toHaveLength(20);
     expect(await fetchGames(db, "spearhead")).toHaveLength(79);
-    const table = leagueTable("aos", await fetchGames(db, "aos"));
+    const table = leagueTable("aos", "all", await fetchGames(db, "aos"));
     expect(table.find((row) => row.player === "Matt")?.tally).toMatchObject({ wins: 8, losses: 2, ties: 0 });
   });
 
@@ -181,8 +181,8 @@ describe("the two games never affect each other", () => {
 
   it("rates each game separately", async () => {
     const both = await fetchBothGames(db);
-    const aos = eloHistory("aos", scopeGames(both, { game: "aos", handbook: null }));
-    const spearhead = eloHistory("spearhead", scopeGames(both, { game: "spearhead", handbook: null }));
+    const aos = eloHistory("aos", "all", scopeGames(both, { game: "aos", handbook: null, points: "all", pointsInUrl: false }));
+    const spearhead = eloHistory("spearhead", "all", scopeGames(both, { game: "spearhead", handbook: null, points: "all", pointsInUrl: false }));
     expect(aos.final.map((row) => row.player)).not.toContain("Ben");
     expect(spearhead.final.map((row) => row.player)).toContain("Ben");
     expect(aos.final.find((r) => r.player === "Matt")!.n).not.toBe(
@@ -193,12 +193,12 @@ describe("the two games never affect each other", () => {
   it("treats a game from the other game as having no sides", async () => {
     const [spearheadGame] = await fetchGames(db, "spearhead");
     expect(perspectives("aos", spearheadGame)).toEqual([]);
-    expect(playerGames("aos", [spearheadGame], spearheadGame.seats[0].player)).toEqual([]);
+    expect(playerGames("aos", "all", [spearheadGame], spearheadGame.seats[0].player)).toEqual([]);
   });
 
   it("makes a missing game a type error", () => {
     const games: GameView[] = [];
-    const entries = allPerspectives("aos", games);
+    const entries = allPerspectives("aos", "all", games);
     const rounds = new Map<number, RoundRow[]>();
     // These never run. `tsc` fails if any of them stops being an error.
     const typeChecks = () => [
@@ -209,7 +209,7 @@ describe("the two games never affect each other", () => {
       // @ts-expect-error the game is required
       leagueStreaks(games),
       // @ts-expect-error the game is required
-      playerStreaks(games, "Matt"),
+      playerStreaks(games, "all", "Matt"),
       // @ts-expect-error the game is required
       eloHistory(games),
       // @ts-expect-error the game is required
@@ -217,27 +217,27 @@ describe("the two games never affect each other", () => {
       // @ts-expect-error the game is required
       factionMatrix(games),
       // @ts-expect-error the game is required
-      playerProfile("Matt", games, rounds),
+      playerProfile("Matt", "all", games, rounds),
       // @ts-expect-error the game is required
-      factionProfile("Skaven", games),
+      factionProfile("Skaven", "all", games),
       // @ts-expect-error the game is required
       firstTurnRecord(entries),
       // @ts-expect-error the game is required
       tally(entries),
       // @ts-expect-error the game is required
-      breakdown(entries, () => null),
+      breakdown(entries, "all", () => null),
       // @ts-expect-error the game is required
-      playerRoundStats(entries, rounds),
+      playerRoundStats(entries, "all", rounds),
       // @ts-expect-error the game is required
       battleplanUsage(games),
       // @ts-expect-error the game is required
-      tacticCardUsage(games, new Map()),
+      tacticCardUsage(games, "all", new Map()),
       // @ts-expect-error the game is required
       playersIn(games),
       // @ts-expect-error the game is required
       handbookYears(games),
       // @ts-expect-error the game is required
-      playerGames(games, "Matt"),
+      playerGames(games, "all", "Matt"),
       // @ts-expect-error the game is required
       perspectives(games[0]),
       // @ts-expect-error the game is required
@@ -270,8 +270,10 @@ describe("URLs", () => {
     ["/spearhead/head-to-head", "aos", "/aos/head-to-head"],
     ["/aos/games/12", "spearhead", "/spearhead/games"],
     ["/aos/share/12", "spearhead", "/spearhead/games"],
-    ["/aos/players/Matt", "spearhead", "/spearhead/stats"],
-    ["/aos/factions/Skaven", "spearhead", "/spearhead/stats"],
+    ["/aos/insights", "spearhead", "/spearhead/insights"],
+    ["/aos/players/Matt", "spearhead", "/spearhead/players"],
+    ["/aos/factions/Skaven", "spearhead", "/spearhead/factions"],
+    ["/aos/units", "spearhead", "/spearhead"],
     ["/aos/armies", "spearhead", "/spearhead"],
     ["/aos/lists/4", "spearhead", "/spearhead"],
     ["/aos/season", "spearhead", "/spearhead"],

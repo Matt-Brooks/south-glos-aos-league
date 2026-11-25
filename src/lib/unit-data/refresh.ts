@@ -4,6 +4,7 @@ import * as schema from "../../db/schema";
 import { matchKey } from "../armies/names";
 import { diffUnits } from "./diff";
 import { aliasId, syncAliases, type AliasRow, type IndexedUnit } from "./matching";
+import { syncUnits } from "../units/sync";
 import type {
   SourceVersion,
   UnitChangeSummary,
@@ -190,6 +191,8 @@ export async function refreshUnitData(
       licence: version.licence,
       changeSummary: result,
     });
+    // Hero flags for list units come from this data's HERO keyword.
+    await syncUnits(tx);
     return result;
   });
 

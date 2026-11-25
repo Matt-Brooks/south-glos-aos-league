@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { ListMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
 import { TacticCards } from "@/components/tactic-cards";
-import { FactionName } from "@/components/ui/badge";
+import { Badge, FactionName } from "@/components/ui/badge";
+import { FirstAppearanceBadge } from "@/components/units/first-appearance-badge";
 import { UnitLabel } from "@/components/units/unit-label";
 import { factionColour } from "@/lib/design/factions";
 import type { Army, ArmyUnit, SeatView } from "@/lib/games";
@@ -59,9 +60,17 @@ function Unit({
               General
             </span>
           )}
-          {unit.isReinforced && (
-            <span className="ml-1.5 text-xs text-muted">Reinforced</span>
+          {unit.isHero && (
+            <span className="ml-1.5 inline-block align-middle" data-testid="hero-marker">
+              <Badge tone="steel">Hero</Badge>
+            </span>
           )}
+          {unit.isReinforced && (
+            <span className="ml-1.5 inline-block align-middle" data-testid="reinforced-marker">
+              <Badge>Reinforced</Badge>
+            </span>
+          )}
+          {unit.firstSeen && <FirstAppearanceBadge info={unit.firstSeen} />}
         </span>
         {unit.points !== null && (
           <span className="shrink-0 font-display tabular-nums">{unit.points}</span>

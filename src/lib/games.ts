@@ -6,6 +6,7 @@ import { groupBy } from "./group";
 import { modeOf, type GameMode, type LeagueGame } from "./game-scope";
 import { fetchListCards, type TacticCardView } from "./reference/queries";
 import type { RulesSource, RulesSourceBasis } from "./rules-source";
+import type { FirstSeenInfo } from "./units/types";
 
 const {
   battleplans,
@@ -21,6 +22,7 @@ const {
   screenshots,
   tacticsScored,
   unitEnhancements,
+  units,
 } = schema;
 
 export interface SeatView {
@@ -71,6 +73,12 @@ export interface ArmyUnit {
   isGeneral: boolean;
   isReinforced: boolean;
   kind: "unit" | "renown_regiment" | "renown_unit";
+  /** The canonical unit's name. `name` stays exactly as the list wrote it. */
+  unitName: string | null;
+  /** Null until known. Never guessed. */
+  isHero: boolean | null;
+  /** Set on the entry where this unit first appeared in a confirmed game. */
+  firstSeen: FirstSeenInfo | null;
   enhancements: {
     name: string;
     points: number | null;
@@ -360,6 +368,18 @@ export async function fetchArmies(
       .orderBy(asc(listTactics.tactic)),
   ]);
 
+  const canonicalIds = [...new Set(unitRows.flatMap((u) => (u.unitId === null ? [] : [u.unitId])))];
+  const [firstSeen, canonical] = await Promise.all([
+    fetchFirstSeen(db, listIds),
+    canonicalIds.length === 0
+      ? []
+      : db
+          .select({ id: units.id, name: units.name, isHero: units.isHero })
+          .from(units)
+          .where(inArray(units.id, canonicalIds)),
+  ]);
+  const canonicalName = new Map(canonical.map((unit) => [unit.id, unit.name]));
+  const heroFlag = new Map(canonical.map((unit) => [unit.id, unit.isHero]));
   const unitIds = unitRows.map((unit) => unit.id);
   const enhancementRows =
     unitIds.length === 0
@@ -394,6 +414,9 @@ export async function fetchArmies(
         isGeneral: unit.isGeneral,
         isReinforced: unit.isReinforced,
         kind: unit.kind,
+        unitName: unit.unitId === null ? null : (canonicalName.get(unit.unitId) ?? null),
+        isHero: unit.unitId === null ? null : (heroFlag.get(unit.unitId) ?? null),
+        firstSeen: firstSeen.get(unit.id) ?? null,
         enhancements: (enhancementsByUnit.get(unit.id) ?? [])
           .map((e) => ({
             name: e.name,
@@ -487,4 +510,43 @@ export async function fetchGameDetail(
     underdogRule: planRows[0]?.underdogRule ?? null,
     tacticCards: cards,
   };
+}
+
+/** First appearances among these lists, by list unit id. Only confirmed public games count. */
+export async function fetchFirstSeen(
+  db: AppDb,
+  listIds: number[],
+): Promise<Map<number, FirstSeenInfo>> {
+  if (listIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      listUnitId: listUnits.id,
+      gameId: games.id,
+      gameNumber: games.gameNumber,
+      playedOn: games.playedOn,
+      player: players.name,
+      newVariant: listUnits.firstSeenNewVariant,
+      baseName: units.baseName,
+    })
+    .from(listUnits)
+    .innerJoin(games, eq(listUnits.firstSeenGameId, games.id))
+    .innerJoin(
+      gamePlayers,
+      and(eq(gamePlayers.gameId, games.id), eq(gamePlayers.listId, listUnits.listId)),
+    )
+    .innerJoin(players, eq(gamePlayers.playerId, players.id))
+    .leftJoin(units, eq(listUnits.unitId, units.id))
+    .where(and(inArray(listUnits.listId, listIds), eq(listUnits.firstSeen, true), isPublicGame));
+  return new Map(
+    rows.map((row) => [
+      row.listUnitId,
+      {
+        gameId: row.gameId,
+        gameLabel: gameTitle(row),
+        playedOn: row.playedOn,
+        player: row.player,
+        newVariantOf: row.newVariant ? row.baseName : null,
+      },
+    ]),
+  );
 }

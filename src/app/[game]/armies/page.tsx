@@ -5,6 +5,7 @@ import { isAdmin } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChoiceBars } from "@/components/armies/choice-bars";
+import { PointsScopeControl } from "@/components/points-scope-control";
 import { CooccurrenceMap } from "@/components/armies/cooccurrence-map";
 import { PointsBars } from "@/components/armies/points-bars";
 import { UnitHeatMap } from "@/components/armies/unit-heat-map";
@@ -18,6 +19,7 @@ import {
   enhancementsOf,
   formationOf,
   heroKeys,
+  listsForPoints,
   numberSummary,
   pointsBreakdown,
   tacticsPairOf,
@@ -31,6 +33,8 @@ import { formatAverage, formatPercent } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
 import { unitCardProps } from "@/lib/unit-data/card-props";
 import { fetchUnitIndex } from "@/lib/unit-data/queries";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { parseStatsFilters, statsGames } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Armies" };
@@ -48,14 +52,32 @@ export default async function ArmiesPage({
   searchParams,
 }: {
   params: GameParams;
-  searchParams: Promise<{ faction?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const game = await requireAos(params);
   const admin = await isAdmin();
-  const { faction: rawFaction } = await searchParams;
+  const query = await searchParams;
+  const rawFaction = query.faction;
   const requested = Array.isArray(rawFaction) ? rawFaction[0] : rawFaction;
-  const [allLists, games, unitIndex] = await withDb((db) =>
-    Promise.all([fetchArmyLists(db, game), fetchGames(db, game), fetchUnitIndex(db)]),
+  const [everyList, games, unitIndex, defaultPoints] = await withDb((db) =>
+    Promise.all([
+      fetchArmyLists(db, game),
+      fetchGames(db, game),
+      fetchUnitIndex(db),
+      fetchDefaultPointsScope(db),
+    ]),
+  );
+  const { points, pointsInUrl } = parseStatsFilters(game, query, defaultPoints);
+  // Lists count when they were played in a game inside the points scope.
+  const allLists = listsForPoints(points, everyList);
+  const scopeControl = (
+    <PointsScopeControl
+      game={game}
+      path="/armies"
+      params={query}
+      points={points}
+      fullPointsGames={statsGames(game, points, games).length}
+    />
   );
 
   const counts = new Map<string, number>();
@@ -71,23 +93,30 @@ export default async function ArmiesPage({
     return (
       <main className="mx-auto max-w-6xl px-4 py-6">
         <h1 className="page-title">Armies</h1>
-        <p className="mt-2 text-sm text-muted">No lists have been imported.</p>
+        <div className="mt-2">{scopeControl}</div>
+        <p className="mt-2 text-sm text-muted">
+          {everyList.length === 0 ? "No lists have been imported." : "No lists were played at this points level."}
+        </p>
       </main>
     );
   }
 
   const lists = allLists.filter((list) => list.faction === faction);
-  const frequency = unitFrequency(lists);
-  const pairs = unitCooccurrence(lists);
-  const heroes = heroKeys(allLists);
-  const winRates = unitWinRates(game, lists, games);
-  const wounds = numberSummary(lists, (list) => list.wounds);
-  const factionHref = (name: string) => gamePath(game, `/armies?faction=${encodeURIComponent(name)}`);
+  const frequency = unitFrequency(points, lists);
+  const pairs = unitCooccurrence(points, lists);
+  // Hero detection is about unit types, not results, so it learns from every list.
+  const heroes = heroKeys(everyList);
+  const winRates = unitWinRates(game, points, lists, games);
+  const wounds = numberSummary(points, lists, (list) => list.wounds);
+  const choices = (valuesOf: Parameters<typeof choiceChart>[2]) => choiceChart(points, lists, valuesOf);
+  const factionHref = (name: string) =>
+    gamePath(game, `/armies?faction=${encodeURIComponent(name)}${pointsInUrl ? `&points=${points}` : ""}`);
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <div className="space-y-3">
         <h1 className="page-title">Armies</h1>
+        {scopeControl}
         <nav aria-label="Faction" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {factions.map(([name, count]) => (
             <Link
@@ -107,7 +136,7 @@ export default async function ArmiesPage({
         </nav>
         <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="army-scope">
           <Link
-            href={gamePath(game, `/factions/${encodeURIComponent(faction)}`)}
+            href={gamePath(game, `/factions/${encodeURIComponent(faction)}${pointsInUrl ? `?points=${points}` : ""}`)}
             className="font-semibold underline underline-offset-2"
           >
             {faction}
@@ -137,7 +166,7 @@ export default async function ArmiesPage({
           cards={pairs.labels.map((label) => unitCardProps(unitIndex, label, { faction }))}
         />
         <div>
-          <h3 className="text-sm font-semibold">Top 10 pairs</h3>
+          <h3 className="text-sm font-semibold">10 most common pairs</h3>
           {pairs.pairs.length === 0 ? (
             <p className="text-sm text-muted">No pairs to show.</p>
           ) : (
@@ -167,14 +196,14 @@ export default async function ArmiesPage({
       <section id="choices" className="scroll-mt-4 space-y-2">
         <h2 className="section-title">Choices</h2>
         <div className="grid gap-3 md:grid-cols-2">
-          <ChoiceBars title="Enhancements" testId="choice-enhancements" chart={choiceChart(lists, enhancementsOf)} />
-          <ChoiceBars title="Formations and Armies of Renown" testId="choice-formations" chart={choiceChart(lists, formationOf)} />
-          <ChoiceBars title="Spell lores" chart={choiceChart(lists, (list) => [list.spellLore])} />
-          <ChoiceBars title="Prayer lores" chart={choiceChart(lists, (list) => [list.prayerLore])} />
-          <ChoiceBars title="Manifestation lores" chart={choiceChart(lists, (list) => [list.manifestationLore])} />
-          <ChoiceBars title="Faction terrain" chart={choiceChart(lists, (list) => [list.factionTerrain])} />
-          <ChoiceBars title="Tactics pairs" testId="choice-tactics" chart={choiceChart(lists, tacticsPairOf)} />
-          <ChoiceBars title="Drops" chart={choiceChart(lists, (list) => [list.drops === null ? null : String(list.drops)])} />
+          <ChoiceBars title="Enhancements" testId="choice-enhancements" chart={choices(enhancementsOf)} />
+          <ChoiceBars title="Formations and Armies of Renown" testId="choice-formations" chart={choices(formationOf)} />
+          <ChoiceBars title="Spell lores" chart={choices((list) => [list.spellLore])} />
+          <ChoiceBars title="Prayer lores" chart={choices((list) => [list.prayerLore])} />
+          <ChoiceBars title="Manifestation lores" chart={choices((list) => [list.manifestationLore])} />
+          <ChoiceBars title="Faction terrain" chart={choices((list) => [list.factionTerrain])} />
+          <ChoiceBars title="Tactics pairs" testId="choice-tactics" chart={choices(tacticsPairOf)} />
+          <ChoiceBars title="Drops" chart={choices((list) => [list.drops === null ? null : String(list.drops)])} />
           <div className="plate p-3" data-testid="wounds">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <h3 className="text-sm font-semibold">Wounds</h3>

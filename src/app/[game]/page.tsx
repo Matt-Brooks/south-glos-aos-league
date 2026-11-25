@@ -1,179 +1,213 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
-import { GameCard } from "@/components/ui/game-card";
+import { SummaryCardTile } from "@/components/insights/summary-card";
+import { LinkPending } from "@/components/link-pending";
+import { PointsScopeControl } from "@/components/points-scope-control";
+import { GameDetailCard } from "@/components/ui/game-card";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { Sparkline } from "@/components/ui/sparkline";
 import { StatTile } from "@/components/ui/stat-tile";
 import { withDb } from "@/db";
-import { formatPercent } from "@/lib/format";
+import { listsForPoints } from "@/lib/armies/analysis";
+import { fetchArmyLists } from "@/lib/armies/data";
+import { formatDate } from "@/lib/format";
 import { routeGame, type GameParams } from "@/lib/game-route";
 import { GAME_LABELS, gamePath } from "@/lib/game-scope";
-import { fetchGames } from "@/lib/games";
+import { fetchArmies, fetchGames, gameTitle, winnerLabel } from "@/lib/games";
+import { heroDataComplete, summaryCards, type SummaryCard } from "@/lib/insight-cards/summary";
+import { fetchListCardNames } from "@/lib/reference/queries";
 import { SITE_NAME } from "@/lib/site";
-import { eloHistory } from "@/lib/stats/elo";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { leagueTable } from "@/lib/stats/league";
-import { scopeGames } from "@/lib/stats/scope";
+import { parseStatsFilters, scopeGames, statsHref } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
 
-const QUICK_LINKS = {
-  aos: [
-    ["/stats", "Full stats"],
-    ["/season", "Season recap"],
-    ["/next-matchup", "Next matchup"],
-    ["/plan-roller", "Roll a battleplan"],
-  ],
-  spearhead: [
-    ["/stats", "Full stats"],
-    ["/head-to-head", "Head to head"],
-    ["/next-matchup", "Next matchup"],
-    ["/games", "All games"],
-  ],
-} as const;
+/** How many recent games get a large card. */
+const LATEST_GAMES = 4;
 
-const head = "px-2 py-2 text-xs font-semibold text-muted";
-const th = `${head} text-right`;
-const cell = "px-2 py-2.5 tabular-nums whitespace-nowrap";
-const td = `${cell} text-right`;
+/** The cards that lead the grid, in this order. The rest follow as they come. */
+const LEAD_CARDS = [
+  "most-taken-unit",
+  "newest-unit",
+  "leanest-winning-list",
+  "hero-share",
+  "reinforced-share",
+];
+/** Already in the hero. */
+const HIDDEN_CARDS = ["total-games"];
 
-export default async function Home({ params }: { params: GameParams }) {
+function orderCards(cards: SummaryCard[]): SummaryCard[] {
+  const rank = (card: SummaryCard) => {
+    const index = LEAD_CARDS.indexOf(card.id);
+    return index === -1 ? LEAD_CARDS.length : index;
+  };
+  return cards
+    .filter((card) => !HIDDEN_CARDS.includes(card.id))
+    .map((card, index) => ({ card, index }))
+    .sort((a, b) => rank(a.card) - rank(b.card) || a.index - b.index)
+    .map(({ card }) => card);
+}
+
+const button =
+  "inline-flex min-h-10 items-center rounded-control border border-line-strong bg-surface px-4 text-sm font-semibold hover:border-ember hover:text-ember-soft";
+
+export default async function Home({
+  params,
+  searchParams,
+}: {
+  params: GameParams;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const game = await routeGame(params);
-  const games = await withDb((db) => fetchGames(db, game));
-  const scoped = scopeGames(games, { game, handbook: null });
-  const table = leagueTable(game, scoped);
-  const elo = eloHistory(game, scoped);
-  const ratings = new Map(elo.final.map((row) => [row.player, row.rating]));
-  const trend = (player: string) => elo.steps.map((step) => step.ratings[player]);
-  const [latest, ...earlier] = games;
-  const leader = table[0];
+  const isStandard = game === "aos";
+  const query = await searchParams;
+  const [games, lists, cardsByList, defaultPoints] = await withDb((db) =>
+    Promise.all([
+      fetchGames(db, game),
+      isStandard ? fetchArmyLists(db, game) : Promise.resolve([]),
+      fetchListCardNames(db, game),
+      fetchDefaultPointsScope(db),
+    ]),
+  );
+  // The home page has no handbook filter, only the points scope.
+  const filters = { ...parseStatsFilters(game, query, defaultPoints), handbook: null };
+  const { points } = filters;
+
+  // The latest games always show, whatever the points scope, like the games browser.
+  const latest = games.slice(0, LATEST_GAMES);
+  const armies = await withDb((db) =>
+    fetchArmies(db, [...new Set(latest.flatMap((item) => item.seats.flatMap((seat) => (seat.listId === null ? [] : [seat.listId]))))]),
+  );
+
+  const scoped = scopeGames(games, filters);
+  const scopedLists = listsForPoints(points, lists);
+  const summary = summaryCards(game, points, { games: scoped, lists, cardsByList }, new Date());
+  const cards = orderCards([...summary.units, ...summary.lists, ...summary.games]);
+  const heroesKnown = heroDataComplete(lists);
+  // In name order: a record for each player, not a ranking.
+  const standings = leagueTable(game, points, scoped).sort((a, b) => a.player.localeCompare(b.player));
+  const newest = games[0];
 
   return (
     <main className="mx-auto max-w-6xl space-y-section px-4 py-6">
-      <section className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" data-testid="home-hero">
-        <div className="space-y-4">
-          <div>
-            <p className="font-display text-lg font-semibold tracking-widest text-ember-soft uppercase">
-              {GAME_LABELS[game]}
-            </p>
+      <section className="space-y-4" data-testid="home-hero">
+        <div className="grid items-end gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="space-y-3">
+            <p className="font-display text-lg font-semibold tracking-widest text-ember-soft uppercase">{GAME_LABELS[game]}</p>
             <h1 className="font-display text-hero font-bold uppercase">{SITE_NAME}</h1>
-          </div>
-          {leader && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div className="col-span-2 sm:order-2 sm:col-span-1">
-                <StatTile
-                  label="League leader"
-                  value={leader.player}
-                  accent="var(--color-brass)"
-                  detail={`${formatPercent(leader.tally.winRate)} from ${leader.tally.n} games`}
-                  testId="hero-leader"
-                />
-              </div>
-              <div className="sm:order-1">
-                <StatTile label="Games played" count={scoped.length} testId="hero-games" />
-              </div>
-              <div className="sm:order-3">
-                <StatTile
-                  label="Top rating"
-                  count={Math.round(elo.final[0]?.rating ?? 0)}
-                  accent="var(--color-steel)"
-                  detail={elo.final[0]?.player}
-                  testId="hero-rating"
-                />
-              </div>
+            <div className="flex flex-wrap gap-2" data-testid="home-browse">
+              <Link href={gamePath(game, "/games")} className={button}>
+                Browse games
+                <LinkPending />
+              </Link>
+              {isStandard && (
+                <Link href={gamePath(game, "/lists")} className={button}>
+                  Browse lists
+                  <LinkPending />
+                </Link>
+              )}
             </div>
-          )}
-        </div>
-        {latest && (
-          <div className="space-y-2" data-testid="home-latest">
-            <p className="font-display text-base font-semibold tracking-wide text-muted uppercase">Latest result</p>
-            <GameCard scope={game} game={latest} />
           </div>
-        )}
+          <div className={`grid gap-3 ${isStandard ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+            <StatTile label="Games played" count={scoped.length} testId="hero-games" />
+            {isStandard && (
+              <StatTile label="Lists recorded" count={scopedLists.length} accent="var(--color-steel)" testId="hero-lists" />
+            )}
+            {newest && (
+              <Link
+                href={gamePath(game, `/games/${newest.id}`)}
+                className="col-span-2 block min-w-0 rounded-card sm:col-span-1"
+                data-testid="hero-latest"
+              >
+                <StatTile
+                  label="Latest game"
+                  value={gameTitle(newest)}
+                  accent="var(--color-brass)"
+                  className="plate-hover h-full"
+                  detail={`${formatDate(newest.playedOn)} · ${winnerLabel(newest) === "Tie" ? "Tie" : `${winnerLabel(newest)} won`}`}
+                />
+              </Link>
+            )}
+          </div>
+        </div>
+        <PointsScopeControl game={game} path="/" params={query} points={points} fullPointsGames={scoped.length} />
       </section>
 
       {games.length === 0 ? (
-        <EmptyState title="No games yet">
-          Confirmed games will appear here once they&apos;ve been recorded.
-        </EmptyState>
+        <EmptyState title="No games yet">Confirmed games will appear here once they&apos;ve been recorded.</EmptyState>
       ) : (
         <>
-          <section className="space-y-3" data-testid="home-table">
+          <section className="space-y-3" data-testid="home-latest">
             <SectionHeading
-              title="Current standings"
-              note={`${GAME_LABELS[game]}, ${scoped.length} ${scoped.length === 1 ? "game" : "games"}`}
+              title={isStandard ? "Latest games and lists" : "Latest games"}
               action={
-                <Link href={gamePath(game, "/stats")} className="text-sm font-medium text-ember-soft underline underline-offset-2">
-                  Full stats
-                </Link>
+                <span className="flex gap-3 text-sm font-medium">
+                  <Link href={gamePath(game, "/games")} className="text-ember-soft underline underline-offset-2">
+                    All games
+                  </Link>
+                  {isStandard && (
+                    <Link href={gamePath(game, "/lists")} className="text-ember-soft underline underline-offset-2">
+                      All lists
+                    </Link>
+                  )}
+                </span>
               }
             />
-            <div className="plate overflow-x-auto" tabIndex={0} role="region" aria-label="Current standings">
-              <table className="w-full text-sm">
-                <thead className="border-b border-line-strong">
-                  <tr>
-                    <th scope="col" className={`${head} w-8 text-center`}>#</th>
-                    <th scope="col" className={`${head} text-left`}>Player</th>
-                    <th scope="col" className={th}>Played</th>
-                    <th scope="col" className={th}>W-L-T</th>
-                    <th scope="col" className={th}>Win rate</th>
-                    <th scope="col" className={th}>Rating</th>
-                    <th scope="col" className={`${th} hidden sm:table-cell`}>Trend</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.map((row, index) => (
-                    <tr key={row.player} className="border-b border-line last:border-b-0 hover:bg-raised">
-                      <td className={`${cell} text-center font-display text-lg font-bold ${index === 0 ? "text-brass" : "text-muted"}`}>
-                        {index + 1}
-                      </td>
-                      <th scope="row" className="px-2 py-2.5 text-left font-semibold whitespace-nowrap">
-                        <Link href={gamePath(game, `/players/${encodeURIComponent(row.player)}`)} className="underline decoration-line-strong underline-offset-2 hover:text-ember-soft">
-                          {row.player}
-                        </Link>
-                      </th>
-                      <td className={td}>{row.tally.n}</td>
-                      <td className={td}>{row.tally.wins}-{row.tally.losses}-{row.tally.ties}</td>
-                      <td className={`${td} font-semibold`}>{formatPercent(row.tally.winRate)}</td>
-                      <td className={td}>{Math.round(ratings.get(row.player) ?? 0)}</td>
-                      <td className={`${td} hidden sm:table-cell`}>
-                        <Sparkline values={trend(row.player)} colour={index === 0 ? "var(--color-brass)" : "var(--chart-line)"} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="grid gap-3 lg:grid-cols-2">
+              {latest.map((item) => (
+                <GameDetailCard key={item.id} scope={game} game={item} armies={armies} />
+              ))}
             </div>
           </section>
 
-          {earlier.length > 0 && (
-            <section className="space-y-3" data-testid="home-recent">
+          {cards.length > 0 && (
+            <section className="space-y-3" data-testid="home-insights">
               <SectionHeading
-                title="Recent games"
+                title="Insights"
+                note="Tap a card for the games or lists behind it."
                 action={
-                  <Link href={gamePath(game, "/games")} className="text-sm font-medium text-ember-soft underline underline-offset-2">
-                    All games
+                  <Link href={statsHref("/insights", filters)} className="text-sm font-medium text-ember-soft underline underline-offset-2">
+                    All insights
                   </Link>
                 }
               />
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {earlier.slice(0, 3).map((item) => (
-                  <GameCard key={item.id} scope={game} game={item} />
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {cards.map((card) => (
+                  <SummaryCardTile key={card.id} card={card} heroDataComplete={heroesKnown} />
                 ))}
               </div>
             </section>
           )}
 
-          <nav aria-label="Quick links" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {QUICK_LINKS[game].map(([href, label]) => (
-              <Link
-                key={href}
-                href={gamePath(game, href)}
-                className="plate plate-hover px-3 py-3 text-center font-display text-base font-semibold tracking-wide uppercase hover:text-ember-soft"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
+          {standings.length > 0 && (
+            <section className="space-y-2" data-testid="home-standings">
+              <SectionHeading
+                as="h2"
+                title="League standings"
+                note={`Each player's record from ${scoped.length} ${scoped.length === 1 ? "game" : "games"}, in name order.`}
+                action={
+                  <Link href={statsHref("/players", filters)} className="text-sm font-medium text-ember-soft underline underline-offset-2">
+                    Players
+                  </Link>
+                }
+              />
+              <ul className="flex flex-wrap gap-2 text-sm">
+                {standings.map((row) => (
+                  <li key={row.player}>
+                    <Link
+                      href={statsHref(`/players/${encodeURIComponent(row.player)}`, filters)}
+                      className="inline-flex items-baseline gap-2 rounded-control border border-line bg-surface px-3 py-1.5 hover:border-line-strong"
+                    >
+                      <span className="font-semibold">{row.player}</span>
+                      <span className="text-muted tabular-nums">
+                        {row.tally.wins}-{row.tally.losses}-{row.tally.ties}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
     </main>

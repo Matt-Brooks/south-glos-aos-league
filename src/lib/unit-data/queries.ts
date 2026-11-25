@@ -8,6 +8,7 @@ import {
   type UnitIndex,
 } from "./matching";
 import type { UnitAbility, UnitCoreStats, UnitWeapon } from "./types";
+import { syncUnits } from "../units/sync";
 
 const { unitAliases, unitDataVersions, unitStats } = schema;
 
@@ -144,5 +145,7 @@ export async function confirmAlias(
       before: { targetSourceId: alias.targetSourceId, status: alias.status },
       after: { targetSourceId: target.sourceId, status: "confirmed" },
     });
+    // The match decides a list unit's HERO keyword.
+    await syncUnits(tx);
   });
 }

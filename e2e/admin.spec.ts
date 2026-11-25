@@ -115,12 +115,13 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   // Confirmed games update the public pages immediately.
   await page.goto("/aos/games");
   await expect(page.getByTestId("game-count")).toHaveText("Showing 21 of 21 games");
-  await page.goto("/aos/stats");
+  await page.goto("/aos/insights");
   await expect(page.getByTestId("stats-scope")).toContainText("Based on 21 games");
-  await expect(
-    page.getByTestId("league-table").getByRole("row", { name: /^Matt/ }),
-  ).toContainText("9-2-0");
   await expect(page.locator("tr", { hasText: "Grasp of Thorns" })).toBeVisible();
+  await page.goto("/aos/players");
+  await expect(
+    page.getByTestId("players-table").getByRole("row", { name: /^Matt/ }),
+  ).toContainText("9-2-0");
 
   await page.goto("/admin/audit");
   await expect(page.getByTestId("audit-entry").first()).toContainText("update game");
@@ -131,7 +132,7 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   await expect(page).toHaveURL(/status=deleted/);
   await page.goto("/aos/games");
   await expect(page.getByTestId("game-count")).toHaveText("Showing 20 of 20 games");
-  await page.goto("/aos/stats");
+  await page.goto("/aos/insights");
   await expect(page.getByTestId("stats-scope")).toContainText("Based on 20 games");
   await page.goto("/admin/games?status=deleted");
   await page.getByRole("button", { name: "Restore Game 21" }).click();

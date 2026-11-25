@@ -6,6 +6,13 @@ import { withDb } from "@/db";
 import { getCsrfToken } from "@/lib/admin/guard";
 import { EXPORT_TABLES } from "@/lib/admin/export";
 import { fetchGameCounts } from "@/lib/admin/queries";
+import { POINTS_DEFAULT_SWITCH_THRESHOLD } from "@/lib/config";
+import {
+  FULL_POINTS_LEVEL,
+  shouldOfferPointsSwitch,
+  type PointsSetting,
+} from "@/lib/points-scope";
+import { countFullPointsGames, fetchPointsSetting } from "@/lib/site-settings";
 import { formatDate } from "@/lib/format";
 import { fetchUnitAdmin } from "@/lib/unit-data/queries";
 import { NO_LICENCE } from "@/lib/unit-data/types";
@@ -14,6 +21,7 @@ import {
   login,
   logout,
   refreshUnitsAction,
+  setPointsDefaultAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +37,82 @@ const REFRESH_MESSAGES: Record<string, string> = {
   current: "Unit data is already at the latest commit.",
   failed: "The refresh failed, so the existing unit data was kept.",
 };
+
+const POINTS_OPTIONS: [PointsSetting, string][] = [
+  ["all", "All points levels"],
+  ["2000_only", `${FULL_POINTS_LEVEL} points only`],
+];
+
+function PointsSwitchBanner({ csrf, fullPointsGames }: { csrf: string; fullPointsGames: number }) {
+  return (
+    <aside
+      role="status"
+      data-testid="points-switch-banner"
+      className="space-y-2 rounded-card border border-ember/60 bg-ember/15 p-3 text-sm"
+    >
+      <p className="font-semibold">
+        You now have {fullPointsGames} games at {FULL_POINTS_LEVEL} points. Switch the default to{" "}
+        {FULL_POINTS_LEVEL} only?
+      </p>
+      <form action={setPointsDefaultAction}>
+        <CsrfField token={csrf} />
+        <input type="hidden" name="value" value="2000_only" />
+        <button type="submit" className="rounded-control bg-ember px-3 py-1.5 font-medium text-on-ember">
+          Switch to {FULL_POINTS_LEVEL} only
+        </button>
+      </form>
+    </aside>
+  );
+}
+
+function StatsSettingsPanel({
+  csrf,
+  setting,
+  fullPointsGames,
+  saved,
+}: {
+  csrf: string;
+  setting: PointsSetting;
+  fullPointsGames: number;
+  saved: boolean;
+}) {
+  return (
+    <section className="space-y-2 border-t border-line pt-4" data-testid="stats-settings">
+      <h2 className="section-title">Stats</h2>
+      {saved && (
+        <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">
+          Stats default saved.
+        </p>
+      )}
+      <form action={setPointsDefaultAction} className="space-y-2">
+        <CsrfField token={csrf} />
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-medium">Points levels counted in stats by default</legend>
+          {POINTS_OPTIONS.map(([value, label]) => (
+            <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="value"
+                value={value}
+                defaultChecked={setting === value}
+                className="size-4 accent-ember"
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <p className="text-xs text-muted">
+          Viewers can still change this on any stats page. Games pages always show every game.{" "}
+          {fullPointsGames} confirmed Age of Sigmar {fullPointsGames === 1 ? "game is" : "games are"} at{" "}
+          {FULL_POINTS_LEVEL} points.
+        </p>
+        <button type="submit" className="rounded-control border border-line-strong px-3 py-1.5 text-sm">
+          Save
+        </button>
+      </form>
+    </section>
+  );
+}
 
 async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string }) {
   const { available, latest, review, unitNames } = await withDb((db) => fetchUnitAdmin(db));
@@ -126,12 +210,16 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; units?: string }>;
+  searchParams: Promise<{ error?: string; units?: string; settings?: string }>;
 }) {
-  const { error, units } = await searchParams;
+  const { error, units, settings } = await searchParams;
   const csrf = await getCsrfToken();
   const admin = csrf !== null;
-  const counts = csrf ? await withDb((db) => fetchGameCounts(db)) : null;
+  const [counts, pointsSetting, fullPointsGames] = csrf
+    ? await withDb((db) =>
+        Promise.all([fetchGameCounts(db), fetchPointsSetting(db), countFullPointsGames(db)]),
+      )
+    : [null, null, 0];
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
@@ -139,10 +227,22 @@ export default async function AdminPage({
       {admin ? (
         <>
           <AdminNav />
+          {pointsSetting &&
+            shouldOfferPointsSwitch(fullPointsGames, pointsSetting, POINTS_DEFAULT_SWITCH_THRESHOLD) && (
+              <PointsSwitchBanner csrf={csrf!} fullPointsGames={fullPointsGames} />
+            )}
           {counts && (
             <p className="text-sm" data-testid="admin-counts">
               {counts.confirmed} confirmed, {counts.draft} draft and {counts.deleted} deleted games.
             </p>
+          )}
+          {pointsSetting && (
+            <StatsSettingsPanel
+              csrf={csrf!}
+              setting={pointsSetting}
+              fullPointsGames={fullPointsGames}
+              saved={settings === "saved"}
+            />
           )}
           <section className="space-y-2 border-t border-line pt-4">
             <h2 className="section-title">Export</h2>

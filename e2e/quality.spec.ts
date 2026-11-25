@@ -14,8 +14,11 @@ const PUBLIC_ROUTES = [
   "/aos/games/12",
   "/aos/games/16",
   "/aos/games/21",
-  "/aos/stats",
-  "/spearhead/stats",
+  "/aos/players",
+  "/aos/factions",
+  "/aos/lists",
+  "/aos/units",
+  "/spearhead/players",
   "/aos/head-to-head",
   "/aos/armies",
   "/aos/insights",
@@ -83,7 +86,7 @@ for (const colorScheme of SCHEMES) {
   test(`the site has one look when the system prefers ${colorScheme}`, async ({ browser }) => {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
-    await page.goto("/aos/stats");
+    await page.goto("/aos/insights");
     await expect(page.getByLabel("Colour theme")).toHaveCount(0);
     const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(background).toBe("rgb(19, 17, 20)");
@@ -92,21 +95,21 @@ for (const colorScheme of SCHEMES) {
 }
 
 test("keyboard users can skip the navigation and reach scrolling tables", async ({ page }) => {
-  await page.goto("/aos/stats");
+  await page.goto("/aos/players");
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to content" });
   await expect(skip).toBeFocused();
   await expect(skip).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#content$/);
-  await expect(page.getByTestId("league-table")).toHaveAttribute("tabindex", "0");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("players-table")).toHaveAttribute("tabindex", "0");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Players" })).toHaveAttribute("aria-current", "page");
 });
 
 test("sticky first columns stay put when a table scrolls on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  await page.goto("/aos/stats");
-  const table = page.getByTestId("league-table");
+  await page.goto("/aos/players");
+  const table = page.getByTestId("players-table");
   const name = table.getByRole("rowheader").first();
   const before = (await name.boundingBox())!.x;
   await table.evaluate((el) => { el.scrollLeft = 200; });
@@ -130,7 +133,7 @@ test("the nightly backup route refuses requests without the secret", async ({ re
 
 test("usage tables show the win rate on a phone without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 800 });
-  await page.goto("/aos/stats");
+  await page.goto("/aos/insights");
   for (const id of ["plan-usage", "card-usage"]) {
     const table = page.getByTestId(id);
     await expect(table).toBeVisible();

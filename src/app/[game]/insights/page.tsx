@@ -11,6 +11,10 @@ import {
   ValueBars,
 } from "@/components/insights/insight-card";
 import { SampleSize } from "@/components/sample-size";
+import { PointsScopeControl } from "@/components/points-scope-control";
+import { SummaryCardGroup } from "@/components/insights/summary-card";
+import { heroDataComplete, summaryCards } from "@/lib/insight-cards/summary";
+import { fetchListCardNames } from "@/lib/reference/queries";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { withDb } from "@/db";
 import { fetchArmyLists } from "@/lib/armies/data";
@@ -35,6 +39,9 @@ import {
   underdogInsight,
 } from "@/lib/insight-cards/underdog";
 import { compareRulesSources, type RulesGroup } from "@/lib/insights";
+import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { UsageTable } from "@/components/usage-table";
+import { battleplanUsage, tacticCardUsage } from "@/lib/stats/reference-usage";
 import type { BreakdownRow } from "@/lib/stats/record";
 import {
   handbookYears,
@@ -93,29 +100,38 @@ export default async function InsightsPage({
 }) {
   const game = await routeGame(params);
   const admin = await isAdmin();
-  const filters = parseStatsFilters(game, await searchParams);
-  const [allGames, rounds, scoredTactics, lists] = await withDb((db) =>
+  const query = await searchParams;
+  const [allGames, rounds, scoredTactics, lists, defaultPoints, cardsByList] = await withDb((db) =>
     Promise.all([
       fetchGames(db, game),
       fetchAllRounds(db, game),
       fetchAllTacticsScored(db, game),
       fetchArmyLists(db, game),
+      fetchDefaultPointsScope(db),
+      fetchListCardNames(db, game),
     ]),
   );
+  const filters = parseStatsFilters(game, query, defaultPoints);
+  const { points } = filters;
   const games = scopeGames(allGames, filters);
   const isStandard = game === "aos";
-  const roundGames = buildRoundGames(game, games, rounds);
+  const roundGames = buildRoundGames(game, points, games, rounds);
 
-  const first = firstTurnInsight(game, games);
-  const underdog = underdogInsight(game, roundGames);
-  const leaders = roundTwoLeaders(game, roundGames);
-  const swings = roundSwings(game, roundGames);
+  const first = firstTurnInsight(game, points, games);
+  const underdog = underdogInsight(game, points, roundGames);
+  const leaders = roundTwoLeaders(game, points, roundGames);
+  const swings = roundSwings(game, points, roundGames);
   const topSwing = swings[0]?.swing ?? 0;
-  const plans = battleplanInsight(game, games);
-  const tactics = tacticsInsight(game, games, lists, roundGames, scoredTactics);
-  const objectives = objectivesInsight(game, roundGames);
-  const levels = pointsLevelInsight(game, games);
-  const rules = compareRulesSources(game, games);
+  const plans = battleplanInsight(game, points, games);
+  const tactics = tacticsInsight(game, points, games, lists, roundGames, scoredTactics);
+  const objectives = objectivesInsight(game, points, roundGames);
+  const levels = pointsLevelInsight(game, points, games);
+  const rules = compareRulesSources(game, points, games);
+  // Spearhead has no lists, so only its game cards have data.
+  const summary = summaryCards(game, points, { games, lists, cardsByList }, new Date());
+  const planUsage = battleplanUsage(game, points, games);
+  const cardUsage = tacticCardUsage(game, points, games, cardsByList);
+  const heroesKnown = heroDataComplete(lists);
 
   const biggestComeback = underdog.comebacks[0];
   const bestCombined = Math.max(0, ...plans.rows.map((row) => row.averageCombined ?? 0));
@@ -150,7 +166,11 @@ export default async function InsightsPage({
   return (
     <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
       <h1 className="page-title">Insights</h1>
+      <PointsScopeControl game={game} path="/insights" params={query} points={points} fullPointsGames={games.length} />
       <StatsFilterBar path="/insights" filters={filters} handbooks={handbookYears(game, allGames)} />
+      <p className="text-sm text-muted" data-testid="stats-scope">
+        Based on {gameCount(games.length)}
+      </p>
       {admin && (
         <aside className="space-y-1 rounded-lg bg-raised px-3 py-2.5 text-sm" data-testid="coverage">
           <AdminView show />
@@ -160,6 +180,14 @@ export default async function InsightsPage({
             ))}
           </ul>
         </aside>
+      )}
+
+      {summary && (
+        <div className="space-y-5" data-testid="summary-cards">
+          <SummaryCardGroup title="Units" cards={summary.units} heroDataComplete={heroesKnown} testId="summary-units" />
+          <SummaryCardGroup title="Lists" cards={summary.lists} heroDataComplete={heroesKnown} testId="summary-lists" />
+          <SummaryCardGroup title="Games" cards={summary.games} heroDataComplete={heroesKnown} testId="summary-games" />
+        </div>
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -659,10 +687,54 @@ export default async function InsightsPage({
         )}
       </div>
 
+      {isStandard && (
+        <>
+          <section className="space-y-2">
+            <h2 className="section-title">Battleplans</h2>
+            <p className="text-xs text-muted" data-testid="plan-usage-note">
+              From <SampleSize n={planUsage.n} />. Every game has one winner, so win rate here is how often the first player won.
+              {admin && ` Uses High-confidence plans only. ${planUsage.excluded} with an uncertain or unknown plan are not counted, and ${planUsage.inferredFirst} counted games have an inferred first player.`}
+            </p>
+            <UsageTable heading="Battleplan" recordHeading="First player W-L-T" rows={planUsage.rows} testId="plan-usage" />
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="section-title">Battle tactic cards</h2>
+            <p className="text-xs text-muted" data-testid="card-usage-note">
+              From {cardUsage.n} {cardUsage.n === 1 ? "army" : "armies"}.{" "}
+              {admin && `Uses High-confidence lists with two recorded cards. ${cardUsage.excluded} others are not counted. `}
+              {cardUsage.mirrorGames > 0 && `Win rates leave out ${cardUsage.mirrorGames} cases where both players took the same card.`}
+            </p>
+            <UsageTable heading="Card" recordHeading="W-L-T" rows={cardUsage.rows} testId="card-usage" />
+          </section>
+        </>
+      )}
+
+      <nav aria-label="More" className="space-y-2 border-t border-line pt-4" data-testid="more-links">
+        <h2 className="section-title">More</h2>
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {(isStandard
+            ? [
+                ["/season", "Season recap"],
+                ["/armies", "Army analysis"],
+                ["/plan-roller", "Plan roller"],
+                ["/next-matchup", "Next matchup"],
+              ]
+            : [["/next-matchup", "Next matchup"]]
+          ).map(([href, label]) => (
+            <li key={href}>
+              <Link href={gamePath(game, href)} className="inline-block rounded-control border border-line-strong px-3 py-1.5 hover:text-ember-soft">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {!isStandard && (
         <p className="text-sm text-muted" data-testid="spearhead-note">
-          Spearhead games have no round scores, lists, battleplans or points levels, so only the
-          first-turn insight applies.
+          Spearhead games have no round scores, lists, battleplans or points levels, so the round, list
+          and plan insights don&apos;t apply.
         </p>
       )}
     </main>

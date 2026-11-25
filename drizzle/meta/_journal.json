@@ -36,6 +36,20 @@
       "when": 1795339508247,
       "tag": "0004_gh_reference_data",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795463843821,
+      "tag": "0005_site_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795466495430,
+      "tag": "0006_unit_normalisation",
+      "breakpoints": true
     }
   ]
 }

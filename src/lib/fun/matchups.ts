@@ -1,5 +1,7 @@
-import { forGame, type LeagueGame } from "../game-scope";
+import type { LeagueGame } from "../game-scope";
 import type { GameView } from "../games";
+import type { PointsScope } from "../points-scope";
+import { statsGames } from "../stats/scope";
 
 export interface Pairing {
   a: string;
@@ -24,10 +26,11 @@ const samePair = (game: GameView, a: string, b: string) => {
 /** Every pairing of the available players: never played first, then least played, then longest ago. */
 export function suggestPairings(
   scope: LeagueGame,
+  points: PointsScope,
   input: GameView[],
   available: string[],
 ): Pairing[] {
-  const games = forGame(scope, input);
+  const games = statsGames(scope, points, input);
   const players = [...new Set(available)].sort((x, y) => x.localeCompare(y));
   const pairings: Pairing[] = [];
   for (let i = 0; i < players.length; i++) {
@@ -67,12 +70,13 @@ const factionsOf = (games: GameView[], player: string) => [
  */
 export function suggestFactionPairings(
   scope: LeagueGame,
+  points: PointsScope,
   input: GameView[],
   a: string,
   b: string,
   limit = 2,
 ): FactionPairing[] {
-  const games = forGame(scope, input);
+  const games = statsGames(scope, points, input);
   const timesMet = (x: string, y: string) =>
     games.filter((game) => {
       const factions = game.seats.map((seat) => seat.faction);

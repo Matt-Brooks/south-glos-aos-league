@@ -1,5 +1,7 @@
-import { forGame, type LeagueGame } from "./game-scope";
+import type { LeagueGame } from "./game-scope";
 import type { GameView, SeatView } from "./games";
+import type { PointsScope } from "./points-scope";
+import { statsGames } from "./stats/scope";
 import type { RulesSource } from "./rules-source";
 
 /** Below this, a comparison is described as small even if n is not "low". */
@@ -53,8 +55,12 @@ function buildGroup(
 }
 
 /** Compares played lists in standard games by their rules source. */
-export function compareRulesSources(scope: LeagueGame, games: GameView[]): RulesComparison {
-  const standard = forGame(scope, games);
+export function compareRulesSources(
+  scope: LeagueGame,
+  points: PointsScope,
+  games: GameView[],
+): RulesComparison {
+  const standard = statsGames(scope, points, games);
   const entries = standard.flatMap((game) =>
     game.seats
       .filter((seat) => seat.listId !== null && seat.rulesSource !== null)

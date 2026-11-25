@@ -118,8 +118,8 @@ test("a game shows its underdog rule and each card's tactics", async ({ page }) 
   await expect(cards).toContainText("Domination");
 });
 
-test("stats show battleplan and tactic card usage with sample sizes", async ({ page }) => {
-  await page.goto("/aos/stats");
+test("insights show battleplan and tactic card usage with sample sizes", async ({ page }) => {
+  await page.goto("/aos/insights");
   await expect(page.getByTestId("plan-usage")).toContainText("Roiling Roots");
   await expect(page.getByTestId("plan-usage")).toContainText("n=");
   await expect(page.getByTestId("plan-usage-note")).not.toContainText("not counted");

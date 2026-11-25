@@ -1,6 +1,7 @@
-import { forGame, type LeagueGame } from "../game-scope";
+import type { LeagueGame } from "../game-scope";
 import type { GameView } from "../games";
-import { perspectives, playersIn, type PlayerGame } from "./scope";
+import type { PointsScope } from "../points-scope";
+import { perspectives, playersIn, statsGames, type PlayerGame } from "./scope";
 
 export interface MatrixCell {
   n: number;
@@ -28,6 +29,7 @@ function addResult(cell: MatrixCell, entry: PlayerGame) {
 
 function buildMatrix(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
   labels: string[],
   keyOf: (seat: PlayerGame["seat"]) => string | null,
@@ -40,7 +42,7 @@ function buildMatrix(
   );
   let n = 0;
 
-  for (const game of forGame(scope, games)) {
+  for (const game of statsGames(scope, points, games)) {
     const sides = perspectives(scope, game);
     const keys = sides.map((side) => keyOf(side.seat));
     if (sides.length !== 2 || keys.some((key) => key === null || !cells[key])) {
@@ -64,20 +66,21 @@ function buildMatrix(
 
 export function playerMatrix(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
-  players: string[] = playersIn(scope, games),
+  players: string[] = playersIn(scope, statsGames(scope, points, games)),
 ): Matrix {
-  return buildMatrix(scope, games, [...players].sort(), (seat) => seat.player);
+  return buildMatrix(scope, points, games, [...players].sort(), (seat) => seat.player);
 }
 
 /** Only factions that appear in these games, with games lacking one skipped. */
-export function factionMatrix(scope: LeagueGame, games: GameView[]): Matrix {
+export function factionMatrix(scope: LeagueGame, points: PointsScope, games: GameView[]): Matrix {
   const labels = [
     ...new Set(
-      forGame(scope, games).flatMap((game) =>
+      statsGames(scope, points, games).flatMap((game) =>
         game.seats.flatMap((seat) => (seat.faction ? [seat.faction] : [])),
       ),
     ),
   ].sort();
-  return buildMatrix(scope, games, labels, (seat) => seat.faction);
+  return buildMatrix(scope, points, games, labels, (seat) => seat.faction);
 }

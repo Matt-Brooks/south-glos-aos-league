@@ -8,6 +8,7 @@ import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format";
 import { suggestFactionPairings, suggestPairings } from "@/lib/fun/matchups";
 import { fetchGames } from "@/lib/games";
+import { PLANNING_POINTS_SCOPE } from "@/lib/points-scope";
 import { playersIn } from "@/lib/stats/scope";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function NextMatchupPage({
   const chosen = params.set === "1"
     ? many(params.players).filter((name) => options.includes(name))
     : members;
-  const pairings = suggestPairings(game, games, chosen);
+  const pairings = suggestPairings(game, PLANNING_POINTS_SCOPE, games, chosen);
   const lowest = pairings[0]?.n;
 
   return (
@@ -69,7 +70,7 @@ export default async function NextMatchupPage({
       ) : (
         <ol className="space-y-2" data-testid="pairings">
           {pairings.map((pair) => {
-            const factions = showFactions ? suggestFactionPairings(game, games, pair.a, pair.b) : [];
+            const factions = showFactions ? suggestFactionPairings(game, PLANNING_POINTS_SCOPE, games, pair.a, pair.b) : [];
             return (
               <li
                 key={`${pair.a}-${pair.b}`}

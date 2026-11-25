@@ -1,5 +1,7 @@
-import { forGame, type GameMode, type LeagueGame } from "../game-scope";
+import type { GameMode, LeagueGame } from "../game-scope";
 import { gameTitle, type GameView, type RoundRow } from "../games";
+import type { PointsScope } from "../points-scope";
+import { statsGames } from "../stats/scope";
 
 export interface RoundLine {
   round: number;
@@ -14,6 +16,7 @@ export interface RoundLine {
 /** A two-player game with all five rounds recorded for both players. */
 export interface RoundGame {
   mode: GameMode;
+  pointsLevel: number | null;
   gameId: number;
   label: string;
   playedOn: string;
@@ -27,10 +30,11 @@ export interface RoundGame {
 /** Keeps only games with complete round data, in the order given. */
 export function buildRoundGames(
   scope: LeagueGame,
+  points: PointsScope,
   games: GameView[],
   roundsByGame: Map<number, RoundRow[]>,
 ): RoundGame[] {
-  return forGame(scope, games).flatMap((game) => {
+  return statsGames(scope, points, games).flatMap((game) => {
     if (game.seats.length !== 2) return [];
     const [seatA, seatB] = game.seats;
     const rows = roundsByGame.get(game.id) ?? [];
@@ -52,6 +56,7 @@ export function buildRoundGames(
     return [
       {
         mode: game.mode,
+        pointsLevel: game.pointsLevel,
         gameId: game.id,
         label: gameTitle(game),
         playedOn: game.playedOn,
@@ -161,8 +166,12 @@ export interface UnderdogInsight {
   comebacks: Comeback[];
 }
 
-export function underdogInsight(scope: LeagueGame, input: RoundGame[]): UnderdogInsight {
-  const games = forGame(scope, input);
+export function underdogInsight(
+  scope: LeagueGame,
+  points: PointsScope,
+  input: RoundGame[],
+): UnderdogInsight {
+  const games = statsGames(scope, points, input);
   const byRound: UnderdogByRound[] = [2, 3, 4, 5].map((round) => ({
     round,
     n: 0,
@@ -218,8 +227,12 @@ export interface RoundTwoLeaders {
 }
 
 /** How often the player ahead after round 2 went on to win. */
-export function roundTwoLeaders(scope: LeagueGame, input: RoundGame[]): RoundTwoLeaders {
-  const games = forGame(scope, input);
+export function roundTwoLeaders(
+  scope: LeagueGame,
+  points: PointsScope,
+  input: RoundGame[],
+): RoundTwoLeaders {
+  const games = statsGames(scope, points, input);
   const result: RoundTwoLeaders = { n: 0, won: 0, drew: 0, lost: 0, blown: [] };
   for (const game of games) {
     const a = game.lines[0].a + game.lines[1].a;
@@ -258,8 +271,12 @@ export interface RoundSwing {
 }
 
 /** Every round by its margin, biggest first. */
-export function roundSwings(scope: LeagueGame, input: RoundGame[]): RoundSwing[] {
-  const games = forGame(scope, input);
+export function roundSwings(
+  scope: LeagueGame,
+  points: PointsScope,
+  input: RoundGame[],
+): RoundSwing[] {
+  const games = statsGames(scope, points, input);
   const swings: RoundSwing[] = [];
   for (const game of games) {
     let a = 0;

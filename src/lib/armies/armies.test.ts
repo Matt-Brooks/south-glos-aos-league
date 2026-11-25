@@ -23,6 +23,12 @@ import { displayNames, nameKey, parseCopies } from "./names";
 import type { ArmyList, ArmyListUnit } from "./types";
 
 const unit = (name: string, over: Partial<ArmyListUnit> = {}): ArmyListUnit => ({
+  listUnitId: 0,
+  unitId: null,
+  unitName: null,
+  baseName: null,
+  isHero: null,
+  firstSeen: false,
   name,
   points: 100,
   regimentIndex: 1,
@@ -41,6 +47,7 @@ const list = (units: ArmyListUnit[], over: Partial<ArmyList> = {}): ArmyList => 
   points: units.reduce((sum, u) => sum + (u.points ?? 0), 0),
   faction: "Sons of Behemat",
   player: "Kurt",
+  pointsLevels: [2000],
   postedAt: "2026-01-01 10:00",
   battleFormation: null,
   battleFormationPoints: null,
@@ -90,7 +97,7 @@ describe("name normalisation", () => {
 
 describe("unit frequency", () => {
   it("counts a unit once per list but keeps the copies", () => {
-    const rows = unitFrequency([
+    const rows = unitFrequency("all", [
       list([unit("Mancrusher Gargant"), unit("Mancrusher Gargant"), unit("King Brodd")]),
       list([unit("Mancrusher Gargants")]),
       list([unit("King Brodd")]),
@@ -102,7 +109,7 @@ describe("unit frequency", () => {
   });
 
   it("counts Regiment of Renown members but not the regiment header", () => {
-    const rows = unitFrequency([
+    const rows = unitFrequency("all", [
       list([
         unit("One-eyed Grunnock", { kind: "renown_regiment", points: 410 }),
         unit("Warstomper Mega-Gargant", { kind: "renown_unit", points: null }),
@@ -133,7 +140,7 @@ describe("co-occurrence", () => {
   ];
 
   it("counts lists containing both units, once each", () => {
-    const result = unitCooccurrence(lists);
+    const result = unitCooccurrence("all", lists);
     const a = result.labels.indexOf("A");
     const b = result.labels.indexOf("B");
     expect(result.counts[a][b]).toBe(2);
@@ -142,7 +149,7 @@ describe("co-occurrence", () => {
   });
 
   it("ranks pairs with their share of lists", () => {
-    const { pairs } = unitCooccurrence(lists);
+    const { pairs } = unitCooccurrence("all", lists);
     expect(pairs[0]).toEqual({ a: "A", b: "B", count: 2, share: 0.5 });
     expect(pairs).toHaveLength(3);
   });
@@ -151,7 +158,7 @@ describe("co-occurrence", () => {
 describe("choice charts", () => {
   it("counts each value once per list and groups spellings", () => {
     const chart = choiceChart(
-      [
+      "all", [
         list([unit("X", { enhancements: [{ name: "2x Grandhammer", points: null, includedInUnitPoints: false }, { name: "Grandhammer", points: null, includedInUnitPoints: false }] })]),
         list([unit("X", { enhancements: [{ name: "grandhammer", points: null, includedInUnitPoints: false }] })]),
         list([unit("X")]),
@@ -164,7 +171,7 @@ describe("choice charts", () => {
 
   it("labels Armies of Renown alongside formations", () => {
     const chart = choiceChart(
-      [list([], { armyOfRenown: "Big Waaagh!" }), list([], { battleFormation: "Taker Tribe" })],
+      "all", [list([], { armyOfRenown: "Big Waaagh!" }), list([], { battleFormation: "Taker Tribe" })],
       formationOf,
     );
     expect(chart.rows.map((row) => row.name)).toEqual(["Army of Renown: Big Waaagh!", "Taker Tribe"]);
@@ -172,7 +179,7 @@ describe("choice charts", () => {
 
   it("treats tactic pairs the same in either order", () => {
     const chart = choiceChart(
-      [list([], { tactics: ["B", "A"] }), list([], { tactics: ["A", "B"] }), list([], { tactics: [] })],
+      "all", [list([], { tactics: ["B", "A"] }), list([], { tactics: ["A", "B"] }), list([], { tactics: [] })],
       tacticsPairOf,
     );
     expect(chart.rows).toEqual([{ name: "A + B", count: 2, share: 1 }]);
@@ -181,7 +188,7 @@ describe("choice charts", () => {
 
   it("summarises numbers and ignores missing values", () => {
     expect(
-      numberSummary([list([], { wounds: 40 }), list([], { wounds: 60 }), list([], { wounds: null })], (l) => l.wounds),
+      numberSummary("all", [list([], { wounds: 40 }), list([], { wounds: 60 }), list([], { wounds: null })], (l) => l.wounds),
     ).toEqual({ n: 2, missing: 1, average: 50, min: 40, max: 60 });
   });
 });
@@ -265,7 +272,7 @@ describe("unit win rates", () => {
     seat({ playerId: 2, player: "Matt", faction: "Seraphon", ...over });
 
   it("counts a game once even with two copies of a unit", () => {
-    const { rows, gamesUsed } = unitWinRates("aos", [withBoth, onlyB], [
+    const { rows, gamesUsed } = unitWinRates("aos", "all", [withBoth, onlyB], [
       game(1, [seat({ listId: withBoth.id, isWinner: true, score: 60 }), opponent({ score: 40 })]),
       game(2, [seat({ listId: onlyB.id, score: 40 }), opponent({ isWinner: true, score: 60 })]),
     ]);
@@ -275,7 +282,7 @@ describe("unit win rates", () => {
   });
 
   it("leaves out matches below High and says how many", () => {
-    const result = unitWinRates("aos", [withBoth], [
+    const result = unitWinRates("aos", "all", [withBoth], [
       game(1, [seat({ listId: withBoth.id, isWinner: true, listMatchConfidence: "Medium" }), opponent({})]),
     ]);
     expect(result).toMatchObject({ gamesUsed: 0, gamesExcluded: 1, rows: [] });
@@ -350,23 +357,23 @@ describe("armies on the real data", () => {
 
   it("has no two spellings of one unit within a faction", () => {
     for (const name of new Set(lists.map((l) => l.faction))) {
-      const rows = unitFrequency(faction(name));
+      const rows = unitFrequency("all", faction(name));
       expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
     }
   });
 
   it("finds Mancrusher Gargants as a repeated Sons of Behemat unit", () => {
     const sons = faction("Sons of Behemat");
-    const row = unitFrequency(sons).find((r) => r.name === "Mancrusher Gargant")!;
+    const row = unitFrequency("all", sons).find((r) => r.name === "Mancrusher Gargant")!;
     expect(row.counts.reduce((a, b) => a + b, 0)).toBe(21);
     expect(row.listsWith).toBeLessThanOrEqual(sons.length);
     expect(Math.max(...row.counts)).toBeGreaterThan(1);
   });
 
   it("groups enhancement spelling and 2x variants", () => {
-    const sons = choiceChart(faction("Sons of Behemat"), enhancementsOf);
+    const sons = choiceChart("all", faction("Sons of Behemat"), enhancementsOf);
     expect(sons.rows.filter((r) => nameKey(r.name) === nameKey("Extra-calloused Feet"))).toHaveLength(1);
-    const stormcast = choiceChart(faction("Stormcast Eternals"), enhancementsOf);
+    const stormcast = choiceChart("all", faction("Stormcast Eternals"), enhancementsOf);
     expect(stormcast.rows.some((r) => r.name.startsWith("2x"))).toBe(false);
   });
 
@@ -392,7 +399,7 @@ describe("armies on the real data", () => {
 
   it("uses only High-confidence list matches for win rates", () => {
     const totals = [...new Set(lists.map((l) => l.faction))].map((name) =>
-      unitWinRates("aos", faction(name), games),
+      unitWinRates("aos", "all", faction(name), games),
     );
     expect(totals.reduce((n, r) => n + r.gamesUsed, 0)).toBe(33);
     expect(totals.reduce((n, r) => n + r.gamesExcluded, 0)).toBe(6);
