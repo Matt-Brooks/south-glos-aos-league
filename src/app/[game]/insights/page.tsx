@@ -704,6 +704,7 @@ export default async function InsightsPage({
           {(isStandard
             ? [
                 ["/season", "Season recap"],
+                ["/wrapped", "Season Wrapped"],
                 ["/armies", "Army analysis"],
                 ["/plan-roller", "Plan roller"],
                 ["/next-matchup", "Next matchup"],

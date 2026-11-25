@@ -136,13 +136,59 @@ export function seasonRatings(
     .sort((a, b) => b.change - a.change || a.player.localeCompare(b.player));
 }
 
-const ranked = (counts: Map<string, number>): Favourite[] =>
+export const ranked = (counts: Map<string, number>): Favourite[] =>
   [...counts.entries()]
     .map(([name, n]) => ({ name, n }))
     .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
 
 const bump = (counts: Map<string, number>, key: string) =>
   counts.set(key, (counts.get(key) ?? 0) + 1);
+
+export interface FieldedUnits {
+  /** Games each unit was fielded in, across everyone. */
+  all: Map<string, number>;
+  /** The same for each player. */
+  byPlayer: Map<string, Map<string, number>>;
+  /** Armies with a High-confidence list, for each player. */
+  armiesByPlayer: Map<string, number>;
+  armiesCounted: number;
+  armiesExcluded: number;
+}
+
+/**
+ * Counts the games each unit was fielded in. Only High-confidence lists count,
+ * as for every season favourite. A unit is counted under its canonical name,
+ * and once per army even if the list takes it twice.
+ */
+export function fieldedUnitCounts(season: GameView[], lists: ArmyList[]): FieldedUnits {
+  const listById = new Map(lists.map((list) => [list.id, list]));
+  const result: FieldedUnits = {
+    all: new Map(),
+    byPlayer: new Map(),
+    armiesByPlayer: new Map(),
+    armiesCounted: 0,
+    armiesExcluded: 0,
+  };
+  for (const game of season) {
+    for (const seat of game.seats) {
+      const list = seat.listId === null ? undefined : listById.get(seat.listId);
+      if (!list || seat.listMatchConfidence !== "High") {
+        result.armiesExcluded++;
+        continue;
+      }
+      result.armiesCounted++;
+      bump(result.armiesByPlayer, seat.player);
+      const names = new Set(list.units.filter((u) => u.kind === "unit").map((u) => u.unitName ?? u.name));
+      const own = result.byPlayer.get(seat.player) ?? new Map<string, number>();
+      for (const name of names) {
+        bump(result.all, name);
+        bump(own, name);
+      }
+      result.byPlayer.set(seat.player, own);
+    }
+  }
+  return result;
+}
 
 export function seasonRecap(
   scope: LeagueGame,
@@ -157,30 +203,7 @@ export function seasonRecap(
     .filter((game) => game.handbookYear === year)
     .sort(byDateAscending);
   const roundGames = buildRoundGames(scope, points, season, roundsByGame);
-  const listById = new Map(lists.map((list) => [list.id, list]));
-
-  const unitCounts = new Map<string, number>();
-  const byPlayer = new Map<string, Map<string, number>>();
-  let armiesCounted = 0;
-  let armiesExcluded = 0;
-  for (const game of season) {
-    for (const seat of game.seats) {
-      const list = seat.listId === null ? undefined : listById.get(seat.listId);
-      if (!list || seat.listMatchConfidence !== "High") {
-        armiesExcluded++;
-        continue;
-      }
-      armiesCounted++;
-      // A unit taken twice in one list still counts as one game.
-      const names = new Set(list.units.filter((u) => u.kind === "unit").map((u) => u.name));
-      const own = byPlayer.get(seat.player) ?? new Map<string, number>();
-      for (const name of names) {
-        bump(unitCounts, name);
-        bump(own, name);
-      }
-      byPlayer.set(seat.player, own);
-    }
-  }
+  const { all: unitCounts, byPlayer, armiesCounted, armiesExcluded } = fieldedUnitCounts(season, lists);
 
   const planCounts = new Map<string, number>();
   let plansCounted = 0;

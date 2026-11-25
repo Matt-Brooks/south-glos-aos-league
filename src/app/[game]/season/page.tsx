@@ -11,6 +11,7 @@ import { SampleSize } from "@/components/sample-size";
 import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
 import { seasonRecap, type Favourite } from "@/lib/fun/season";
+import { wrappedHref } from "@/lib/fun/wrapped-data";
 import { loadStatsPage } from "@/lib/stats-page";
 import { handbookYears, statsHref } from "@/lib/stats/scope";
 
@@ -109,6 +110,24 @@ export default async function SeasonPage({
             href: statsHref(`/players/${encodeURIComponent(row.player)}`, { ...filters, handbook: year }),
           }))}
         />
+      </Section>
+
+      <Section title="Each player's Wrapped" testId="season-wrapped">
+        <ul className="flex flex-wrap gap-2 text-sm">
+          {[...recap.table]
+            .map((row) => row.player)
+            .sort((a, b) => a.localeCompare(b))
+            .map((player) => (
+              <li key={player}>
+                <Link
+                  href={wrappedHref(player, year, filters)}
+                  className="inline-block rounded-control border border-line-strong px-3 py-1.5 hover:text-ember-soft"
+                >
+                  {player}
+                </Link>
+              </li>
+            ))}
+        </ul>
       </Section>
 
       <Section title="Game of the season" testId="season-best-game">

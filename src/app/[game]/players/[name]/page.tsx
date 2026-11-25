@@ -18,6 +18,7 @@ import { factionColour } from "@/lib/design/factions";
 import { formatAverage } from "@/lib/format";
 import { computeAwards } from "@/lib/fun/awards";
 import { loadStatsPage } from "@/lib/stats-page";
+import { wrappedHref } from "@/lib/fun/wrapped-data";
 import { eloHistory } from "@/lib/stats/elo";
 import { playerProfile } from "@/lib/stats/profiles";
 import type { BreakdownRow } from "@/lib/stats/record";
@@ -117,6 +118,10 @@ export default async function PlayerPage({
 
   const rows = (items: BreakdownRow[], href?: (key: string) => string): RecordRow[] =>
     items.map((row) => ({ key: row.key, tally: row.tally, href: href?.(row.key) }));
+  // Season Wrapped is Age of Sigmar only, one per handbook season this player played.
+  const wrappedYears = isStandard
+    ? handbookYears(game, allGames.filter((item) => item.seats.some((seat) => seat.player === player)))
+    : [];
   const factionHref = (faction: string) =>
     statsHref(`/factions/${encodeURIComponent(faction)}`, filters);
   const opponentHref = (name: string) =>
@@ -138,6 +143,15 @@ export default async function PlayerPage({
           >
             {player} in {GAME_LABELS[other]}
           </Link>
+        )}
+        {wrappedYears.length > 0 && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="wrapped-links">
+            {wrappedYears.map((year) => (
+              <Link key={year} href={wrappedHref(player, year, filters)} className="underline underline-offset-2">
+                Wrapped {year}
+              </Link>
+            ))}
+          </p>
         )}
         <PointsScopeControl
           game={game}
