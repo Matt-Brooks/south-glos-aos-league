@@ -117,6 +117,9 @@ export function GameWizard(props: WizardProps) {
   // Stops a pending autosave bringing back a draft that was just saved.
   const finished = useRef(false);
 
+  // localStorage only exists in the browser, so a saved draft can only be restored after the
+  // first render. The rule's concern (repeated renders) doesn't apply to this one-off restore.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -135,6 +138,7 @@ export function GameWizard(props: WizardProps) {
     }
     setDraftLoaded(true);
   }, [storageKey]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!draftLoaded) return;

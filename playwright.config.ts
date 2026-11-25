@@ -37,7 +37,7 @@ export default defineConfig({
   ],
   webServer: {
     // A production build is what users get, and it serves pages far faster.
-    command: `pnpm exec tsx scripts/e2e-db.ts && pnpm exec next build --turbopack && pnpm exec next start --port ${port}`,
+    command: `pnpm exec tsx scripts/e2e-db.ts && pnpm exec next build && pnpm exec next start --port ${port}`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 180_000,
