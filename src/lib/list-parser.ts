@@ -88,12 +88,46 @@ export function listTotal(
   );
 }
 
-/** Parses a Sigdex or Warhammer app list export. Never throws on bad input. */
+/** Markdown that wraps a whole line in chat apps: bold, italics, underline, strikethrough, spoilers and code. */
+const WRAPPERS = ["**", "__", "~~", "||", "*", "_", "`"];
+
+/**
+ * One line with chat formatting removed. Sigdex copies lists for Discord by
+ * default, inside a code block, and people paste lists through WhatsApp and
+ * Discord, which add bold, quotes and escapes.
+ */
+export function cleanLine(raw: string): string {
+  let line = raw
+    // Invisible marks and odd spaces that phones and chat apps add.
+    .replace(/[​-‏⁠﻿]/g, "")
+    .replace(/[   ]/g, " ")
+    .trim();
+  // A code fence, alone or stuck to the first or last line: ```, ```text, ```Name 1990/2000 pts.
+  line = line.replace(/^`{3,}[a-z]*$/i, "").replace(/^`{3,}/, "").replace(/`{3,}$/, "").trim();
+  // Discord quotes: "> line" and ">>> line".
+  line = line.replace(/^>{1,3}\s+/, "");
+  // Markdown bullets become the bullet the exports use.
+  line = line.replace(/^[-*+]\s+(?=\S)/, "• ");
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const mark of WRAPPERS) {
+      if (line.length > mark.length * 2 && line.startsWith(mark) && line.endsWith(mark)) {
+        line = line.slice(mark.length, -mark.length).trim();
+        changed = true;
+      }
+    }
+  }
+  // Escapes such as \* or \_ that Discord adds to keep characters literal.
+  return line.replace(/\\([*_~`|>\\])/g, "$1").trim();
+}
+
+/** Parses a Sigdex or Warhammer app list export, with or without chat formatting. Never throws on bad input. */
 export function parseList(text: string): ListParseResult {
   const lines = text
     .replace(/‎/g, "")
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map(cleanLine)
     .filter((line) => line && !/^-+$/.test(line));
 
   const headerAt = lines.findIndex((line) => HEADER.test(line));
@@ -193,7 +227,7 @@ export function parseList(text: string): ListParseResult {
       /^Auxiliar/i.test(line)
     ) {
       openRegiment(line.replace("\u2019", "'"));
-    } else if (line === "Faction Terrain") {
+    } else if (/^Faction Terrain:?$/i.test(line)) {
       section = "terrain";
     } else if (line === "Regiments of Renown") {
       section = "renown";
@@ -205,7 +239,8 @@ export function parseList(text: string): ListParseResult {
       else if (renown.length > 0) renown[renown.length - 1].units.push(name);
       else list.unparsed.push(line);
     } else if (section === "terrain") {
-      if (line.startsWith("•")) list.unparsed.push(line);
+      // A list has one faction terrain piece. Anything after it is kept for the preview, never swapped in.
+      if (line.startsWith("•") || list.factionTerrain !== null) list.unparsed.push(line);
       else [list.factionTerrain, list.factionTerrainPoints] = splitPoints(line);
     } else if (line.startsWith("•")) {
       const tag = line.replace(/^•\s*/, "");
