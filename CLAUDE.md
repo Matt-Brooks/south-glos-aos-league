@@ -90,6 +90,11 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 ## Performance
 - Don't add route-level `loading.tsx` files. In production builds they stopped search-param links from navigating. Use `LinkPending` inside links instead.
 - Keep test-only packages out of deployed functions. Check `.next/server/app/**/*.nft.json` if function size grows.
+- Public pages and routes read league data through `publicData` in `src/lib/public-data.ts`, a tagged data cache. Stats pages start from `loadStatsPage(game, query)` in `src/lib/stats-page.ts`. Add new public queries to `publicData` rather than calling `withDb` from a public page.
+- Every server action that writes calls `refreshPublicData()` (admin actions do it through `refreshSite`), or public pages keep showing the old data for up to an hour. Admin pages and needs-attention read the database directly so admins always see the latest.
+- Only data is cached, never a rendered page, so `isAdmin` checks still run per request. Cached results go through `src/lib/cache-codec.ts`, which keeps `Map`, `Set` and `Date`. Each entry must stay under 2 MB, which is the Vercel data cache limit.
+- Each build gets a fresh cache (`DATA_CACHE_VERSION` in `next.config.ts`). Changes made outside the site, such as `pnpm seed` against live, show after **Refresh site data** in /admin, or within the hour.
+- We're on Next 16 without `cacheComponents`. Turning it on would mean removing every `export const dynamic` and adding Suspense boundaries, so treat it as its own project.
 
 ## Conventions
 - Statistics show their count as ordinary information (such as '5 games'). Never style a count as a warning or add low-sample caveats.

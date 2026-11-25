@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { withDb } from "@/db";
-import { fetchUnitCard } from "@/lib/unit-data/queries";
+import { publicData } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +12,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   try {
-    const card = await withDb((db) => fetchUnitCard(db, Number(id)));
+    const card = await publicData.unitCard(Number(id));
     if (!card) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json(card, {
       headers: { "Cache-Control": "public, max-age=300" },

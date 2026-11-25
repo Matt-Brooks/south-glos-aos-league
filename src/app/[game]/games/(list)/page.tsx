@@ -10,7 +10,7 @@ import { FirstPlayerMatch, ListMatch, PlanMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
 import { FactionName } from "@/components/ui/badge";
 import { factionColour } from "@/lib/design/factions";
-import { withDb } from "@/db";
+import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
 import {
   activeFilterCount,
@@ -25,8 +25,6 @@ import {
   type SortKey,
 } from "@/lib/game-filters";
 import {
-  fetchGames,
-  fetchListSearchText,
   gameTitle,
   winnerLabel,
   type GameView,
@@ -202,12 +200,10 @@ export default async function GamesPage({
     redirect(query ? `${gamesPath}?${query}` : gamesPath);
   }
 
-  const [allGames, listText] = await withDb((db) =>
-    Promise.all([
-      fetchGames(db, game),
-      filters.q ? fetchListSearchText(db, game) : Promise.resolve(new Map<number, string>()),
-    ]),
-  );
+  const [allGames, listText] = await Promise.all([
+    publicData.games(game),
+    filters.q ? publicData.listSearchText(game) : Promise.resolve(new Map<number, string>()),
+  ]);
   const shown = sortGames(
     applyGameFilters(game, allGames, filters, listText, admin),
     filters.sort,

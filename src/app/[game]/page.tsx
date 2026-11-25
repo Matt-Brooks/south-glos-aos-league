@@ -6,19 +6,17 @@ import { PointsScopeControl } from "@/components/points-scope-control";
 import { GameDetailCard } from "@/components/ui/game-card";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { StatTile } from "@/components/ui/stat-tile";
-import { withDb } from "@/db";
 import { listsForPoints } from "@/lib/armies/analysis";
-import { fetchArmyLists } from "@/lib/armies/data";
 import { formatDate } from "@/lib/format";
 import { routeGame, type GameParams } from "@/lib/game-route";
 import { GAME_LABELS, gamePath } from "@/lib/game-scope";
-import { fetchArmies, fetchGames, gameTitle, winnerLabel } from "@/lib/games";
+import { gameTitle, winnerLabel } from "@/lib/games";
 import { heroDataComplete, summaryCards, type SummaryCard } from "@/lib/insight-cards/summary";
-import { fetchListCardNames } from "@/lib/reference/queries";
 import { SITE_NAME } from "@/lib/site";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
 import { leagueTable } from "@/lib/stats/league";
-import { parseStatsFilters, scopeGames, statsHref } from "@/lib/stats/scope";
+import { scopeGames, statsHref } from "@/lib/stats/scope";
+import { loadStatsPage } from "@/lib/stats-page";
+import { publicData } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
@@ -61,22 +59,20 @@ export default async function Home({
   const game = await routeGame(params);
   const isStandard = game === "aos";
   const query = await searchParams;
-  const [games, lists, cardsByList, defaultPoints] = await withDb((db) =>
-    Promise.all([
-      fetchGames(db, game),
-      isStandard ? fetchArmyLists(db, game) : Promise.resolve([]),
-      fetchListCardNames(db, game),
-      fetchDefaultPointsScope(db),
-    ]),
-  );
+  const [stats, lists, cardsByList] = await Promise.all([
+    loadStatsPage(game, query),
+    isStandard ? publicData.armyLists(game) : Promise.resolve([]),
+    publicData.listCardNames(game),
+  ]);
+  const { games } = stats;
   // The home page has no handbook filter, only the points scope.
-  const filters = { ...parseStatsFilters(game, query, defaultPoints), handbook: null };
+  const filters = { ...stats.filters, handbook: null };
   const { points } = filters;
 
   // The latest games always show, whatever the points scope, like the games browser.
   const latest = games.slice(0, LATEST_GAMES);
-  const armies = await withDb((db) =>
-    fetchArmies(db, [...new Set(latest.flatMap((item) => item.seats.flatMap((seat) => (seat.listId === null ? [] : [seat.listId]))))]),
+  const armies = await publicData.armies(
+    latest.flatMap((item) => item.seats.flatMap((seat) => (seat.listId === null ? [] : [seat.listId]))),
   );
 
   const scoped = scopeGames(games, filters);

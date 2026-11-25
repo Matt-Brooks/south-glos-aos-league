@@ -12,20 +12,17 @@ import { RoundAverageChart } from "@/components/stats-charts";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { StatsFilterBar } from "@/components/stats-filter-bar";
 import { SummaryCardTile } from "@/components/insights/summary-card";
-import { fetchArmyLists } from "@/lib/armies/data";
 import { signatureUnit } from "@/lib/insight-cards/summary";
-import { withDb } from "@/db";
+import { publicData } from "@/lib/public-data";
 import { factionColour } from "@/lib/design/factions";
 import { formatAverage } from "@/lib/format";
 import { computeAwards } from "@/lib/fun/awards";
-import { fetchAllRounds, fetchGames } from "@/lib/games";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
+import { loadStatsPage } from "@/lib/stats-page";
 import { eloHistory } from "@/lib/stats/elo";
 import { playerProfile } from "@/lib/stats/profiles";
 import type { BreakdownRow } from "@/lib/stats/record";
 import {
   handbookYears,
-  parseStatsFilters,
   playersIn,
   scopeGames,
   statsHref,
@@ -92,17 +89,13 @@ export default async function PlayerPage({
   const player = decodeName((await params).name);
   const query = await searchParams;
   const other = otherGame(game);
-  const [allGames, rounds, otherGames, defaultPoints, lists] = await withDb((db) =>
-    Promise.all([
-      fetchGames(db, game),
-      fetchAllRounds(db, game),
-      fetchGames(db, other),
-      fetchDefaultPointsScope(db),
-      // Lists are Age of Sigmar only.
-      game === "aos" ? fetchArmyLists(db, game) : Promise.resolve([]),
-    ]),
-  );
-  const filters = parseStatsFilters(game, query, defaultPoints);
+  const [{ games: allGames, filters }, rounds, otherGames, lists] = await Promise.all([
+    loadStatsPage(game, query),
+    publicData.rounds(game),
+    publicData.games(other),
+    // Lists are Age of Sigmar only.
+    game === "aos" ? publicData.armyLists(game) : Promise.resolve([]),
+  ]);
   const { points } = filters;
   const playerPath = `/players/${encodeURIComponent(player)}`;
   const inOtherGame = playersIn(other, otherGames).includes(player);

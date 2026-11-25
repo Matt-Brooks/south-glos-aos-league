@@ -4,14 +4,12 @@ import { EmptyState } from "@/components/empty-state";
 import { LinkPending } from "@/components/link-pending";
 import { FactionName } from "@/components/ui/badge";
 import { FirstAppearanceBadge } from "@/components/units/first-appearance-badge";
-import { withDb } from "@/db";
-import { fetchArmyLists } from "@/lib/armies/data";
+import { publicData } from "@/lib/public-data";
 import { listMatchesQuery, listSearchText } from "@/lib/armies/search";
 import { formatDate } from "@/lib/format";
 import { requireAos, type GameParams } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
-import { fetchFirstSeen, fetchGames, gameTitle } from "@/lib/games";
-import { fetchListCardNames } from "@/lib/reference/queries";
+import { gameTitle } from "@/lib/games";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Lists" };
@@ -35,10 +33,12 @@ export default async function ListsPage({
   const faction = one(query.faction);
   const player = one(query.player);
 
-  const [lists, games, cards] = await withDb((db) =>
-    Promise.all([fetchArmyLists(db, game), fetchGames(db, game), fetchListCardNames(db, game)]),
-  );
-  const firstSeen = await withDb((db) => fetchFirstSeen(db, lists.map((list) => list.id)));
+  const [lists, games, cards] = await Promise.all([
+    publicData.armyLists(game),
+    publicData.games(game),
+    publicData.listCardNames(game),
+  ]);
+  const firstSeen = await publicData.firstSeen(lists.map((list) => list.id));
 
   const gamesOf = (listId: number) =>
     games

@@ -4,14 +4,12 @@ import { EmptyState } from "@/components/empty-state";
 import { LinkPending } from "@/components/link-pending";
 import { PointsScopeControl } from "@/components/points-scope-control";
 import { FactionName } from "@/components/ui/badge";
-import { withDb } from "@/db";
-import { fetchArmyLists } from "@/lib/armies/data";
+import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
 import { requireAos, type GameParams } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
-import { fetchFirstSeen, fetchGames } from "@/lib/games";
-import { fetchDefaultPointsScope } from "@/lib/site-settings";
-import { parseStatsFilters, statsGames } from "@/lib/stats/scope";
+import { loadStatsPage } from "@/lib/stats-page";
+import { statsGames } from "@/lib/stats/scope";
 import { groupVariants, unitCatalogue, type UnitRow } from "@/lib/units/catalogue";
 import type { FirstSeenInfo } from "@/lib/units/types";
 
@@ -74,11 +72,10 @@ export default async function UnitsPage({
   const grouped = one(query.group) === "1";
   const onlyOnce = one(query.seen) === "once";
 
-  const [lists, games, defaultPoints] = await withDb((db) =>
-    Promise.all([fetchArmyLists(db, game), fetchGames(db, game), fetchDefaultPointsScope(db)]),
-  );
-  const firstSeenByEntry = await withDb((db) => fetchFirstSeen(db, lists.map((list) => list.id)));
-  const { points } = parseStatsFilters(game, query, defaultPoints);
+  const [lists, stats] = await Promise.all([publicData.armyLists(game), loadStatsPage(game, query)]);
+  const { games } = stats;
+  const firstSeenByEntry = await publicData.firstSeen(lists.map((list) => list.id));
+  const { points } = stats.filters;
 
   // A unit's first appearance, whichever list it was in.
   const unitOfEntry = new Map(lists.flatMap((list) => list.units.map((unit) => [unit.listUnitId, unit.unitId] as const)));
