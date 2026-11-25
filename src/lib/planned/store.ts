@@ -110,7 +110,7 @@ export async function fetchActivePlannedGames(db: AppDb): Promise<PlannedSummary
       players: [],
       lockedCount: 0,
     };
-    summary.players.push(row.lockedAt ? row.player : null);
+    summary.players.push(row.player);
     if (row.lockedAt) summary.lockedCount++;
     byId.set(row.id, summary);
   }
@@ -169,21 +169,62 @@ async function handbookFor(tx: Tx, scheduledOn: string): Promise<string> {
   return year;
 }
 
+/** The planned game still to be played or scored, if there is one. Only one can exist. */
+export async function fetchActivePlannedId(db: Tx | AppDb): Promise<number | null> {
+  const [row] = await db
+    .select({ id: plannedGames.id })
+    .from(plannedGames)
+    .where(inArray(plannedGames.status, ["open", "confirmed"]));
+  return row?.id ?? null;
+}
+
+async function checkPlayers(tx: Tx, playerIds: (number | null)[]) {
+  const chosen = playerIds.filter((id): id is number => id !== null);
+  if (chosen.length === 2 && chosen[0] === chosen[1]) throw new PlannedError("The two players must be different.");
+  if (chosen.length === 0) return;
+  const found = await tx.select({ id: players.id }).from(players).where(inArray(players.id, chosen));
+  if (found.length !== new Set(chosen).size) throw new PlannedError("Choose a player from the list.");
+}
+
 export async function createPlannedGame(
   db: AppDb,
-  details: { scheduledOn: string; pointsLevel: number },
+  details: { scheduledOn: string; pointsLevel: number; playerIds?: (number | null)[] },
   who: string,
 ): Promise<number> {
-  checkDetails(details.scheduledOn, details.pointsLevel);
+  const { scheduledOn, pointsLevel } = details;
+  const playerIds = [details.playerIds?.[0] ?? null, details.playerIds?.[1] ?? null];
+  checkDetails(scheduledOn, pointsLevel);
   return db.transaction(async (tx) => {
-    const handbookYear = await handbookFor(tx, details.scheduledOn);
+    // The unique index enforces this too; this gives a clear message.
+    if ((await fetchActivePlannedId(tx)) !== null) {
+      throw new PlannedError("A game is already planned. Play or cancel it before planning another.");
+    }
+    await checkPlayers(tx, playerIds);
+    const handbookYear = await handbookFor(tx, scheduledOn);
     const [created] = await tx
       .insert(plannedGames)
-      .values({ ...details, handbookYear, draftId: randomUUID() })
+      .values({ scheduledOn, pointsLevel, handbookYear, draftId: randomUUID() })
       .returning({ id: plannedGames.id });
-    await tx.insert(plannedGameSeats).values([1, 2].map((seat) => ({ plannedGameId: created.id, seat })));
-    await audit(tx, who, "plan_game", created.id, { ...details, handbookYear });
+    await tx
+      .insert(plannedGameSeats)
+      .values([1, 2].map((seat) => ({ plannedGameId: created.id, seat, playerId: playerIds[seat - 1] })));
+    await audit(tx, who, "plan_game", created.id, { scheduledOn, pointsLevel, handbookYear, playerIds });
     return created.id;
+  });
+}
+
+/** Saves who sits in a seat, without a list. Only while that seat's list isn't locked. */
+export async function setSeatPlayer(db: AppDb, id: number, seatNumber: number, playerId: number | null, who: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const row = await forChange(tx, id, ["open"]);
+    const seat = row.seats.find((s) => s.seat === seatNumber);
+    if (!seat) throw new PlannedError("That seat doesn't exist.");
+    if (seat.lockedAt) throw new PlannedError("Unlock the list before changing the player.");
+    const other = row.seats.find((s) => s.seat !== seatNumber);
+    await checkPlayers(tx, [playerId, other?.playerId ?? null]);
+    await tx.update(plannedGameSeats).set({ playerId }).where(eq(plannedGameSeats.id, seat.id));
+    await tx.update(plannedGames).set({ updatedAt: new Date() }).where(eq(plannedGames.id, id));
+    await audit(tx, who, "set_planned_player", id, { seat: seatNumber, playerId }, { playerId: seat.playerId });
   });
 }
 
@@ -261,7 +302,7 @@ export async function lockSeat(
   db: AppDb,
   id: number,
   seatNumber: number,
-  entry: { playerId: number; listText: string; cardIds: number[] },
+  entry: { listText: string; cardIds: number[] },
   who: string,
 ): Promise<{ seatId: number; token: string }> {
   return db.transaction(async (tx) => {
@@ -269,12 +310,8 @@ export async function lockSeat(
     const seat = row.seats.find((s) => s.seat === seatNumber);
     if (!seat) throw new PlannedError("That seat doesn't exist.");
     if (seat.lockedAt) throw new PlannedError("That list is already locked.");
-    const other = row.seats.find((s) => s.seat !== seatNumber);
-    if (other?.playerId === entry.playerId && other.lockedAt) {
-      throw new PlannedError("The two players must be different.");
-    }
-    const [player] = await tx.select({ id: players.id, name: players.name }).from(players).where(eq(players.id, entry.playerId));
-    if (!player) throw new PlannedError("Choose a player.");
+    if (seat.playerId === null) throw new PlannedError("Choose the player first.");
+    const player = { id: seat.playerId, name: seat.player };
 
     const reference = await fetchReferenceOptions(tx);
     const check = checkSeatList(entry.listText, entry.cardIds, {
@@ -290,7 +327,6 @@ export async function lockSeat(
     await tx
       .update(plannedGameSeats)
       .set({
-        playerId: player.id,
         factionId: faction.id,
         listText: entry.listText,
         tacticCard1Id: check.cardIds[0],
@@ -316,16 +352,17 @@ export async function unlockSeat(db: AppDb, id: number, seatNumber: number, toke
     if (!tokenMatches(token, seat.lockTokenHash)) {
       throw new PlannedError("Only the phone that locked this list can unlock it.");
     }
-    await clearSeat(tx, seat.id);
+    await clearSeat(tx, seat.id, false);
     await audit(tx, who, "unlock_list", id, { seat: seatNumber, player: seat.player });
   });
 }
 
-const clearSeat = (tx: Tx, seatId: number) =>
+/** Empties a seat's list. Clearing for a fresh start also removes the player. */
+const clearSeat = (tx: Tx, seatId: number, withPlayer = true) =>
   tx
     .update(plannedGameSeats)
     .set({
-      playerId: null,
+      ...(withPlayer ? { playerId: null } : {}),
       factionId: null,
       listText: null,
       tacticCard1Id: null,

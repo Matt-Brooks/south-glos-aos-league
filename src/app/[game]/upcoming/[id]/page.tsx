@@ -16,6 +16,7 @@ import {
   UnlockButton,
 } from "@/components/planned/controls";
 import { SeatForm } from "@/components/planned/seat-form";
+import { WhatsAppShare } from "@/components/planned/whatsapp-share";
 import { TacticCards } from "@/components/tactic-cards";
 import { FactionName } from "@/components/ui/badge";
 import { withDb } from "@/db";
@@ -119,7 +120,7 @@ export default async function PlannedGamePage({ params }: { params: Promise<{ ga
       })()
     : null;
 
-  const otherLocked = (seat: number) => view.seats.find((s) => s.seat !== seat && s.locked)?.playerId ?? null;
+  const otherPlayer = (seat: number) => view.seats.find((s) => s.seat !== seat)?.playerId ?? null;
   const title = view.seats.every((seat) => seat.player)
     ? `${view.seats[0].player} v ${view.seats[1].player}`
     : "Upcoming game";
@@ -170,12 +171,15 @@ export default async function PlannedGamePage({ params }: { params: Promise<{ ga
                 <SeatForm
                   plannedId={id}
                   seat={seat.seat as 1 | 2}
+                  playerId={seat.playerId}
                   players={players}
                   cards={cards}
-                  takenPlayerId={otherLocked(seat.seat)}
+                  takenPlayerId={otherPlayer(seat.seat)}
                 />
               ) : (
-                <p className="text-sm text-muted">Waiting for player {seat.seat}&apos;s list.</p>
+                <p className="text-sm text-muted" data-testid={`seat-waiting-${seat.seat}`}>
+                  {seat.player ? `${seat.player}: waiting for their list.` : `Player ${seat.seat} not chosen yet.`}
+                </p>
               )}
             </div>
           ))}
@@ -220,6 +224,28 @@ export default async function PlannedGamePage({ params }: { params: Promise<{ ga
               </div>
             ))}
           </section>
+
+          {live && (
+            <section className="plate space-y-3 p-card">
+              <h2 className="section-title">Share to WhatsApp</h2>
+              <p className="text-sm text-muted">Sends the game, the battleplan once it&apos;s chosen, and both lists with their tactics.</p>
+              <WhatsAppShare
+                path={pagePath}
+                details={{
+                  scheduledOn: view.scheduledOn,
+                  pointsLevel: view.pointsLevel,
+                  handbookYear: view.handbookYear,
+                  battleplan: view.battleplan,
+                  seats: revealed.seats.map(({ seat, cards: seatCards }) => ({
+                    player: seat.player ?? `Player ${seat.seat}`,
+                    faction: seat.revealed!.faction,
+                    cards: seatCards.map((card) => card.name),
+                    listText: seat.revealed!.listText,
+                  })),
+                }}
+              />
+            </section>
+          )}
 
           {live && (
             <section className="plate space-y-3 p-card">

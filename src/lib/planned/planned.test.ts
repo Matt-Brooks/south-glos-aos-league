@@ -1,5 +1,5 @@
-import { eq, like } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { eq, inArray, like } from "drizzle-orm";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
 import { seededDb } from "../../test/db";
@@ -21,6 +21,9 @@ import {
   confirmPlannedGame,
   createPlannedGame,
   fetchActivePlannedGames,
+  fetchActivePlannedId,
+  fetchUncheckedPlannedGames,
+  setSeatPlayer,
   fetchPlannedGame,
   fetchPlannerPlayers,
   lockSeat,
@@ -28,6 +31,7 @@ import {
   updatePlannedDetails,
   type PlannedScores,
 } from "./store";
+import { plannedShareText, whatsAppHref } from "./share";
 import { hashToken, plannedGameView, tokenMatches } from "./view";
 
 const LIST = `Planned Test 960/1000 pts
@@ -65,9 +69,10 @@ beforeAll(async () => {
   kurt = people.find((p) => p.name === "Kurt")!.id;
 });
 
+/** Locks both seats of a game whose players are already chosen. */
 const lockBoth = async (id: number) => {
-  const a = await lockSeat(db, id, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league");
-  const b = await lockSeat(db, id, 2, { playerId: kurt, listText: LIST, cardIds: [] }, "league");
+  const a = await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
+  const b = await lockSeat(db, id, 2, { listText: LIST, cardIds: [] }, "league");
   return { a, b };
 };
 
@@ -125,21 +130,60 @@ describe("checking a list", () => {
 });
 
 describe("planned games", () => {
-  it("creates a game at 2000 points with two empty seats, out of the stats", async () => {
+  // Only one game can be planned at a time, so each test starts with none.
+  beforeEach(async () => {
+    await db
+      .update(schema.plannedGames)
+      .set({ status: "cancelled" })
+      .where(inArray(schema.plannedGames.status, ["open", "confirmed"]));
+  });
+
+  const plan2 = (pointsLevel = 1000, playerIds: (number | null)[] = [matt, kurt]) =>
+    createPlannedGame(db, { scheduledOn: DATE, pointsLevel, playerIds }, "league");
+
+  it("creates a game at 2000 points with two seats, out of the stats", async () => {
     const before = (await fetchGames(db, "aos")).length;
     const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: DEFAULT_POINTS }, "league");
     const row = (await fetchPlannedGame(db, id))!;
     expect(row).toMatchObject({ pointsLevel: 2000, handbookYear: "2025-26", status: "open" });
-    expect(row.seats.map((s) => s.seat)).toEqual([1, 2]);
+    expect(row.seats.map((s) => [s.seat, s.playerId])).toEqual([[1, null], [2, null]]);
     expect((await fetchGames(db, "aos")).length).toBe(before);
-    expect((await fetchActivePlannedGames(db)).some((g) => g.id === id)).toBe(true);
+    expect(await fetchActivePlannedId(db)).toBe(id);
+  });
+
+  it("refuses bad details and the same player twice", async () => {
     await expect(createPlannedGame(db, { scheduledOn: "2026-02-30", pointsLevel: 2000 }, "league")).rejects.toThrow(PlannedError);
     await expect(createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1750 }, "league")).rejects.toThrow(PlannedError);
+    await expect(plan2(1000, [matt, matt])).rejects.toThrow(/different/);
+    await expect(plan2(1000, [matt, 999999])).rejects.toThrow(/from the list/);
+    expect(await fetchActivePlannedId(db)).toBeNull();
+  });
+
+  it("allows only one planned game at a time, in the database too", async () => {
+    const id = await plan2();
+    await expect(plan2()).rejects.toThrow(/already planned/);
+    await expect(
+      db.insert(schema.plannedGames).values({ scheduledOn: DATE, handbookYear: "2025-26", draftId: "second" }),
+    ).rejects.toThrow();
+    await cancelPlannedGame(db, id, "league");
+    expect(await plan2()).toBeGreaterThan(id);
+  });
+
+  it("saves players separately from lists, and shows them before any list", async () => {
+    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
+    await expect(lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/player first/);
+    await setSeatPlayer(db, id, 1, matt, "league");
+    await expect(setSeatPlayer(db, id, 2, matt, "league")).rejects.toThrow(/different/);
+    await setSeatPlayer(db, id, 2, kurt, "league");
+    const [summary] = (await fetchActivePlannedGames(db)).filter((g) => g.id === id);
+    expect(summary).toMatchObject({ players: ["Matt", "Kurt"], lockedCount: 0 });
+    await setSeatPlayer(db, id, 2, null, "league");
+    expect((await fetchPlannedGame(db, id))!.seats[1].playerId).toBeNull();
   });
 
   it("hides every list until both are locked, then shows both", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
-    const { seatId, token } = await lockSeat(db, id, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league");
+    const id = await plan2();
+    const { seatId, token } = await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
     const stored = (await fetchPlannedGame(db, id))!;
     expect(stored.seats[0].lockTokenHash).toBe(hashToken(token));
     expect(stored.seats[0].lockTokenHash).not.toBe(token);
@@ -151,50 +195,62 @@ describe("planned games", () => {
     expect(JSON.stringify(half)).not.toContain("Soulblight");
     expect(plannedGameView(stored, new Map()).seats[0].mine).toBe(false);
 
-    await lockSeat(db, id, 2, { playerId: kurt, listText: LIST, cardIds: [] }, "league");
+    await lockSeat(db, id, 2, { listText: LIST, cardIds: [] }, "league");
     const full = plannedGameView((await fetchPlannedGame(db, id))!, new Map());
     expect(full.revealed).toBe(true);
     expect(full.seats.every((s) => s.revealed?.listText.includes("Radukar"))).toBe(true);
     expect(full.seats[0].revealed!.cardIds).toEqual([card("Intercept and Recover"), card("Master the Paths")]);
   });
 
+  it("lets one phone lock both lists, holding a token for each", async () => {
+    const id = await plan2();
+    const first = await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
+    const second = await lockSeat(db, id, 2, { listText: LIST, cardIds: [] }, "league");
+    const view = plannedGameView(
+      (await fetchPlannedGame(db, id))!,
+      new Map([[first.seatId, first.token], [second.seatId, second.token]]),
+    );
+    expect(view.revealed).toBe(true);
+    expect(view.seats.every((seat) => seat.mine)).toBe(true);
+  });
+
   it("never writes a list to the audit log", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
-    await lockSeat(db, id, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league");
+    const id = await plan2();
+    await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
     const log = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `planned_game:${id}`));
     expect(log.map((r) => r.action)).toEqual(["plan_game", "lock_list"]);
     expect(JSON.stringify(log)).not.toContain("Radukar");
   });
 
-  it("lets only the locking phone unlock, and only before the reveal", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
-    const { token } = await lockSeat(db, id, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league");
+  it("lets only the locking phone unlock, keeping the player, and only before the reveal", async () => {
+    const id = await plan2();
+    const { token } = await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
     await expect(unlockSeat(db, id, 1, "someone-else", "league")).rejects.toThrow(/Only the phone/);
     await expect(unlockSeat(db, id, 1, undefined, "league")).rejects.toThrow(/Only the phone/);
+    await expect(setSeatPlayer(db, id, 1, kurt, "league")).rejects.toThrow(/Unlock/);
     await unlockSeat(db, id, 1, token, "league");
-    expect((await fetchPlannedGame(db, id))!.seats[0]).toMatchObject({ lockedAt: null, listText: null, playerId: null });
+    expect((await fetchPlannedGame(db, id))!.seats[0]).toMatchObject({ lockedAt: null, listText: null, playerId: matt });
 
-    const both = await lockBoth(id);
-    await expect(unlockSeat(db, id, 1, both.a.token, "league")).rejects.toThrow(/only an admin/);
-    expect(tokenMatches(both.a.token, (await fetchPlannedGame(db, id))!.seats[0].lockTokenHash)).toBe(true);
+    const a = await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
+    await lockSeat(db, id, 2, { listText: LIST, cardIds: [] }, "league");
+    await expect(unlockSeat(db, id, 1, a.token, "league")).rejects.toThrow(/only an admin/);
+    expect(tokenMatches(a.token, (await fetchPlannedGame(db, id))!.seats[0].lockTokenHash)).toBe(true);
   });
 
-  it("refuses the same player twice, a missing player and a bad list", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
-    await lockSeat(db, id, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league");
-    await expect(lockSeat(db, id, 2, { playerId: matt, listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/different/);
-    await expect(lockSeat(db, id, 2, { playerId: 999999, listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/Choose a player/);
-    await expect(lockSeat(db, id, 2, { playerId: kurt, listText: NO_CARDS, cardIds: [] }, "league")).rejects.toThrow(/Pick them/);
-    await expect(lockSeat(db, id, 1, { playerId: kurt, listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/already locked/);
+  it("refuses a bad list and a second lock", async () => {
+    const id = await plan2();
+    await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
+    await expect(lockSeat(db, id, 2, { listText: NO_CARDS, cardIds: [] }, "league")).rejects.toThrow(/Pick them/);
+    await expect(lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/already locked/);
     expect((await checkPlannedList(db, id, NO_CARDS, [])).needsCards).toBe(true);
   });
 
   it("changes date and points only while no list is locked", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 2000 }, "league");
+    const id = await plan2(2000);
     await updatePlannedDetails(db, id, { scheduledOn: "2026-08-01", pointsLevel: 1000 }, "league");
     expect((await fetchPlannedGame(db, id))!).toMatchObject({ scheduledOn: "2026-08-01", pointsLevel: 1000, handbookYear: "2026-27" });
     await updatePlannedDetails(db, id, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
-    await lockSeat(db, id, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league");
+    await lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league");
     await expect(updatePlannedDetails(db, id, { scheduledOn: DATE, pointsLevel: 2000 }, "league")).rejects.toThrow(/once a list is locked/);
   });
 
@@ -217,7 +273,7 @@ describe("planned games", () => {
   });
 
   it("confirms with a plan from the game's handbook only, after the reveal", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
+    const id = await plan2();
     await expect(confirmPlannedGame(db, id, plan("Roiling Roots"), "league")).rejects.toThrow(/Both lists/);
     await lockBoth(id);
     await expect(confirmPlannedGame(db, id, plan("Seize the Embers"), "league")).rejects.toThrow(/2025-26 handbook/);
@@ -226,7 +282,7 @@ describe("planned games", () => {
   });
 
   it("records a scored game in the stats, once, with lists and units", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
+    const id = await plan2();
     await lockBoth(id);
     await expect(completePlannedGame(db, id, scores(60, 40), "league")).rejects.toThrow(/Confirm the game/);
     await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
@@ -245,30 +301,60 @@ describe("planned games", () => {
     const units = await db.select().from(schema.listUnits).where(eq(schema.listUnits.listId, recorded.seats[0].listId!));
     expect(units.filter((u) => u.kind === "unit").every((u) => u.unitId !== null)).toBe(true);
     expect((await fetchPlannedGame(db, id))!).toMatchObject({ status: "completed", gameId });
-    expect((await fetchActivePlannedGames(db)).some((g) => g.id === id)).toBe(false);
+    expect(await fetchActivePlannedId(db)).toBeNull();
+    expect((await fetchUncheckedPlannedGames(db)).map((g) => g.id)).toContain(gameId);
   });
 
-  it("cancels, and an admin can clear the lists keeping only the date", async () => {
-    const cancelled = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
+  it("cancels, and an admin can clear the lists and players keeping only the date", async () => {
+    const cancelled = await plan2();
     await cancelPlannedGame(db, cancelled, "league");
-    await expect(lockSeat(db, cancelled, 1, { playerId: matt, listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/cancelled/);
+    await expect(lockSeat(db, cancelled, 1, { listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/cancelled/);
 
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
+    const id = await plan2();
     await lockBoth(id);
     await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
     await clearPlannedLists(db, id, "admin");
     const row = (await fetchPlannedGame(db, id))!;
     expect(row).toMatchObject({ scheduledOn: DATE, pointsLevel: 2000, status: "open", battleplanId: null });
     expect(row.seats.every((s) => s.lockedAt === null && s.playerId === null && s.listText === null && s.lockTokenHash === null)).toBe(true);
-    const lockedAgain = await lockSeat(db, id, 1, { playerId: kurt, listText: LIST, cardIds: [] }, "league");
-    expect(lockedAgain.token).toBeTruthy();
+    await setSeatPlayer(db, id, 1, kurt, "league");
+    const relocked = await lockSeat(db, id, 1, { listText: LIST.replace("960/1000", "960/2000"), cardIds: [] }, "league");
+    expect(relocked.token).toBeTruthy();
   });
 
   it("never stores a list in the lists table before the game is scored", async () => {
-    const id = await createPlannedGame(db, { scheduledOn: DATE, pointsLevel: 1000 }, "league");
+    const id = await plan2();
     const before = (await db.select().from(schema.lists)).length;
     await lockBoth(id);
     expect(await db.select().from(schema.lists)).toHaveLength(before);
     expect(await db.select().from(schema.games).where(like(schema.games.sourceKey, `planned:${id}`))).toHaveLength(0);
+  });
+});
+
+describe("sharing a revealed game", () => {
+  const details = {
+    scheduledOn: "2026-01-15",
+    pointsLevel: 2000,
+    handbookYear: "2025-26",
+    battleplan: null,
+    seats: [
+      { player: "Matt", faction: "Soulblight Gravelords", cards: ["Intercept and Recover", "Master the Paths"], listText: LIST },
+      { player: "Kurt", faction: "Skaven", cards: [], listText: "Kurt's list" },
+    ],
+  };
+
+  it("includes the game, the battleplan or that it isn't chosen, and both lists with tactics", () => {
+    const text = plannedShareText(details, "https://example.test/aos/upcoming/3");
+    expect(text).toMatch(
+      /^\*Matt v Kurt\*\n15 Jan 2026 · 2000 points · General's Handbook 2025-26\nBattleplan: not chosen yet\nhttps:\/\/example\.test\/aos\/upcoming\/3/,
+    );
+    expect(text).toContain("*Matt* (Soulblight Gravelords)\nBattle tactics: Intercept and Recover, Master the Paths");
+    expect(text).toContain("Radukar the Beast (250)");
+    expect(text).toContain("*Kurt* (Skaven)\nBattle tactics: not recorded\n\nKurt's list");
+    expect(plannedShareText({ ...details, battleplan: "Roiling Roots" }, "u")).toContain("Battleplan: Roiling Roots");
+  });
+
+  it("links to WhatsApp with the message encoded", () => {
+    expect(whatsAppHref("a b & c")).toBe("https://wa.me/?text=a%20b%20%26%20c");
   });
 });

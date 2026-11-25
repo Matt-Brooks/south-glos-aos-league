@@ -35,4 +35,5 @@ ALTER TABLE "planned_game_seats" ADD CONSTRAINT "planned_game_seats_tactic_card_
 ALTER TABLE "planned_game_seats" ADD CONSTRAINT "planned_game_seats_tactic_card_2_id_battle_tactic_cards_id_fk" FOREIGN KEY ("tactic_card_2_id") REFERENCES "public"."battle_tactic_cards"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planned_games" ADD CONSTRAINT "planned_games_handbook_year_handbooks_season_fk" FOREIGN KEY ("handbook_year") REFERENCES "public"."handbooks"("season") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planned_games" ADD CONSTRAINT "planned_games_battleplan_id_battleplans_id_fk" FOREIGN KEY ("battleplan_id") REFERENCES "public"."battleplans"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "planned_games" ADD CONSTRAINT "planned_games_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "planned_games" ADD CONSTRAINT "planned_games_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "planned_games_one_active" ON "planned_games" USING btree ((true)) WHERE "planned_games"."status" IN ('open', 'confirmed');

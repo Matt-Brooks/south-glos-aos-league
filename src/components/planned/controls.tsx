@@ -5,7 +5,6 @@ import { useState, useTransition } from "react";
 import {
   cancelPlannedAction,
   confirmPlannedAction,
-  createPlannedGameAction,
   enterLeagueCodeAction,
   unlockSeatAction,
   updatePlannedDetailsAction,
@@ -68,7 +67,7 @@ export function LeagueCodeForm({ reason = "to plan games, lock lists and enter s
 }
 
 /** Runs an action and shows its error, or the code form if this phone needs the code again. */
-function useAction() {
+export function useAction() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
@@ -94,9 +93,9 @@ function useAction() {
   return { run, pending, feedback, router };
 }
 
-const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
 
-function DateAndPoints({
+export function DateAndPoints({
   date,
   points,
   onDate,
@@ -122,27 +121,6 @@ function DateAndPoints({
         </select>
       </label>
     </div>
-  );
-}
-
-export function NewPlannedGameForm() {
-  const [date, setDate] = useState(today);
-  const [points, setPoints] = useState(2000);
-  const { run, pending, feedback, router } = useAction();
-  return (
-    <form
-      className="plate space-y-3 p-card"
-      onSubmit={(event) => {
-        event.preventDefault();
-        run(() => createPlannedGameAction(date, points), ({ id }) => router.push(`/aos/upcoming/${id}`));
-      }}
-    >
-      <DateAndPoints date={date} points={points} onDate={setDate} onPoints={setPoints} />
-      {feedback}
-      <button type="submit" className={primary} disabled={pending || !date}>
-        {pending ? "Planning…" : "Plan the game"}
-      </button>
-    </form>
   );
 }
 

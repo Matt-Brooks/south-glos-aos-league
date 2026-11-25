@@ -1,5 +1,5 @@
 {
-  "id": "aa44349c-b823-441a-9d3c-9dabba06b8ed",
+  "id": "481f37a0-0bf3-4211-9f5d-8422546f7050",
   "prevId": "219226f3-db8f-4ab6-b2ca-f9a8517479ac",
   "version": "7",
   "dialect": "postgresql",
@@ -1642,7 +1642,24 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "planned_games_one_active": {
+          "name": "planned_games_one_active",
+          "columns": [
+            {
+              "expression": "(true)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"planned_games\".\"status\" IN ('open', 'confirmed')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "planned_games_handbook_year_handbooks_season_fk": {
           "name": "planned_games_handbook_year_handbooks_season_fk",

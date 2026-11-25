@@ -78,7 +78,10 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Editing a game must not raise a match confidence unless that value actually changed.
 
 ## Planned games
-- Age of Sigmar only. `/aos/upcoming/new` plans a game (date, points defaulting to 2000), `/aos/upcoming/<id>` collects both lists, and `/aos/upcoming/<id>/score` records it. The home page shows a banner for each open or confirmed one.
+- Age of Sigmar only. `/aos/upcoming/new` plans a game (date, points defaulting to 2000, and optionally the players), `/aos/upcoming/<id>` collects both lists, and `/aos/upcoming/<id>/score` records it. The home page shows a banner while one is planned.
+- Only one game can be planned (open or confirmed) at a time. The `planned_games_one_active` unique index enforces it, the header's Plan a game button hides, and `/aos/upcoming/new` links to the planned game instead.
+- Players are saved separately from lists (`setSeatPlayer`), so a game can have its date and players before anyone adds a list. Players are public as soon as they're chosen. Locking uses the seat's saved player, and unlocking keeps it. One phone can fill in and lock both seats.
+- Once both lists are revealed, **Share to WhatsApp** sends the game, the battleplan (or 'not chosen yet') and both lists with their tactics, built by `plannedShareText` in `src/lib/planned/share.ts`.
 - Viewing is open. Every change (create, date and points, add player, check and lock a list, unlock, battleplan, confirm, cancel, scores) is a server action in `src/app/[game]/upcoming/actions.ts` that calls `requireLeagueAccess()`: same origin, the league code cookie or an admin session, and a per-client rate limit. Each change writes to audit_log, never with a list in it.
 - The league code is set on /admin. Only a salted hash is stored (`league_code_hash` in site_settings). The `league_access` cookie is signed against that hash, so changing the code signs every phone out. See `src/lib/league-code.ts`.
 - Lists are secret until both are locked. They live only in `planned_game_seats`, never in `lists`, and reach a page only through `plannedGameView` (`src/lib/planned/view.ts`), which drops every list until both seats are locked. Never cache or log list text before the reveal.

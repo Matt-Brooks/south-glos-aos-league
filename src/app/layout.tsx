@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import { SiteHeader } from "@/components/site-header";
+import { publicData } from "@/lib/public-data";
 import { isAdmin } from "@/lib/session";
 import { SITE_NAME } from "@/lib/site";
 import "./globals.css";
@@ -37,7 +38,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const admin = await isAdmin();
+  // Only one game can be planned at a time, so the Plan a game button hides while one is.
+  const [admin, planned] = await Promise.all([isAdmin(), publicData.plannedGames()]);
   return (
     <html lang="en-GB" className={`${display.variable} ${body.variable}`}>
       <body
@@ -49,7 +51,7 @@ export default async function RootLayout({
         >
           Skip to content
         </a>
-        <SiteHeader admin={admin} />
+        <SiteHeader admin={admin} canPlan={planned.length === 0} />
         <div id="content" tabIndex={-1} className="outline-none">
           {children}
         </div>

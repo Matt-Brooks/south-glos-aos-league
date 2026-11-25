@@ -17,7 +17,7 @@ function ForgeMark() {
   );
 }
 
-export function SiteHeader({ admin }: { admin: boolean }) {
+export function SiteHeader({ admin, canPlan }: { admin: boolean; canPlan: boolean }) {
   return (
     <header className="border-b border-line bg-surface/90 shadow-plate">
       <div className="mx-auto max-w-6xl space-y-3 px-4 py-3">
@@ -27,7 +27,8 @@ export function SiteHeader({ admin }: { admin: boolean }) {
             <span className="font-display text-xl leading-tight font-bold tracking-wide uppercase">{SITE_NAME}</span>
           </GameLink>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            {/* Outside the Main nav, so the navigation order stays as CLAUDE.md sets it. */}
+            {/* Outside the Main nav, so the navigation order stays as CLAUDE.md sets it. Hidden while a game is planned. */}
+            {canPlan && (
             <Link
               href="/aos/upcoming/new"
               data-testid="plan-game-button"
@@ -35,6 +36,7 @@ export function SiteHeader({ admin }: { admin: boolean }) {
             >
               <span aria-hidden="true">+</span> Plan a game
             </Link>
+            )}
             <GameSwitch />
           </div>
         </div>

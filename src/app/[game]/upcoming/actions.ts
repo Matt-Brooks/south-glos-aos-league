@@ -15,6 +15,7 @@ import {
   confirmPlannedGame,
   createPlannedGame,
   lockSeat,
+  setSeatPlayer,
   unlockSeat,
   updatePlannedDetails,
   type PlannedScores,
@@ -57,11 +58,35 @@ export async function enterLeagueCodeAction(code: unknown): Promise<PlannedResul
   return enterLeagueCode(value);
 }
 
-export async function createPlannedGameAction(scheduledOn: unknown, pointsLevel: unknown): Promise<PlannedResult<{ id: number }>> {
+const playerOrNull = (value: unknown) => (value === null ? null : positive(value));
+
+export async function createPlannedGameAction(
+  scheduledOn: unknown,
+  pointsLevel: unknown,
+  playerIds: unknown,
+): Promise<PlannedResult<{ id: number }>> {
   const date = text(scheduledOn, 10);
   const points = positive(pointsLevel);
   if (!date || !points) return { ok: false, error: "Choose a date and points level." };
-  return guarded(async () => ({ id: await withDb((db) => createPlannedGame(db, { scheduledOn: date, pointsLevel: points }, WHO)) }));
+  const chosen = Array.isArray(playerIds) && playerIds.length === 2 ? playerIds.map(playerOrNull) : null;
+  if (!chosen || chosen.some((id, index) => id === null && (playerIds as unknown[])[index] !== null)) {
+    return { ok: false, error: "Choose the players from the list." };
+  }
+  return guarded(async () => ({
+    id: await withDb((db) => createPlannedGame(db, { scheduledOn: date, pointsLevel: points, playerIds: chosen }, WHO)),
+  }));
+}
+
+/** Saves who plays in a seat, separately from their list. */
+export async function setSeatPlayerAction(id: unknown, seat: unknown, playerId: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const seatNumber = seat === 1 || seat === 2 ? seat : null;
+  const player = playerOrNull(playerId);
+  if (!plannedId || !seatNumber || (player === null && playerId !== null)) return { ok: false, error: "Choose a player." };
+  return guarded(async () => {
+    await withDb((db) => setSeatPlayer(db, plannedId, seatNumber, player, WHO));
+    return {};
+  }, plannedId);
 }
 
 export async function updatePlannedDetailsAction(id: unknown, scheduledOn: unknown, pointsLevel: unknown): Promise<PlannedResult> {
@@ -100,24 +125,14 @@ export async function checkListAction(id: unknown, listText: unknown, cards: unk
   }
 }
 
-export async function lockSeatAction(
-  id: unknown,
-  seat: unknown,
-  playerId: unknown,
-  listText: unknown,
-  cards: unknown,
-): Promise<PlannedResult> {
+export async function lockSeatAction(id: unknown, seat: unknown, listText: unknown, cards: unknown): Promise<PlannedResult> {
   const plannedId = positive(id);
   const seatNumber = seat === 1 || seat === 2 ? seat : null;
-  const player = positive(playerId);
   const value = text(listText, 20_000);
   const chosen = cardIds(cards);
   if (!plannedId || !seatNumber || value === null || !chosen) return { ok: false, error: "That list couldn't be locked." };
-  if (!player) return { ok: false, error: "Choose a player." };
   return guarded(async () => {
-    const { seatId, token } = await withDb((db) =>
-      lockSeat(db, plannedId, seatNumber, { playerId: player, listText: value, cardIds: chosen }, WHO),
-    );
+    const { seatId, token } = await withDb((db) => lockSeat(db, plannedId, seatNumber, { listText: value, cardIds: chosen }, WHO));
     // Only this phone holds the token, so only it can unlock the list.
     (await cookies()).set(seatCookie(seatId), token, {
       httpOnly: true,

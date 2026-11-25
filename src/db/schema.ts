@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
   UnitAbility,
@@ -533,7 +534,12 @@ export const plannedGames = pgTable("planned_games", {
   draftId: text("draft_id").notNull().unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [
+  // Only one game can be planned at a time.
+  uniqueIndex("planned_games_one_active")
+    .on(sql`(true)`)
+    .where(sql`${t.status} IN ('open', 'confirmed')`),
+]);
 
 /** One player's side of a planned game. The list stays hidden until both seats are locked. */
 export const plannedGameSeats = pgTable(
