@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readImportSources } from "../import/read-sources";
 import { buildImport } from "../import/transform";
-import { formatList, parseList, type ParsedList } from "./list-parser";
+import { cleanLine, formatList, parseList, type ParsedList } from "./list-parser";
 
 const FIXTURE = `1000 Infantry 960/1000 pts
 Soulblight Gravelords
@@ -206,5 +206,141 @@ describe("formatList", () => {
         stored.units.map((u) => [u.name, u.points, u.isGeneral, u.isReinforced, u.kind, u.enhancements]),
       );
     }
+  });
+});
+
+/** Exactly as Sigdex exports it, without its default Discord formatting. */
+const SIGDEX = `Q4 Bones 1990/2000 pts
+
+Soulblight Gravelords
+Deathmarch
+General's Handbook 2026-27
+Drops: 3
+Wounds: 123
+Spell Lore - Lore of Undeath
+Manifestation Lore - Manifestations of the Grave
+
+Battle Tactic Cards: Siege of Ashes, Burning for Vengeance
+
+General's Regiment
+Mannfred von Carstein, Mortarch of Night (410)
+• General
+Necromancer (110)
+Deathrattle Skeletons (180)
+• Reinforced
+Revenant Draconith (170)
+Fell Bats (90)
+
+Regiment 1
+Vengorian Lord (Scourge of Aqshy) (310)
+• Shard of Night
+• Immortal Ego
+Wight King (80)
+Barrow Guard (260)
+• Reinforced
+• The Incarnadine Killers (10)
+
+Regiment 2
+Wight King on Skeletal Steed (180)
+Barrow Knights (190)
+
+Faction Terrain
+Cursed Sepulchre
+
+
+Created with Sigdex: sigdex.io
+App Version: 18.0.12
+Data Version: v45`;
+
+/** Sigdex's default: the same list in a Discord code block. */
+const SIGDEX_DISCORD = "```\n" + SIGDEX + "\n```";
+
+describe("list formats", () => {
+  it("reads a Sigdex list in full, faction terrain included", () => {
+    const result = parseList(SIGDEX);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.pointsMatch).toBe(true);
+    expect(result.list).toMatchObject({
+      name: "Q4 Bones",
+      points: 1990,
+      pointsLimit: 2000,
+      sourceApp: "Sigdex",
+      faction: "Soulblight Gravelords",
+      battleFormation: "Deathmarch",
+      handbookYear: "2026-27",
+      drops: 3,
+      wounds: 123,
+      spellLore: "Lore of Undeath",
+      manifestationLore: "Manifestations of the Grave",
+      tactics: ["Siege of Ashes", "Burning for Vengeance"],
+      factionTerrain: "Cursed Sepulchre",
+      regimentCount: 3,
+      unparsed: [],
+    });
+    expect(result.list.units.map((u) => u.name)).toEqual([
+      "Mannfred von Carstein, Mortarch of Night",
+      "Necromancer",
+      "Deathrattle Skeletons",
+      "Revenant Draconith",
+      "Fell Bats",
+      "Vengorian Lord (Scourge of Aqshy)",
+      "Wight King",
+      "Barrow Guard",
+      "Wight King on Skeletal Steed",
+      "Barrow Knights",
+    ]);
+    const barrowGuard = result.list.units.find((u) => u.name === "Barrow Guard")!;
+    expect(barrowGuard).toMatchObject({ isReinforced: true, points: 260 });
+    expect(barrowGuard.enhancements).toEqual([expect.objectContaining({ name: "The Incarnadine Killers", points: 10 })]);
+  });
+
+  it("reads Sigdex's Discord format exactly like the plain list", () => {
+    expect(parseList(SIGDEX_DISCORD)).toEqual(parseList(SIGDEX));
+  });
+
+  it("reads a Warhammer app export with or without a Discord code block", () => {
+    const plain = parseList(FIXTURE);
+    expect(plain.ok && plain.list.factionTerrain).toBe("Cursed Sepulchre");
+    expect(plain.ok && plain.list.sourceApp).toBe("Warhammer Age of Sigmar: The App");
+    expect(parseList("```\n" + FIXTURE + "\n```")).toEqual(plain);
+    expect(parseList("```text\n" + FIXTURE + "\n```")).toEqual(plain);
+    // Fences stuck to the first and last lines.
+    expect(parseList("```" + FIXTURE + "```")).toEqual(plain);
+  });
+
+  it("ignores chat formatting: bold, italics, quotes, escapes, markdown bullets and odd spaces", () => {
+    const formatted = SIGDEX.split("\n")
+      .map((line) => {
+        if (line === "General's Regiment" || /^Regiment \d$/.test(line) || line === "Faction Terrain") return `**${line}**`;
+        if (line.startsWith("• ")) return line.replace("• ", "- ");
+        if (line === "Soulblight Gravelords") return `> __${line}__`;
+        if (line.startsWith("Drops")) return `*${line}*`;
+        if (line.startsWith("Wight King (80)")) return `Wight King (80)​`;
+        return line;
+      })
+      .join("\n")
+      .replace("Q4 Bones", "Q4 Bones \*");
+    const result = parseList(formatted);
+    if (!result.ok) throw new Error(result.error);
+    const { name, ...rest } = result.list;
+    const original = parseList(SIGDEX);
+    if (!original.ok) throw new Error(original.error);
+    const { name: _name, ...expected } = original.list;
+    expect(name).toBe("Q4 Bones *");
+    expect(rest).toEqual(expected);
+  });
+
+  it("keeps a stray line after the faction terrain out of it", () => {
+    const result = parseList(SIGDEX.replace("Cursed Sepulchre", "Cursed Sepulchre\nSomething else"));
+    expect(result.ok && result.list.factionTerrain).toBe("Cursed Sepulchre");
+    expect(result.ok && result.list.unparsed).toEqual(["Something else"]);
+  });
+
+  it("leaves ordinary lines alone", () => {
+    expect(cleanLine("Spell Lore - Lore of Undeath")).toBe("Spell Lore - Lore of Undeath");
+    expect(cleanLine("Mannfred von Carstein, Mortarch of Night (410)")).toBe("Mannfred von Carstein, Mortarch of Night (410)");
+    expect(cleanLine("• The Incarnadine Killers (10)")).toBe("• The Incarnadine Killers (10)");
+    expect(cleanLine("```")).toBe("");
+    expect(cleanLine("**Regiment 1**")).toBe("Regiment 1");
   });
 });

@@ -24,6 +24,7 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Re-imports must never change rules_source or rules_source_basis on a game_players row whose basis is manual. With `pnpm seed --force`, other fields such as scores still update from data/. Game 18 is confirmed as a battletome game, so never show a "check this" warning for it.
 - Gaps in imported games can't be recovered and are accepted as unknown (decided 2026-11-22). Never guess or backfill them. Gaps in games recorded later still appear under To review on `/<game>/needs-attention`, which is admin-only.
 - Display and group by the canonical faction name, never the raw recorded_faction.
+- `parseList` reads Warhammer app and Sigdex exports, plain or with chat formatting. `cleanLine` strips Discord code fences (Sigdex's default), bold, italics, quotes, escapes, markdown bullets and invisible spaces first. Add any new export format to the format tests in `src/lib/list-parser.test.ts`.
 - Ben and 'Matt (Thom)' are other players. Include them in player lists and stats where they have games.
 - Inferred first players count in first-turn stats. Only admins see how many were inferred.
 - Points in a list are authoritative because they were the points when the game was played. Current unit data must never overwrite them. When they differ, the card shows 'Points in this list: X. Current data: Y.'
