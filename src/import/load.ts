@@ -314,7 +314,11 @@ export async function loadImport<T extends PgQueryResultHKT>(
     }
 
     const importedGameIds = [...gameIds.values()];
-    if (importedGameIds.length === 0) return;
+    if (importedGameIds.length === 0) {
+      // Nothing new to load, but units may still need matching, such as after a migration.
+      await syncUnits(tx);
+      return;
+    }
     await tx.delete(rounds).where(inArray(rounds.gameId, importedGameIds));
     await tx
       .delete(tacticsScored)

@@ -98,6 +98,19 @@ describe("loadImport", () => {
     expect(await snapshot()).toEqual(before);
   });
 
+  it("matches units even when there are no new games", async () => {
+    // As on a database migrated after its games were imported.
+    await db.update(schema.listUnits).set({ unitId: null, firstSeen: false, firstSeenGameId: null });
+    await db.delete(schema.units);
+
+    await loadImport(db, data);
+
+    // A Regiment of Renown's header line is a group, not a unit.
+    const entries = (await db.select().from(schema.listUnits)).filter((entry) => entry.kind !== "renown_regiment");
+    expect(entries.every((entry) => entry.unitId !== null)).toBe(true);
+    expect(entries.some((entry) => entry.firstSeen)).toBe(true);
+  });
+
   it("keeps game status, screenshots and audit log on re-import", async () => {
     const [game] = await db
       .select()
