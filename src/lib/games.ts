@@ -79,6 +79,8 @@ export interface ArmyUnit {
   isHero: boolean | null;
   /** Set on the entry where this unit first appeared in a confirmed game. */
   firstSeen: FirstSeenInfo | null;
+  /** On a planned game's revealed list: no confirmed game has fielded this unit yet. */
+  newToLeague?: boolean;
   enhancements: {
     name: string;
     points: number | null;

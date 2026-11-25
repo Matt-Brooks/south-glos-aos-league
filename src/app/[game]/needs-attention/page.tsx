@@ -13,6 +13,10 @@ import { ADMIN_SOURCE } from "@/lib/admin/game-store";
 import { buildAttention, partitionGaps, type GapSection } from "@/lib/attention";
 import { formatDate } from "@/lib/format";
 import { fetchGames } from "@/lib/games";
+import { getCsrfToken } from "@/lib/admin/guard";
+import { fetchUncheckedPlannedGames } from "@/lib/planned/store";
+import { markPlannedCheckedAction } from "@/app/admin/actions";
+import { CsrfField } from "@/components/admin/admin-nav";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Needs attention", robots: { index: false } };
@@ -90,13 +94,15 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
   // Checked before any data is fetched, so the public gets a real 404.
   if (!(await isAdmin())) notFound();
   const game = await routeGame(params);
-  const [games, sources] = await withDb((db) =>
+  const [games, sources, plannedToCheck, csrf] = await withDb((db) =>
     Promise.all([
       fetchGames(db, game),
       db
         .select({ id: schema.games.id, source: schema.games.source })
         .from(schema.games)
         .where(eq(schema.games.mode, modeOf(game))),
+      game === "aos" ? fetchUncheckedPlannedGames(db) : Promise.resolve([]),
+      getCsrfToken(),
     ]),
   );
   const sections = buildAttention(game, games);
@@ -114,6 +120,29 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
           {total} gaps across {games.length} games
         </p>
       </div>
+      {plannedToCheck.length > 0 && csrf && (
+        <section className="plate space-y-2 p-4" data-testid="planned-to-check">
+          <h2 className="font-semibold">Recorded from a planned game (n={plannedToCheck.length})</h2>
+          <p className="text-xs text-muted">Players entered these scores with the league code. They already count in the stats.</p>
+          <ul className="divide-y divide-line">
+            {plannedToCheck.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <Link href={gamePath(game, `/games/${item.id}`)} className="font-semibold underline underline-offset-2">
+                    {item.gameNumber === null ? "Game" : `Game ${item.gameNumber}`}
+                  </Link>{" "}
+                  <span className="text-muted">{formatDate(item.playedOn)}</span>
+                </span>
+                <form action={markPlannedCheckedAction}>
+                  <CsrfField token={csrf} />
+                  <input type="hidden" name="gameId" value={item.id} />
+                  <button type="submit" className="rounded-control border border-line-strong px-2 py-1 text-xs">Mark checked</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="space-y-2" data-testid="gaps-to-review">
         <h2 className="section-title">To review</h2>
         {review.length === 0 ? (

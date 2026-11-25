@@ -71,6 +71,11 @@ function Unit({
             </span>
           )}
           {unit.firstSeen && <FirstAppearanceBadge info={unit.firstSeen} />}
+          {unit.newToLeague && (
+            <span className="ml-1.5 inline-block align-middle" data-testid="new-to-league">
+              <Badge tone="ember">New to the league</Badge>
+            </span>
+          )}
         </span>
         {unit.points !== null && (
           <span className="shrink-0 font-display tabular-nums">{unit.points}</span>

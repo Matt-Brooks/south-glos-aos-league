@@ -23,6 +23,8 @@ import {
   isUsableSecret,
   passwordMatches,
 } from "@/lib/auth";
+import { leagueCodeProblem, saveLeagueCode } from "@/lib/league-code";
+import { PlannedError, clearPlannedLists, markPlannedGameChecked } from "@/lib/planned/store";
 import { parsePointsSetting } from "@/lib/points-scope";
 import { refreshPublicData } from "@/lib/public-data";
 import { savePointsSetting } from "@/lib/site-settings";
@@ -134,6 +136,41 @@ export async function refreshSiteDataAction(formData: FormData): Promise<void> {
   );
   refreshSite();
   redirect("/admin?cache=cleared");
+}
+
+/** Sets or changes the league code. Every phone has to enter the new one. */
+export async function setLeagueCodeAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const code = formData.get("code");
+  if (typeof code !== "string" || leagueCodeProblem(code)) redirect("/admin?code=invalid");
+  await withDb((db) => saveLeagueCode(db, code, ADMIN_ACTOR));
+  redirect("/admin?code=saved");
+}
+
+/** Empties a planned game's lists, players and battleplan, keeping its date. */
+export async function clearPlannedListsAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const id = positiveId(formData.get("plannedId"));
+  if (id === null) throw new Error("Invalid planned game");
+  const back = formData.get("back") === "admin" ? "/admin" : `/aos/upcoming/${id}`;
+  try {
+    await withDb((db) => clearPlannedLists(db, id, ADMIN_ACTOR));
+  } catch (error) {
+    if (!(error instanceof PlannedError)) throw error;
+    redirect(`${back}?cleared=failed`);
+  }
+  refreshSite();
+  redirect(`${back}?cleared=1`);
+}
+
+/** Marks a game recorded from a planned game as checked by an admin. */
+export async function markPlannedCheckedAction(formData: FormData): Promise<void> {
+  await requireAdminAction(formData.get("csrf"));
+  const gameId = positiveId(formData.get("gameId"));
+  if (gameId === null) throw new Error("Invalid game");
+  await withDb((db) => markPlannedGameChecked(db, gameId, ADMIN_ACTOR));
+  revalidatePath("/aos/needs-attention");
+  redirect("/aos/needs-attention");
 }
 
 /** Changes which points levels stats use by default. Only ever run by an admin. */

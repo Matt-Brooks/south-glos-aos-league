@@ -35,14 +35,14 @@ function CopyRow({ label, url, testId }: { label: string; url: string; testId: s
   );
 }
 
-export function ShareLinks({ pagePath, imagePath, title }: { pagePath: string; imagePath: string; title: string }) {
+export function ShareLinks({ pagePath, imagePath, title }: { pagePath: string; imagePath?: string; title: string }) {
   const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
   const canShare = useSyncExternalStore(noSubscribe, () => typeof navigator.share === "function", () => false);
   const pageUrl = `${origin}${pagePath}`;
   return (
     <div className="space-y-3">
       <CopyRow label="Page link" url={pageUrl} testId="share-page-link" />
-      <CopyRow label="Image link" url={`${origin}${imagePath}`} testId="share-image-link" />
+      {imagePath && <CopyRow label="Image link" url={`${origin}${imagePath}`} testId="share-image-link" />}
       {canShare && (
         <button
           type="button"

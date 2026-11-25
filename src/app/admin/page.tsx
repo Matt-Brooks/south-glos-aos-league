@@ -16,12 +16,18 @@ import { countFullPointsGames, fetchPointsSetting } from "@/lib/site-settings";
 import { formatDate } from "@/lib/format";
 import { fetchUnitAdmin } from "@/lib/unit-data/queries";
 import { countUnitMatches } from "@/lib/units/report";
+import { LEAGUE_CODE_MAX, LEAGUE_CODE_MIN, fetchLeagueCodeHash } from "@/lib/league-code";
+import { fetchPlannedGamesForAdmin, type PlannedSummary } from "@/lib/planned/store";
+import { ConfirmSubmit } from "@/components/planned/controls";
+import Link from "next/link";
 import { NO_LICENCE } from "@/lib/unit-data/types";
 import {
   confirmAliasAction,
   login,
   logout,
+  clearPlannedListsAction,
   refreshSiteDataAction,
+  setLeagueCodeAction,
   refreshUnitsAction,
   setPointsDefaultAction,
 } from "./actions";
@@ -209,24 +215,92 @@ async function UnitDataPanel({ message, csrf }: { message?: string; csrf: string
   );
 }
 
+function LeagueCodePanel({ csrf, codeSet, message }: { csrf: string; codeSet: boolean; message?: string }) {
+  return (
+    <section className="space-y-2 border-t border-line pt-4" data-testid="league-code-admin">
+      <h2 className="section-title">League code</h2>
+      <p className="text-sm text-muted">
+        Anyone can view planned games. Planning a game, locking a list and entering scores need this code, which each
+        phone enters once. {codeSet ? "A code is set. Changing it means every phone has to enter the new one." : "No code is set yet, so nobody can plan games."}
+      </p>
+      {message === "saved" && <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">League code saved.</p>}
+      {message === "invalid" && (
+        <p role="alert" className="rounded bg-raised px-2 py-1.5 text-sm">
+          Use {LEAGUE_CODE_MIN} to {LEAGUE_CODE_MAX} characters.
+        </p>
+      )}
+      <form action={setLeagueCodeAction} className="flex flex-wrap items-end gap-2">
+        <CsrfField token={csrf} />
+        <label className="block min-w-0 flex-1 text-sm">
+          <span className="mb-1 block font-medium">{codeSet ? "New code" : "Code"}</span>
+          <input name="code" required minLength={LEAGUE_CODE_MIN} maxLength={LEAGUE_CODE_MAX} autoComplete="off" className="w-full rounded-control border border-line-strong bg-surface px-2 py-1.5" />
+        </label>
+        <button type="submit" className="rounded-control border border-line-strong px-3 py-1.5 text-sm">
+          {codeSet ? "Change code" : "Set code"}
+        </button>
+      </form>
+    </section>
+  );
+}
+
+const PLANNED_STATUS = { open: "Lists open", confirmed: "Ready to score", completed: "Scored", cancelled: "Cancelled" } as const;
+
+function PlannedGamesPanel({ csrf, planned, cleared }: { csrf: string; planned: PlannedSummary[]; cleared?: string }) {
+  return (
+    <section className="space-y-2 border-t border-line pt-4" data-testid="planned-admin-list">
+      <h2 className="section-title">Planned games</h2>
+      {cleared === "1" && <p role="status" className="rounded bg-raised px-2 py-1.5 text-sm">Lists cleared.</p>}
+      {cleared === "failed" && <p role="alert" className="rounded bg-raised px-2 py-1.5 text-sm">That game can no longer be cleared.</p>}
+      {planned.length === 0 ? (
+        <p className="text-sm text-muted">No games have been planned yet.</p>
+      ) : (
+        <ul className="divide-y divide-line text-sm">
+          {planned.map((game) => (
+            <li key={game.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <Link href={`/aos/upcoming/${game.id}`} className="underline underline-offset-2">
+                {formatDate(game.scheduledOn)}: {game.players.map((name) => name ?? "?").join(" v ")}
+              </Link>
+              <span className="flex items-center gap-2">
+                <span className="text-muted">{PLANNED_STATUS[game.status]}</span>
+                {(game.status === "open" || game.status === "confirmed") && (
+                  <form action={clearPlannedListsAction}>
+                    <CsrfField token={csrf} />
+                    <input type="hidden" name="plannedId" value={game.id} />
+                    <input type="hidden" name="back" value="admin" />
+                    <ConfirmSubmit message="Clear both lists and the battleplan? The date stays." className="rounded-control border border-line-strong px-2 py-1 text-xs">
+                      Clear lists
+                    </ConfirmSubmit>
+                  </form>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; units?: string; settings?: string; cache?: string }>;
+  searchParams: Promise<{ error?: string; units?: string; settings?: string; cache?: string; code?: string; cleared?: string }>;
 }) {
-  const { error, units, settings, cache } = await searchParams;
+  const { error, units, settings, cache, code, cleared } = await searchParams;
   const csrf = await getCsrfToken();
   const admin = csrf !== null;
-  const [counts, pointsSetting, fullPointsGames, unitMatches] = csrf
+  const [counts, pointsSetting, fullPointsGames, unitMatches, codeSet, planned] = csrf
     ? await withDb((db) =>
         Promise.all([
           fetchGameCounts(db),
           fetchPointsSetting(db),
           countFullPointsGames(db),
           countUnitMatches(db),
+          fetchLeagueCodeHash(db).then((hash) => hash !== null),
+          fetchPlannedGamesForAdmin(db),
         ]),
       )
-    : [null, null, 0, null];
+    : [null, null, 0, null, false, []];
 
   return (
     <main className={`mx-auto space-y-4 px-4 py-6 ${admin ? "max-w-2xl" : "max-w-sm"}`}>
@@ -262,6 +336,8 @@ export default async function AdminPage({
               saved={settings === "saved"}
             />
           )}
+          <LeagueCodePanel csrf={csrf!} codeSet={codeSet} message={code} />
+          <PlannedGamesPanel csrf={csrf!} planned={planned} cleared={cleared} />
           <section className="space-y-2 border-t border-line pt-4" data-testid="site-data">
             <h2 className="section-title">Site data</h2>
             {cache === "cleared" && (

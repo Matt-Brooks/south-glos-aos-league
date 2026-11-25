@@ -66,6 +66,9 @@ export default async function AdminGamesPage({
                   <span className="rounded bg-raised-2 px-1.5 py-0.5 text-xs">
                     {game.deletedAt ? "Deleted" : game.status === "draft" ? "Draft" : "Confirmed"}
                   </span>
+                  {game.sourceKey?.startsWith("planned:") && (
+                    <span className="rounded border border-brass px-1.5 py-0.5 text-xs" data-testid="admin-planned-badge">Planned</span>
+                  )}
                 </p>
                 <p className="break-words">
                   {game.seats.map((s) => `${s.player} ${s.score ?? "–"}${s.faction ? ` (${s.faction})` : ""}`).join(" v ")}

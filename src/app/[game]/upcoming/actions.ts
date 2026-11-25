@@ -1,0 +1,221 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { withDb } from "@/db";
+import { ROUND_NUMBERS, type RoundInput, type ScoringMode } from "@/lib/admin/game-input";
+import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, leagueAccess } from "@/lib/league-access";
+import type { SeatCheck } from "@/lib/planned/seat-check";
+import {
+  PlannedError,
+  addPlannerPlayer,
+  cancelPlannedGame,
+  checkPlannedList,
+  completePlannedGame,
+  confirmPlannedGame,
+  createPlannedGame,
+  lockSeat,
+  setSeatPlayer,
+  unlockSeat,
+  updatePlannedDetails,
+  type PlannedScores,
+} from "@/lib/planned/store";
+import { seatCookie } from "@/lib/planned/view";
+import { refreshPublicData } from "@/lib/public-data";
+
+export type PlannedResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; needsCode?: boolean };
+
+const WHO = "league";
+const SEAT_COOKIE_DAYS = 120;
+
+const positive = (value: unknown) => (typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null);
+const text = (value: unknown, max: number) => (typeof value === "string" && value.length <= max ? value : null);
+const cardIds = (value: unknown) =>
+  Array.isArray(value) && value.length <= 2 && value.every((id) => positive(id) !== null) ? (value as number[]) : null;
+
+/** Runs a change with the league code, turning expected failures into a message. */
+async function guarded<T extends object>(work: () => Promise<T>, plannedId?: number): Promise<PlannedResult<T>> {
+  try {
+    await requireLeagueAccess();
+    const result = await work();
+    refreshPublicData();
+    if (plannedId) revalidatePath(`/aos/upcoming/${plannedId}`);
+    return { ok: true, ...result };
+  } catch (error) {
+    if (error instanceof LeagueAccessError) {
+      const access = await leagueAccess();
+      return { ok: false, error: error.message, needsCode: access === "none" };
+    }
+    if (error instanceof PlannedError) return { ok: false, error: error.message };
+    console.error(error instanceof Error ? error.message : "Planned game change failed");
+    return { ok: false, error: "That didn't save. Try again." };
+  }
+}
+
+export async function enterLeagueCodeAction(code: unknown): Promise<PlannedResult> {
+  const value = text(code, 200);
+  if (value === null) return { ok: false, error: "Enter the code." };
+  return enterLeagueCode(value);
+}
+
+const playerOrNull = (value: unknown) => (value === null ? null : positive(value));
+
+export async function createPlannedGameAction(
+  scheduledOn: unknown,
+  pointsLevel: unknown,
+  playerIds: unknown,
+): Promise<PlannedResult<{ id: number }>> {
+  const date = text(scheduledOn, 10);
+  const points = positive(pointsLevel);
+  if (!date || !points) return { ok: false, error: "Choose a date and points level." };
+  const chosen = Array.isArray(playerIds) && playerIds.length === 2 ? playerIds.map(playerOrNull) : null;
+  if (!chosen || chosen.some((id, index) => id === null && (playerIds as unknown[])[index] !== null)) {
+    return { ok: false, error: "Choose the players from the list." };
+  }
+  return guarded(async () => ({
+    id: await withDb((db) => createPlannedGame(db, { scheduledOn: date, pointsLevel: points, playerIds: chosen }, WHO)),
+  }));
+}
+
+/** Saves who plays in a seat, separately from their list. */
+export async function setSeatPlayerAction(id: unknown, seat: unknown, playerId: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const seatNumber = seat === 1 || seat === 2 ? seat : null;
+  const player = playerOrNull(playerId);
+  if (!plannedId || !seatNumber || (player === null && playerId !== null)) return { ok: false, error: "Choose a player." };
+  return guarded(async () => {
+    await withDb((db) => setSeatPlayer(db, plannedId, seatNumber, player, WHO));
+    return {};
+  }, plannedId);
+}
+
+export async function updatePlannedDetailsAction(id: unknown, scheduledOn: unknown, pointsLevel: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const date = text(scheduledOn, 10);
+  const points = positive(pointsLevel);
+  if (!plannedId || !date || !points) return { ok: false, error: "Choose a date and points level." };
+  return guarded(async () => {
+    await withDb((db) => updatePlannedDetails(db, plannedId, { scheduledOn: date, pointsLevel: points }, WHO));
+    return {};
+  }, plannedId);
+}
+
+export async function addPlayerAction(name: unknown): Promise<PlannedResult<{ player: { id: number; name: string } }>> {
+  const value = text(name, 200);
+  if (value === null) return { ok: false, error: "Enter a name." };
+  return guarded(async () => {
+    const { id, name: saved } = await withDb((db) => addPlannerPlayer(db, value, WHO));
+    return { player: { id, name: saved } };
+  });
+}
+
+/** Checks a list without saving it. Needs the code, like locking. */
+export async function checkListAction(id: unknown, listText: unknown, cards: unknown): Promise<PlannedResult<{ check: SeatCheck }>> {
+  const plannedId = positive(id);
+  const value = text(listText, 20_000);
+  const chosen = cardIds(cards);
+  if (!plannedId || value === null || !chosen) return { ok: false, error: "That list couldn't be checked." };
+  try {
+    await requireLeagueAccess();
+    return { ok: true, check: await withDb((db) => checkPlannedList(db, plannedId, value, chosen)) };
+  } catch (error) {
+    if (error instanceof LeagueAccessError) return { ok: false, error: error.message, needsCode: (await leagueAccess()) === "none" };
+    if (error instanceof PlannedError) return { ok: false, error: error.message };
+    throw error;
+  }
+}
+
+export async function lockSeatAction(id: unknown, seat: unknown, listText: unknown, cards: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const seatNumber = seat === 1 || seat === 2 ? seat : null;
+  const value = text(listText, 20_000);
+  const chosen = cardIds(cards);
+  if (!plannedId || !seatNumber || value === null || !chosen) return { ok: false, error: "That list couldn't be locked." };
+  return guarded(async () => {
+    const { seatId, token } = await withDb((db) => lockSeat(db, plannedId, seatNumber, { listText: value, cardIds: chosen }, WHO));
+    // Only this phone holds the token, so only it can unlock the list.
+    (await cookies()).set(seatCookie(seatId), token, {
+      httpOnly: true,
+      sameSite: "strict",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: SEAT_COOKIE_DAYS * 24 * 60 * 60,
+    });
+    return {};
+  }, plannedId);
+}
+
+export async function unlockSeatAction(id: unknown, seat: unknown, seatId: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const seatNumber = seat === 1 || seat === 2 ? seat : null;
+  const cookieSeat = positive(seatId);
+  if (!plannedId || !seatNumber || !cookieSeat) return { ok: false, error: "That list couldn't be unlocked." };
+  return guarded(async () => {
+    const store = await cookies();
+    await withDb((db) => unlockSeat(db, plannedId, seatNumber, store.get(seatCookie(cookieSeat))?.value, WHO));
+    store.delete(seatCookie(cookieSeat));
+    return {};
+  }, plannedId);
+}
+
+export async function confirmPlannedAction(id: unknown, battleplanId: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const plan = positive(battleplanId);
+  if (!plannedId) return { ok: false, error: "That game couldn't be confirmed." };
+  if (!plan) return { ok: false, error: "Choose a battleplan." };
+  return guarded(async () => {
+    await withDb((db) => confirmPlannedGame(db, plannedId, plan, WHO));
+    return {};
+  }, plannedId);
+}
+
+export async function cancelPlannedAction(id: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  if (!plannedId) return { ok: false, error: "That game couldn't be cancelled." };
+  return guarded(async () => {
+    await withDb((db) => cancelPlannedGame(db, plannedId, WHO));
+    return {};
+  }, plannedId);
+}
+
+const SCORING: ScoringMode[] = ["split", "totals", "manual"];
+const vp = (value: unknown) => (value === null ? null : typeof value === "number" && Number.isInteger(value) ? value : undefined);
+
+/** Rebuilds untrusted scores, keeping only known fields. */
+function parseScores(raw: unknown): PlannedScores | null {
+  const input = raw as Record<string, unknown>;
+  if (!input || typeof input !== "object" || !Array.isArray(input.seats) || input.seats.length !== 2) return null;
+  if (!SCORING.includes(input.scoring as ScoringMode)) return null;
+  const first = input.firstPlayerId === null ? null : positive(input.firstPlayerId);
+  if (first === null && input.firstPlayerId !== null) return null;
+  const seats: PlannedScores["seats"] = [];
+  for (const value of input.seats) {
+    const seat = value as Record<string, unknown>;
+    if (!seat || !Array.isArray(seat.rounds) || seat.rounds.length !== ROUND_NUMBERS.length) return null;
+    const rounds: RoundInput[] = [];
+    for (const cell of seat.rounds as Record<string, unknown>[]) {
+      const [objectives, tactics, total] = [vp(cell?.objectives), vp(cell?.tactics), vp(cell?.total)];
+      if (objectives === undefined || tactics === undefined || total === undefined) return null;
+      rounds.push({ objectives, tactics, total });
+    }
+    if (!Array.isArray(seat.tacticsScored) || seat.tacticsScored.length > 25) return null;
+    const tacticsScored = (seat.tacticsScored as Record<string, unknown>[]).map((t) => ({
+      tactic: text(t?.tactic, 200),
+      round: positive(t?.round),
+    }));
+    if (tacticsScored.some((t) => t.tactic === null || t.round === null || t.round > 5)) return null;
+    const manualScore = vp(seat.manualScore);
+    if (manualScore === undefined) return null;
+    seats.push({ rounds, tacticsScored: tacticsScored as { tactic: string; round: number }[], manualScore });
+  }
+  return { firstPlayerId: first, scoring: input.scoring as ScoringMode, seats };
+}
+
+export async function completePlannedAction(id: unknown, scores: unknown): Promise<PlannedResult<{ gameId: number }>> {
+  const plannedId = positive(id);
+  const parsed = parseScores(scores);
+  if (!plannedId || !parsed) return { ok: false, error: "Those scores couldn't be read." };
+  const result = await guarded(async () => ({ gameId: await withDb((db) => completePlannedGame(db, plannedId, parsed, WHO)) }), plannedId);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}

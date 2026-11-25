@@ -232,10 +232,17 @@ async function resolveSeatList(
 
 export async function saveGame(
   db: AppDb,
-  params: { gameId?: number; input: GameInput; status: SaveStatus; who: string },
+  params: {
+    gameId?: number;
+    input: GameInput;
+    status: SaveStatus;
+    who: string;
+    /** The new game's source key. Defaults to `admin:<draftId>`. Planned games use `planned:<id>`. */
+    sourceKey?: string;
+  },
 ): Promise<number> {
   const { gameId, input, status, who } = params;
-  const newGameKey = `admin:${input.draftId}`;
+  const newGameKey = params.sourceKey ?? `admin:${input.draftId}`;
 
   return db.transaction(async (tx) => {
     if (gameId === undefined) {

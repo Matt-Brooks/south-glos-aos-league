@@ -13,6 +13,7 @@ import {
   fetchGames,
   fetchListSearchText,
 } from "./games";
+import { fetchActivePlannedGames } from "./planned/store";
 import { fetchListCardNames } from "./reference/queries";
 import { fetchDefaultPointsScope } from "./site-settings";
 import { fetchUnitCard, fetchUnitIndex } from "./unit-data/queries";
@@ -66,6 +67,8 @@ export const publicData = {
   defaultPoints: cached("default-points", fetchDefaultPointsScope),
   unitIndex: cached("unit-index", fetchUnitIndex),
   unitCard: cached("unit-card", fetchUnitCard),
+  /** Summaries only, never a list: date, points, locked players and status. */
+  plannedGames: cached("planned-games", fetchActivePlannedGames),
   armies: (listIds: number[]) => armies(ids(listIds)),
   firstSeen: (listIds: number[]) => firstSeen(ids(listIds)),
 };

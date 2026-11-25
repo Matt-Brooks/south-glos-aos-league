@@ -33,6 +33,7 @@ const PUBLIC_ROUTES = [
   "/aos/factions/Skaven",
   "/aos/lists/1",
   "/aos/share/12",
+  "/aos/upcoming/new",
   "/this-page-does-not-exist",
 ];
 const ADMIN_ROUTES = [
