@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Barlow_Condensed, Inter } from "next/font/google";
+import { cookies } from "next/headers";
 import { SiteHeader } from "@/components/site-header";
+import { WhatsNew } from "@/components/whats-new";
+import { WHATS_NEW_COOKIE, unseenRelease } from "@/lib/whats-new";
 import { publicData } from "@/lib/public-data";
 import { isAdmin } from "@/lib/session";
 import { SITE_NAME } from "@/lib/site";
@@ -39,7 +42,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Only one game can be planned at a time, so the Plan a game button hides while one is.
-  const [admin, planned] = await Promise.all([isAdmin(), publicData.plannedGames()]);
+  const [admin, planned, cookieStore] = await Promise.all([isAdmin(), publicData.plannedGames(), cookies()]);
+  // Decided on the server, so a visitor who has seen the latest release gets no flash of it.
+  const release = unseenRelease(cookieStore.get(WHATS_NEW_COOKIE)?.value);
   return (
     <html lang="en-GB" className={`${display.variable} ${body.variable}`}>
       <body
@@ -58,12 +63,17 @@ export default async function RootLayout({
         <footer className="mx-auto mt-section max-w-6xl border-t border-line px-4 py-4 text-xs text-muted">
           <p className="flex flex-wrap justify-between gap-2">
             <span>{SITE_NAME}</span>
+            <Link href="/whats-new" className="underline underline-offset-2 hover:text-foreground">
+              What&apos;s new
+            </Link>
             {/* Admin is only in the main navigation once signed in. */}
             <Link href="/admin" className="underline underline-offset-2 hover:text-foreground">
               {admin ? "Admin" : "Admin sign in"}
             </Link>
           </p>
         </footer>
+        {release && <WhatsNew release={release} />}
+
       </body>
     </html>
   );

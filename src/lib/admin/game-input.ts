@@ -5,10 +5,12 @@ import {
   planProblem,
   type ReferenceOptions,
 } from "../reference/resolve";
+import { VP_PER_TACTIC } from "../tactics/levels";
+
 
 export const POINTS_LEVELS = [1000, 1250, 1500, 2000] as const;
 export const ROUND_NUMBERS = [1, 2, 3, 4, 5] as const;
-export const TACTIC_VP = 5;
+export const TACTIC_VP = VP_PER_TACTIC;
 const MAX_ROUND_VP = 100;
 const MAX_FINAL_SCORE = 500;
 

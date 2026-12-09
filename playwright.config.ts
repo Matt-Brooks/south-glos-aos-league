@@ -16,7 +16,25 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // Tests start as someone who has seen every release, so the What's new pop-up
+    // stays out of the way. e2e/whats-new.spec.ts clears this to test the pop-up.
+    storageState: {
+      cookies: [
+        {
+          name: "whats_new_seen",
+          value: "9999-12-31",
+          domain: "localhost",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax",
+        },
+      ],
+      origins: [],
+    },
   },
+
   projects: [
     { name: "setup", testMatch: /auth\.setup\.ts/, use: chromium },
     {

@@ -2,11 +2,15 @@ import type { LeagueGame } from "../game-scope";
 import type { ArmyList } from "../armies/types";
 import type { GameView } from "../games";
 import type { PointsScope } from "../points-scope";
-import { allPerspectives, type PlayerGame } from "../stats/scope";
+import { allPerspectives, statsGames, type PlayerGame } from "../stats/scope";
+import { MAX_TACTIC_VP_PER_ROUND, TACTIC_LEVELS, VP_PER_TACTIC, scoredLevels } from "../tactics/levels";
+import { hasSplit } from "./game-insights";
 import type { RoundGame } from "./underdog";
 
-/** Each scored battle tactic is worth this many VP. */
-export const VP_PER_TACTIC = 5;
+
+/** Each scored battle tactic level is worth this many VP. */
+export { VP_PER_TACTIC };
+
 
 export interface ScoredTactic {
   player: string;
@@ -128,5 +132,132 @@ export function tacticsInsight(
     pairs: [...pairCounts.entries()]
       .map(([pair, count]) => ({ pair, count, share: count / uses.length }))
       .sort((a, b) => b.count - a.count || a.pair.localeCompare(b.pair)),
+  };
+}
+
+export interface RoundTacticRow {
+  round: number;
+  /** Tactic levels scored in this round, across every player in the sample. */
+  levels: number;
+  /** Levels per player-game in this round. */
+  average: number;
+  /** Players who scored both tactics in this round (10 VP). */
+  both: number;
+}
+
+export interface NamedLevelRow {
+  level: number;
+  /** Cards, one per player per game, that reached at least this level. */
+  reached: number;
+  /** The average round this level was scored in. */
+  averageRound: number;
+}
+
+export interface TacticLevelsInsight {
+  /** Games with an objective and tactic split for every round. */
+  splitGames: number;
+  /** One per player per split game. */
+  playerGames: number;
+  /** Levels scored per player-game, out of TACTIC_LEVELS × 2. */
+  averageLevels: number | null;
+  /** How many player-games scored 0..6 levels. */
+  levelCounts: { levels: number; count: number }[];
+  rounds: RoundTacticRow[];
+  /** Null when no game in the sample names which tactics scored. */
+  named: {
+    games: number;
+    /** Cards that scored at least once, one per player per game. */
+    cards: number;
+    levels: NamedLevelRow[];
+  } | null;
+}
+
+/**
+ * How far battle tactics get. Round splits give levels per round (tactic VP
+ * divided by 5). Games that name which card scored give how far each card
+ * got, because the nth round a card scored in is its level n.
+ */
+export function tacticLevelsInsight(
+  scope: LeagueGame,
+  points: PointsScope,
+  games: GameView[],
+  roundGames: RoundGame[],
+  scoredByGame: Map<number, ScoredTactic[]>,
+): TacticLevelsInsight | null {
+  const split = statsGames(scope, points, roundGames).filter(hasSplit);
+  const perPlayerGame: number[] = [];
+  const rounds = [1, 2, 3, 4, 5].map((round) => ({ round, levels: 0, average: 0, both: 0 }));
+  for (const game of split) {
+    for (const side of ["a", "b"] as const) {
+      let levels = 0;
+      for (const line of game.lines) {
+        const vp = (side === "a" ? line.aTactics : line.bTactics) ?? 0;
+        const scored = Math.floor(vp / VP_PER_TACTIC);
+        levels += scored;
+        const row = rounds[line.round - 1];
+        if (!row) continue;
+        row.levels += scored;
+        if (vp >= MAX_TACTIC_VP_PER_ROUND) row.both += 1;
+      }
+      perPlayerGame.push(levels);
+    }
+  }
+  for (const row of rounds) {
+    row.average = perPlayerGame.length === 0 ? 0 : row.levels / perPlayerGame.length;
+  }
+
+  const maxLevels = TACTIC_LEVELS * 2;
+  const levelCounts = Array.from({ length: maxLevels + 1 }, (_, levels) => ({
+    levels,
+    count: perPlayerGame.filter((value) => Math.min(value, maxLevels) === levels).length,
+  }));
+
+  const namedGames = statsGames(scope, points, games).filter(
+    (game) => (scoredByGame.get(game.id) ?? []).length > 0,
+  );
+  const cardBest: number[] = [];
+  const roundsAt = new Map<number, number[]>();
+  for (const game of namedGames) {
+    const leveled = scoredLevels(scoredByGame.get(game.id)!);
+    const best = new Map<string, number>();
+    for (const row of leveled) {
+      const key = `${row.player}\u0000${row.tactic}`;
+      best.set(key, Math.max(best.get(key) ?? 0, row.level));
+      if (row.level <= TACTIC_LEVELS) {
+        roundsAt.set(row.level, [...(roundsAt.get(row.level) ?? []), row.round]);
+      }
+    }
+    cardBest.push(...best.values());
+  }
+  const named =
+    namedGames.length === 0
+      ? null
+      : {
+          games: namedGames.length,
+          cards: cardBest.length,
+          levels: Array.from({ length: TACTIC_LEVELS }, (_, index) => index + 1).flatMap((level) => {
+            const at = roundsAt.get(level) ?? [];
+            if (at.length === 0) return [];
+            return [
+              {
+                level,
+                reached: cardBest.filter((best) => best >= level).length,
+                averageRound: at.reduce((sum, round) => sum + round, 0) / at.length,
+              },
+            ];
+          }),
+        };
+
+  if (split.length === 0 && named === null) return null;
+  return {
+    splitGames: split.length,
+    playerGames: perPlayerGame.length,
+    averageLevels:
+      perPlayerGame.length === 0
+        ? null
+        : perPlayerGame.reduce((sum, value) => sum + value, 0) / perPlayerGame.length,
+    levelCounts: perPlayerGame.length === 0 ? [] : levelCounts,
+    rounds: perPlayerGame.length === 0 ? [] : rounds,
+    named,
   };
 }

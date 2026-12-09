@@ -15,6 +15,8 @@ import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { UnitLabel } from "@/components/units/unit-label";
 import {
   choiceChart,
+  dropRecord,
+  dropsOf,
   enhancementsOf,
   formationOf,
   heroKeys,
@@ -102,6 +104,8 @@ export default async function ArmiesPage({
   // Hero detection is about unit types, not results, so it learns from every list.
   const heroes = heroKeys(everyList);
   const winRates = unitWinRates(game, points, lists, games);
+  // Drops are compared across every faction, so the record has enough games to say something.
+  const drops = dropRecord(game, points, everyList, games);
   const wounds = numberSummary(points, lists, (list) => list.wounds);
   const choices = (valuesOf: Parameters<typeof choiceChart>[2]) => choiceChart(points, lists, valuesOf);
   const factionHref = (name: string) =>
@@ -198,7 +202,7 @@ export default async function ArmiesPage({
           <ChoiceBars title="Manifestation lores" chart={choices((list) => [list.manifestationLore])} />
           <ChoiceBars title="Faction terrain" chart={choices((list) => [list.factionTerrain])} />
           <ChoiceBars title="Tactics pairs" testId="choice-tactics" chart={choices(tacticsPairOf)} />
-          <ChoiceBars title="Drops" chart={choices((list) => [list.drops === null ? null : String(list.drops)])} />
+          <ChoiceBars title="Drops" chart={choices((list) => { const drops = dropsOf(list); return [drops === null ? null : String(drops)]; })} />
           <div className="plate p-3" data-testid="wounds">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <h3 className="text-sm font-semibold">Wounds</h3>
@@ -248,7 +252,26 @@ export default async function ArmiesPage({
         />
       </section>
 
+      <section id="drops" className="scroll-mt-4 space-y-2">
+        <h2 className="section-title">Results by drops, all factions</h2>
+        <p className="text-xs text-muted" data-testid="drops-note">
+          A drop is one deployment: each regiment, each auxiliary unit and each Regiment of Renown.
+          Lists that state their drops use that number. From {drops.gamesUsed} list uses.
+          {admin && ` High-confidence list matches only. ${drops.gamesExcluded} with a lower-confidence match or unknown drops are not counted.`}
+        </p>
+        <RecordTable
+          heading="Drops"
+          testId="drop-record"
+          rows={drops.rows.map((row) => ({
+            key: String(row.drops),
+            label: `${row.drops} ${row.drops === 1 ? "drop" : "drops"}`,
+            tally: row.tally,
+          }))}
+        />
+      </section>
+
       <UnitDataAttribution index={unitIndex} />
+
     </main>
   );
 }

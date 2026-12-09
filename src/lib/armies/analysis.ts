@@ -7,12 +7,15 @@ import { displayNames, nameKey, parseCopies } from "./names";
 import type { ArmyList, ArmyListUnit } from "./types";
 
 export { heatLevel } from "./heat-level";
+export { dropsOf } from "./drops";
+import { dropsOf } from "./drops";
 
 /** Units that can be picked individually. A renown regiment's header is not. */
 export const pickableUnits = (list: ArmyList): ArmyListUnit[] =>
   list.units.filter((unit) => unit.kind !== "renown_regiment");
 
 /** Lists played in at least one game inside the points scope. */
+
 export function listsForPoints(points: PointsScope, lists: ArmyList[]): ArmyList[] {
   return points === "all"
     ? lists
@@ -334,7 +337,54 @@ export function unitWinRates(
   };
 }
 
+/* Drops */
+
+export interface DropRow {
+  drops: number;
+  tally: Tally;
+}
+
+export interface DropRecord {
+  /** One row per drop count, fewest drops first. */
+  rows: DropRow[];
+  gamesUsed: number;
+  /** List uses left out for a lower-confidence match or unknown drops. */
+  gamesExcluded: number;
+}
+
+/** Results by how many drops a list had, from High-confidence list matches. */
+export function dropRecord(
+  scope: LeagueGame,
+  points: PointsScope,
+  input: ArmyList[],
+  games: GameView[],
+): DropRecord {
+  const lists = listsForPoints(points, input);
+  const byId = new Map(lists.map((list) => [list.id, list]));
+  const entries = allPerspectives(scope, points, games).filter(
+    (entry) => entry.seat.listId !== null && byId.has(entry.seat.listId),
+  );
+  const counted = entries.flatMap((entry) => {
+    const drops = dropsOf(byId.get(entry.seat.listId!)!);
+    return entry.seat.listMatchConfidence === "High" && drops !== null ? [{ entry, drops }] : [];
+  });
+  const values = [...new Set(counted.map((item) => item.drops))].sort((a, b) => a - b);
+  return {
+    rows: values.map((drops) => ({
+      drops,
+      tally: tally(
+        scope,
+        points,
+        counted.filter((item) => item.drops === drops).map((item) => item.entry),
+      ),
+    })),
+    gamesUsed: counted.length,
+    gamesExcluded: entries.length - counted.length,
+  };
+}
+
 /* Versions */
+
 
 /** Same faction with the same name or player, oldest first, including itself. */
 export function relatedLists(list: ArmyList, all: ArmyList[]): ArmyList[] {

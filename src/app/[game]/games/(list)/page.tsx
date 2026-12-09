@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { FirstPlayerMatch, ListMatch, PlanMatch } from "@/components/matches";
 import { RulesBadge } from "@/components/rules-badge";
 import { FactionName } from "@/components/ui/badge";
+import { VictoryBadge } from "@/components/ui/game-card";
 import { factionColour } from "@/lib/design/factions";
 import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
@@ -141,6 +142,7 @@ function GameRow({ scope, game, admin }: { scope: LeagueGame; game: GameView; ad
             </div>
           ))}
           {winner === "Tie" && <p className="text-xs font-medium">Tie</p>}
+          <VictoryBadge game={game} />
         </div>
       </td>
       {scope === "aos" && (
@@ -279,7 +281,18 @@ export default async function GamesPage({
               options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]}
             />
             <SelectFilter
+              label="Result"
+              name="victory"
+              value={filters.victory}
+              options={[
+                { value: "major", label: "Major victory" },
+                { value: "minor", label: "Minor victory" },
+                { value: "draw", label: "Tie" },
+              ]}
+            />
+            <SelectFilter
               label="Rules source"
+
               name="rules"
               value={filters.rules === "all" ? "" : filters.rules}
               options={[

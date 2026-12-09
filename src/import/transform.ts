@@ -1,5 +1,6 @@
 import { resolveName } from "../lib/reference/resolve";
 import { defaultRulesSource, type FactionRelease } from "../lib/rules-source";
+import { tacticRuleProblems, type ScoreSheet } from "../lib/tactics/levels";
 import { parseCsv } from "./csv";
 import {
   FACTIONS,
@@ -317,6 +318,10 @@ function buildRounds(
       continue;
     }
     validateRounds(rawPlayer, player, score, fail);
+    // Rule breaks are reported, never repaired: imported gaps and oddities stay as recorded.
+    for (const problem of tacticRuleProblems(roundSheet(rawPlayer, score))) {
+      issues.push({ severity: "warning", code: "score_rules", where, message: `${player}: ${problem}` });
+    }
 
     for (const round of rawPlayer.rounds) {
       rounds.push({
@@ -339,7 +344,24 @@ function buildRounds(
   return { rounds, tacticsScored };
 }
 
+/** One player's imported rounds in the shape the score rules read. */
+export function roundSheet(raw: RawRoundPlayer, score: number | null): ScoreSheet {
+  const rounds = [...raw.rounds].sort((a, b) => a.round - b.round);
+  return {
+    rounds: rounds.map((r) => ({
+      objectives: r.objectives ?? null,
+      tactics: r.battle_tactics ?? null,
+      total: r.total,
+    })),
+    tacticsScored: Object.entries(raw.tactics_scored_by_round ?? {}).flatMap(([tactic, scoredIn]) =>
+      scoredIn.map((round) => ({ tactic, round })),
+    ),
+    final: score,
+  };
+}
+
 function validateRounds(
+
   raw: RawRoundPlayer,
   player: string,
   score: number | null,

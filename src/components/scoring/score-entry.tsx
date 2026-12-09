@@ -13,6 +13,7 @@ import {
   type SeatInput,
 } from "@/lib/admin/game-input";
 import type { ReferenceOptions } from "@/lib/reference/resolve";
+import { TACTIC_LEVELS, tacticRuleProblems } from "@/lib/tactics/levels";
 
 export const scoreField = "w-full rounded-control border border-line-strong bg-surface px-2 py-2 text-base ";
 
@@ -91,6 +92,23 @@ export function ScoreEntry({
     updateRound(index, round, { tactics: cards * TACTIC_VP });
   };
   const scores = game.seats.map((seat) => finalScore(seat, game.scoring));
+  /** The level this tick scores (or would score): the card's nth round so far. */
+  const levelAt = (seat: SeatInput, tactic: string, round: number) =>
+    seat.tacticsScored.filter((t) => t.tactic === tactic && t.round < round).length + 1;
+  // Age of Sigmar rules, shown as warnings only. Saving is never blocked.
+  const warnings = isSpearhead
+    ? []
+    : game.seats.flatMap((seat, index) =>
+        tacticRuleProblems({
+          rounds: seat.rounds.map((round) =>
+            game.scoring === "split"
+              ? { objectives: round.objectives, tactics: round.tactics, total: null }
+              : { objectives: null, tactics: null, total: round.total },
+          ),
+          tacticsScored: game.scoring === "split" ? seat.tacticsScored : [],
+          final: scores[index],
+        }).map((problem) => `${playerName(seat.playerId)}: ${problem}`),
+      );
 
   return (
     <section className="space-y-4">
@@ -144,24 +162,47 @@ export function ScoreEntry({
                   ) : (
                     <VpInput label={`${name} round ${round} total`} value={cell.total} onChange={(total) => updateRound(index, round, { total })} />
                   )}
-                  {game.scoring === "split" && options.map((tactic) => (
-                    <label key={tactic} className="flex min-h-11 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        className="size-5"
-                        checked={seat.tacticsScored.some((t) => t.tactic === tactic && t.round === round)}
-                        onChange={() => toggleTactic(index, tactic, round)}
-                      />
-                      {tactic}
-                    </label>
-                  ))}
+                  {game.scoring === "split" && options.map((tactic) => {
+                    const level = levelAt(seat, tactic, round);
+                    const over = level > TACTIC_LEVELS;
+                    return (
+                      <label key={tactic} className="flex min-h-11 items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="size-5"
+                          checked={seat.tacticsScored.some((t) => t.tactic === tactic && t.round === round)}
+                          onChange={() => toggleTactic(index, tactic, round)}
+                        />
+                        <span className="min-w-0 flex-1">{tactic}</span>
+                        {!isSpearhead && (
+                          <span
+                            data-testid="tactic-level"
+                            className={`shrink-0 text-xs tabular-nums ${over ? "font-semibold text-loss" : "text-muted"}`}
+                          >
+                            {over ? "No levels left" : `Level ${level}`}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
                 </div>
               );
             })}
           </fieldset>
         ))
       )}
-      <p data-testid="final-score" className="rounded bg-raised px-3 py-2 text-sm font-semibold">
+      {warnings.length > 0 && (
+        <div role="status" data-testid="score-warnings" className="rounded-control border border-brass/60 bg-brass/10 p-3 text-sm">
+          <p className="font-semibold">Check these scores (you can still save)</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p data-testid="final-score"
+ className="rounded bg-raised px-3 py-2 text-sm font-semibold">
         Final: {game.seats.map((seat, index) => `${playerName(seat.playerId)} ${scores[index] ?? "–"}`).join(" v ")}
       </p>
     </section>

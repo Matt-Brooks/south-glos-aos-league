@@ -10,7 +10,9 @@ import {
   parseGameFilters,
   sortGames,
   sortHref,
+  victoryType,
 } from "./game-filters";
+
 import type { GameView, SeatView } from "./games";
 import { winnerLabel } from "./games";
 import { buildRoundSeries, niceMax, scaleY } from "./round-chart";
@@ -314,5 +316,81 @@ describe("round chart maths", () => {
     expect(scaleY(0, 20, 10, 110)).toBe(110);
     expect(scaleY(20, 20, 10, 110)).toBe(10);
     expect(scaleY(10, 20, 10, 110)).toBe(60);
+  });
+});
+
+describe("victoryType", () => {
+  const scored = (a: number | null, b: number | null, over: Partial<GameView> = {}) =>
+    game({
+      seats: [
+        seat({ score: a, isWinner: a !== null && b !== null && a > b }),
+        seat({ playerId: 2, player: "Matt", score: b, isWinner: a !== null && b !== null && b > a }),
+      ],
+      ...over,
+    });
+
+  it("calls a win by 5 or more VP a major victory", () => {
+    expect(victoryType(scored(60, 55))).toBe("major");
+    expect(victoryType(scored(40, 70))).toBe("major");
+  });
+  it("calls a win by less than 5 VP a minor victory", () => {
+    expect(victoryType(scored(60, 56))).toBe("minor");
+    expect(victoryType(scored(51, 50))).toBe("minor");
+  });
+  it("calls level scores a tie", () => expect(victoryType(scored(50, 50))).toBe("draw"));
+  it("needs both scores", () => expect(victoryType(scored(50, null))).toBeNull());
+  it("is Age of Sigmar only", () => {
+    expect(victoryType(scored(30, 10, { mode: "spearhead" }))).toBeNull();
+  });
+
+  it("filters the games browser by victory type", () => {
+    const games = [scored(60, 50, { id: 1 }), scored(60, 58, { id: 2 }), scored(50, 50, { id: 3 })];
+    const pick = (victory: string) =>
+      applyGameFilters("aos", games, parseGameFilters({ victory })).map((g) => g.id);
+    expect(pick("major")).toEqual([1]);
+    expect(pick("minor")).toEqual([2]);
+    expect(pick("draw")).toEqual([3]);
+    expect(pick("huge")).toEqual([1, 2, 3]);
+    expect(filtersToQuery(parseGameFilters({ victory: "major" }))).toBe("victory=major");
+    expect(activeFilterCount(parseGameFilters({ victory: "minor" }))).toBe(1);
+  });
+});
+
+describe("score rule gaps", () => {
+  const twoSeats = game({
+    id: 7,
+    seats: [
+      seat({ score: 85, isWinner: true }),
+      seat({ playerId: 2, player: "Matt", score: 40 }),
+    ],
+  });
+  const rows = (player: string, objectives: number[], tactics: number[]) =>
+    objectives.map((value, index) => ({
+      player,
+      round: index + 1,
+      objectives: value,
+      tactics: tactics[index],
+      total: value + tactics[index],
+    }));
+
+  it("lists players whose scores break the rules, as gaps to review", () => {
+    const sections = buildAttention("aos", [twoSeats], {
+      rounds: new Map([
+        [7, [...rows("Kurt", [10, 10, 15, 10, 10], [5, 5, 5, 10, 5]), ...rows("Matt", [5, 5, 5, 5, 5], [5, 5, 0, 5, 0])]],
+      ]),
+      tacticsScored: new Map([[7, [1, 2, 3, 4].map((round) => ({ player: "Matt", tactic: "Hold the Line", round }))]]),
+    });
+    const subjects = sections.find((s) => s.kind === "score_rules")!.gaps.map((gap) => gap.subject);
+    expect(subjects).toEqual([
+      "Kurt: Objectives add up to 55 VP. The most a game can score is 50.",
+      "Kurt: The final score is 85. The most a game can score is 80.",
+      "Matt: Hold the Line is ticked in 4 rounds, but a tactic has only 3 levels.",
+    ]);
+  });
+
+  it("never checks Spearhead scores", () => {
+    const spearGame = { ...twoSeats, mode: "spearhead" as const };
+    const sections = buildAttention("spearhead", [spearGame], { rounds: new Map(), tacticsScored: new Map() });
+    expect(sections.find((s) => s.kind === "score_rules")!.gaps).toEqual([]);
   });
 });

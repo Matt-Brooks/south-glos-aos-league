@@ -1,0 +1,61 @@
+/**
+ * Release notes for the "What's new" pop-up and the /whats-new page.
+ * Add a release at the top of RELEASES when a change reaches the site. Its id
+ * must sort after every earlier id (use the release date, with -2 and so on for
+ * a second release that day). Each visitor sees the newest release once: the
+ * pop-up records its id in a cookie as soon as it opens.
+ * Safe to import from client components.
+ */
+
+export interface ReleaseItem {
+  title: string;
+  text: string;
+  /** Where to see it, such as "/aos/insights#tactic-levels". */
+  href?: string;
+}
+
+export interface Release {
+  /** YYYY-MM-DD, optionally with -2, -3 for later releases the same day. */
+  id: string;
+  title: string;
+  items: ReleaseItem[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    id: "2026-12-09",
+    title: "Victories, tactic levels and drops",
+    items: [
+      {
+        title: "Major and minor victories",
+        text: "A win by 5 VP or more is a major victory, and a smaller win is a minor victory. Game cards show which, and the games browser can filter by it.",
+        href: "/aos/games?victory=major",
+      },
+      {
+        title: "Tactic levels",
+        text: "Each battle tactic has three levels, scored in order and one a round. Insights now show how many levels players score and which rounds they score them in.",
+        href: "/aos/insights#tactic-levels",
+      },
+      {
+        title: "Drops",
+        text: "Lists show their drops (each regiment, auxiliary unit and Regiment of Renown), and the Armies page shows results by drops.",
+        href: "/aos/armies#drops",
+      },
+      {
+        title: "Score checks",
+        text: "When you enter scores, each tactic shows the level it scores, with a gentle warning if a score goes past what the rules allow (80 VP a game).",
+      },
+    ],
+  },
+];
+
+export const WHATS_NEW_COOKIE = "whats_new_seen";
+/** Two years, in seconds. */
+export const WHATS_NEW_MAX_AGE = 60 * 60 * 24 * 365 * 2;
+
+/** The newest release, if this visitor hasn't seen it yet. */
+export function unseenRelease(seen: string | undefined, releases: Release[] = RELEASES): Release | null {
+  const latest = releases[0];
+  if (!latest) return null;
+  return seen !== undefined && seen >= latest.id ? null : latest;
+}

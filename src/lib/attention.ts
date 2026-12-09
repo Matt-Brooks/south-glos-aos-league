@@ -1,7 +1,8 @@
 import { forGame, type LeagueGame } from "./game-scope";
 import type { Confidence } from "../import/types";
 import { firstPlayerConfidence } from "./confidence";
-import { gameTitle, type GameView } from "./games";
+import { gameTitle, type GameView, type RoundRow } from "./games";
+import { tacticRuleProblems } from "./tactics/levels";
 
 export type GapKind =
   | "missing_list"
@@ -11,6 +12,7 @@ export type GapKind =
   | "uncertain_list"
   | "uncertain_plan"
   | "uncertain_first_player"
+  | "score_rules"
   | "spearhead_no_scores"
   | "spearhead_no_faction"
   | "spearhead_no_first_player";
@@ -38,6 +40,7 @@ const SECTIONS: { kind: GapKind; title: string }[] = [
   { kind: "uncertain_list", title: "Medium or lower list matches" },
   { kind: "uncertain_plan", title: "Medium or lower battleplan matches" },
   { kind: "uncertain_first_player", title: "Inferred first players" },
+  { kind: "score_rules", title: "Scores that break the scoring rules" },
   { kind: "spearhead_no_scores", title: "Spearhead games without scores" },
   { kind: "spearhead_no_faction", title: "Spearhead players without a faction" },
   { kind: "spearhead_no_first_player", title: "Spearhead games without a first player" },
@@ -48,7 +51,42 @@ const SECTIONS: { kind: GapKind; title: string }[] = [
  * plans or rounds, so those are not gaps for that mode. Rules sources are not
  * listed: they are either date-based or already confirmed.
  */
-export function buildAttention(scope: LeagueGame, games: GameView[]): GapSection[] {
+export interface RecordedScores {
+  rounds: Map<number, RoundRow[]>;
+  tacticsScored: Map<number, { player: string; tactic: string; round: number }[]>;
+}
+
+/**
+ * One line per player whose recorded scores break an Age of Sigmar scoring
+ * rule (tactic levels, 10 tactic VP a round, 50 objective, 30 tactic, 80 total).
+ */
+export function scoreRuleGaps(game: GameView, scores: RecordedScores): string[] {
+  if (game.mode !== "standard") return [];
+  const rounds = scores.rounds.get(game.id) ?? [];
+  const tactics = scores.tacticsScored.get(game.id) ?? [];
+  return game.seats.flatMap((seat) => {
+    const mine = rounds.filter((row) => row.player === seat.player);
+    const sheet = {
+      rounds: [1, 2, 3, 4, 5].map((round) => {
+        const row = mine.find((r) => r.round === round);
+        return {
+          objectives: row?.objectives ?? null,
+          tactics: row?.tactics ?? null,
+          total: row?.total ?? null,
+        };
+      }),
+      tacticsScored: tactics.filter((row) => row.player === seat.player),
+      final: seat.score,
+    };
+    return tacticRuleProblems(sheet).map((problem) => `${seat.player}: ${problem}`);
+  });
+}
+
+export function buildAttention(
+  scope: LeagueGame,
+  games: GameView[],
+  scores: RecordedScores = { rounds: new Map(), tacticsScored: new Map() },
+): GapSection[] {
   const found = new Map<GapKind, Gap[]>(SECTIONS.map((s) => [s.kind, []]));
   const ordered = forGame(scope, games).sort(
     (a, b) => a.playedOn.localeCompare(b.playedOn) || a.id - b.id,
@@ -112,6 +150,11 @@ export function buildAttention(scope: LeagueGame, games: GameView[]): GapSection
     if (first.confidence !== "High") {
       add("uncertain_first_player", game.firstPlayer ?? "Unknown", first.confidence, first.note);
     }
+
+    for (const problem of scoreRuleGaps(game, scores)) {
+      add("score_rules", problem, null, null);
+    }
+
   }
 
   return SECTIONS.map((section) => ({

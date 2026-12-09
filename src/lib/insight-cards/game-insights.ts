@@ -160,7 +160,7 @@ export interface ObjectivesInsight {
   closeTied: number;
 }
 
-const hasSplit = (game: RoundGame) =>
+export const hasSplit = (game: RoundGame) =>
   game.lines.every(
     (line) =>
       line.aObjectives !== null &&

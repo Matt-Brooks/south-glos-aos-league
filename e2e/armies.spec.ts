@@ -40,7 +40,10 @@ test("shows choice charts, points and plain win rates", async ({
   await expect(page.getByTestId("low-sample-banner")).toHaveCount(0);
   await expect(page.getByTestId("unit-win-rates")).toContainText("n=");
   await expect(page.getByTestId("unit-win-rates")).not.toContainText("Low sample");
+  await expect(page.getByTestId("drop-record")).toContainText("2 drops");
+  await expect(page.getByTestId("drops-note")).not.toContainText("High-confidence");
 });
+
 
 test("a list page shows the list, its games and a diff", async ({ page }) => {
   const href = await firstListHref(page, "Enlightener");
