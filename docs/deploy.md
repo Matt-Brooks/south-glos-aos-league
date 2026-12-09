@@ -93,7 +93,10 @@ To turn backups on:
 4. Redeploy, then run the job once from **Settings > Cron Jobs**.
 5. Check that `backups/<today>/manifest.json` is in the store.
 
-Failures show in the Vercel logs for `/api/cron/backup`. Old backups aren't deleted automatically.
+Failures show in the Vercel logs for `/api/cron/backup`.
+
+After each successful backup, folders older than 60 days are deleted (`BACKUP_RETENTION_DAYS` in `src/lib/backup.ts`). Only `backups/YYYY-MM-DD/` folders are touched, and the newest backup with a manifest is always kept, so a run of failed nights never deletes the last good copy. A failed clean-up is logged but doesn't fail the backup.
+
 
 ### Restoring
 

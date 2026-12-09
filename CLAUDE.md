@@ -135,7 +135,8 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 ## Deploying
 - See `docs/deploy.md`. Migrate the live database before merging any change with a new file in `drizzle/`. Production builds run `scripts/check-migrations.ts` and stop if live is missing a migration. Keep that check in `pnpm build`.
 - `vercel.json`'s `ignoreCommand` skips deploys when a commit changes only `docs/`, `e2e/`, `.github/`, Markdown or `data/` (except `data/gh_battleplans_and_tactics.json`, which the site bundles). If deployed code starts reading another file in `data/`, add it to that exception.
-- Backups run nightly from `/api/cron/backup` to a separate private Blob store. Never write them to the public screenshot store.
+- Backups run nightly from `/api/cron/backup` to a separate private Blob store. Never write them to the public screenshot store. Each successful backup then deletes backup folders older than 60 days (`pruneBackups`), always keeping the newest complete one.
+
 
 ## Design system (Ember Forge)
 - The site has one fixed dark theme. There is no theme switcher. Never add `dark:` variants, `prefers-color-scheme` handling or a second palette.
