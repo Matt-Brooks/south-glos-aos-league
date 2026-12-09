@@ -100,7 +100,14 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Season favourites count only High-confidence lists and plans.
 - Season Wrapped (`/aos/wrapped`, `/aos/wrapped/<player>?year=` and its `image.png`) is Age of Sigmar only, one per handbook year, and the latest season is labelled 'so far'. Each part is a function in `src/lib/fun/wrapped.ts` that returns null when there's no data, and the story leaves that slide out. Its favourite unit and battleplan use High-confidence lists and plans only, through `fieldedUnitCounts` in `season.ts`, shared with the season page. It has personal facts only: no Elo, rankings or comparisons with other players. Page and image data come from `loadWrapped` in `src/lib/fun/wrapped-data.ts`.
 
+## What's new
+- Release notes live in `RELEASES` in `src/lib/whats-new.ts`, newest first. Add one at the top when a change visible to players ships. Its id is the release date (`YYYY-MM-DD`, then `-2` and so on for a second release that day), and it must sort after every earlier id.
+- Each visitor sees the newest release once in a pop-up (`src/components/whats-new.tsx`). It counts as seen as soon as it opens, through the `whats_new_seen` cookie, so dismissing or reloading never brings it back. The root layout decides on the server whether to show it.
+- `/whats-new` (linked in the footer) keeps every release. Notes follow the positioning rules: no ranking language.
+- Browser tests start with the cookie set, so the pop-up stays out of the way. `e2e/whats-new.spec.ts` clears it to test the pop-up.
+
 ## Handbook reference data
+
 - Handbooks, battleplans, battle tactic cards and aliases come only from `data/gh_battleplans_and_tactics.json`. To change them, including adding a new handbook, update that file and run `pnpm seed`. They are never edited in the admin UI.
 - The importer fails on any battleplan or tactic name that isn't in the file or its aliases. It never creates one.
 - Lists from the admin need exactly two different cards from the game's handbook. Imported lists whose source records no tactics stay blank rather than guessed.

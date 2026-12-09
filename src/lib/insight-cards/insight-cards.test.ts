@@ -18,7 +18,7 @@ import {
   objectivesInsight,
   pointsLevelInsight,
 } from "./game-insights";
-import { tacticsInsight } from "./tactics";
+import { tacticLevelsInsight, tacticsInsight } from "./tactics";
 import {
   buildRoundGames,
   deriveUnderdogs,
@@ -454,5 +454,62 @@ describe("insights on the real league data", () => {
     expect(result.namedGames).toBe(1);
     expect(result.n + result.excluded).toBe(39);
     expect(result.rows.find((row) => row.tactic === "Siege of Ashes")).toMatchObject({ namedPicks: 1, namedScored: 1, vpPerPick: 10 });
+  });
+});
+
+describe("tactic levels", () => {
+  it("counts levels per round and per game from the round split", () => {
+    const g = game(true);
+    // A scores tactics 10, 5, 5, 0, 0 (4 levels); B scores 0, 5, 0, 5, 0 (2 levels).
+    const round = withSplit(
+      roundGame([20, 15, 10, 5, 5], [10, 10, 5, 10, 5], { gameId: g.id }),
+      [10, 5, 5, 0, 0],
+      [0, 5, 0, 5, 0],
+    );
+    const result = tacticLevelsInsight("aos", "all", [g], [round], new Map())!;
+    expect(result).toMatchObject({ splitGames: 1, playerGames: 2, averageLevels: 3, named: null });
+    expect(result.rounds.map((row) => [row.round, row.levels, row.both])).toEqual([
+      [1, 2, 1],
+      [2, 2, 0],
+      [3, 1, 0],
+      [4, 1, 0],
+      [5, 0, 0],
+    ]);
+    expect(result.rounds[0].average).toBe(1);
+    expect(result.levelCounts.filter((row) => row.count > 0)).toEqual([
+      { levels: 2, count: 1 },
+      { levels: 4, count: 1 },
+    ]);
+  });
+
+  it("works out how far each named card got from its rounds", () => {
+    const g = game(true);
+    const scored = new Map([[g.id, [
+      { player: "Matt", tactic: "Alpha", round: 1 },
+      { player: "Matt", tactic: "Alpha", round: 3 },
+      { player: "Matt", tactic: "Alpha", round: 4 },
+      { player: "Matt", tactic: "Beta", round: 2 },
+      { player: "Kurt", tactic: "Alpha", round: 2 },
+    ]]]);
+    const result = tacticLevelsInsight("aos", "all", [g], [], scored)!;
+    expect(result.splitGames).toBe(0);
+    expect(result.rounds).toEqual([]);
+    expect(result.named).toEqual({
+      games: 1,
+      cards: 3,
+      levels: [
+        { level: 1, reached: 3, averageRound: 5 / 3 },
+        { level: 2, reached: 1, averageRound: 3 },
+        { level: 3, reached: 1, averageRound: 4 },
+      ],
+    });
+  });
+
+  it("is null with no split or named data, and leaves out other games and points", () => {
+    expect(tacticLevelsInsight("aos", "all", [game(true)], [], new Map())).toBeNull();
+    const small = game(true, { pointsLevel: 1000 });
+    const round = withSplit(roundGame([5, 5, 5, 5, 5], [5, 5, 5, 5, 5], { gameId: small.id, pointsLevel: 1000 }), [5, 0, 0, 0, 0], [0, 0, 0, 0, 0]);
+    expect(tacticLevelsInsight("aos", "2000", [small], [round], new Map())).toBeNull();
+    expect(tacticLevelsInsight("spearhead", "all", [small], [round], new Map())).toBeNull();
   });
 });

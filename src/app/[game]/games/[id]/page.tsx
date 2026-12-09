@@ -15,6 +15,8 @@ import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { publicData } from "@/lib/public-data";
 import { formatDate } from "@/lib/format";
 import { gameTitle, winnerLabel } from "@/lib/games";
+import { VICTORY_LABELS, victoryType } from "@/lib/game-filters";
+import { scoredLevels } from "@/lib/tactics/levels";
 import { getCsrfToken } from "@/lib/admin/guard";
 import { overrideRulesSource } from "./actions";
 
@@ -80,6 +82,8 @@ export default async function GamePage({
     .map((seat) => `${seat.player} ${seat.score ?? "–"}`)
     .join(" v ");
   const scoredPlayers = [...new Set(tacticsScored.map((t) => t.player))];
+  const leveled = scoredLevels(tacticsScored);
+  const victory = victoryType(game);
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
@@ -133,6 +137,9 @@ export default async function GamePage({
           )}
           <HeaderFact label="Result">
             {winner === "Tie" ? "Tie" : `${winner} won`}
+            {(victory === "major" || victory === "minor") && (
+              <span className="block text-xs" data-testid="victory-type">{VICTORY_LABELS[victory]}</span>
+            )}
             <span className="block text-xs text-muted">{scores}</span>
           </HeaderFact>
           {isAos && (
@@ -225,16 +232,23 @@ export default async function GamePage({
       {tacticsScored.length > 0 && (
         <section className="space-y-2" data-testid="tactics-scored">
           <h2 className="section-title">Tactics scored</h2>
+          {isAos && (
+            <p className="text-xs text-muted">
+              Each tactic has three levels, scored in order and at most one a round, so a tactic&apos;s nth round is its level n. Each level is worth 5 VP.
+            </p>
+          )}
+
           <div className="grid gap-3 md:grid-cols-2">
             {scoredPlayers.map((player) => (
               <div key={player}>
                 <h3 className="text-sm font-semibold">{player}</h3>
                 <ul className="text-sm">
-                  {tacticsScored
+                  {leveled
                     .filter((t) => t.player === player)
                     .map((t) => (
                       <li key={`${t.tactic}-${t.round}`}>
                         Round {t.round}: {t.tactic}
+                        {isAos && <span className="text-muted"> · level {t.level}</span>}
                       </li>
                     ))}
                 </ul>

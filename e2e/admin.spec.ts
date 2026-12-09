@@ -90,7 +90,19 @@ test("record a game on a phone, from draft to the public stats", { tag: "@mutate
   }
   await page.getByRole("group", { name: "Round 2" }).getByLabel("Master the Paths").check();
   await expect(page.getByLabel("Matt round 2 tactic VP")).toHaveValue("5");
+  // A tactic's first scored round is its level 1, so round 3 would be level 2.
+  await expect(page.getByRole("group", { name: "Round 2" }).getByLabel("Master the Paths")).toBeChecked();
+  await expect(page.getByRole("group", { name: "Round 3" }).getByText("Level 2").first()).toBeVisible();
+  // Rule breaks are warnings only.
+  await expect(page.getByTestId("score-warnings")).toHaveCount(0);
+  await page.getByLabel("Matt round 1 objectives").fill("20");
+  await expect(page.getByTestId("score-warnings")).toContainText(
+    "Matt: Objectives add up to 52 VP. The most a game can score is 50.",
+  );
+  await page.getByLabel("Matt round 1 objectives").fill("8");
+  await expect(page.getByTestId("score-warnings")).toHaveCount(0);
   await expect(page.getByTestId("final-score")).toHaveText("Final: Matt 45 v Kurt 30");
+
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await next(page);
   await next(page);

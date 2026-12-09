@@ -12,7 +12,7 @@ import * as schema from "@/db/schema";
 import { ADMIN_SOURCE } from "@/lib/admin/game-store";
 import { buildAttention, partitionGaps, type GapSection } from "@/lib/attention";
 import { formatDate } from "@/lib/format";
-import { fetchGames } from "@/lib/games";
+import { fetchAllRounds, fetchAllTacticsScored, fetchGames } from "@/lib/games";
 import { getCsrfToken } from "@/lib/admin/guard";
 import { fetchUncheckedPlannedGames } from "@/lib/planned/store";
 import { markPlannedCheckedAction } from "@/app/admin/actions";
@@ -94,7 +94,7 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
   // Checked before any data is fetched, so the public gets a real 404.
   if (!(await isAdmin())) notFound();
   const game = await routeGame(params);
-  const [games, sources, plannedToCheck, csrf] = await withDb((db) =>
+  const [games, sources, plannedToCheck, csrf, rounds, tacticsScored] = await withDb((db) =>
     Promise.all([
       fetchGames(db, game),
       db
@@ -103,9 +103,12 @@ export default async function NeedsAttentionPage({ params }: { params: GameParam
         .where(eq(schema.games.mode, modeOf(game))),
       game === "aos" ? fetchUncheckedPlannedGames(db) : Promise.resolve([]),
       getCsrfToken(),
+      fetchAllRounds(db, game),
+      fetchAllTacticsScored(db, game),
     ]),
   );
-  const sections = buildAttention(game, games);
+  const sections = buildAttention(game, games, { rounds, tacticsScored });
+
   const total = sections.reduce((sum, s) => sum + s.gaps.length, 0);
   const imported = new Set(sources.filter((g) => g.source !== ADMIN_SOURCE).map((g) => g.id));
   const { review, accepted } = partitionGaps(sections, (gameId) => imported.has(gameId));

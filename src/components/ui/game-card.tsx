@@ -2,9 +2,17 @@ import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { factionColour } from "@/lib/design/factions";
 import { gamePath, type LeagueGame } from "@/lib/game-scope";
+import { VICTORY_LABELS, victoryType } from "@/lib/game-filters";
 import { FirstAppearanceBadge } from "@/components/units/first-appearance-badge";
 import { gameTitle, winnerLabel, type Army, type GameView, type SeatView } from "@/lib/games";
 import { Badge, FactionName } from "./badge";
+
+/** Age of Sigmar only: "Major victory" or "Minor victory". Ties show their own badge. */
+export function VictoryBadge({ game }: { game: GameView }) {
+  const type = victoryType(game);
+  if (type !== "major" && type !== "minor") return null;
+  return <Badge tone={type === "major" ? "ember" : "steel"}>{VICTORY_LABELS[type]}</Badge>;
+}
 
 function Seat({ seat }: { seat: SeatView }) {
   return (
@@ -39,6 +47,7 @@ export function GameCard({ scope, game }: { scope: LeagueGame; game: GameView })
         </h3>
         <span className="flex items-center gap-2 text-xs text-muted">
           {tied && <Badge tone="brass">Tie</Badge>}
+          <VictoryBadge game={game} />
           {formatDate(game.playedOn)}
         </span>
       </div>
@@ -126,7 +135,9 @@ export function GameDetailCard({
         </h3>
         <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
           {tied && <Badge tone="brass">Tie</Badge>}
+          <VictoryBadge game={game} />
           {game.pointsLevel !== null && <span>{game.pointsLevel} points</span>}
+
           {plan && <span>{plan}</span>}
           <span>{formatDate(game.playedOn)}</span>
         </span>

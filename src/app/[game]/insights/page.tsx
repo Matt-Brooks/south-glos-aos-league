@@ -24,7 +24,8 @@ import {
   objectivesInsight,
   pointsLevelInsight,
 } from "@/lib/insight-cards/game-insights";
-import { VP_PER_TACTIC, tacticsInsight } from "@/lib/insight-cards/tactics";
+import { VP_PER_TACTIC, tacticLevelsInsight, tacticsInsight } from "@/lib/insight-cards/tactics";
+import { TACTIC_LEVELS } from "@/lib/tactics/levels";
 import {
   buildRoundGames,
   roundSwings,
@@ -112,6 +113,13 @@ export default async function InsightsPage({
   const topSwing = swings[0]?.swing ?? 0;
   const plans = battleplanInsight(game, points, games);
   const tactics = tacticsInsight(game, points, games, lists, roundGames, scoredTactics);
+  const tacticLevels = isStandard
+    ? tacticLevelsInsight(game, points, games, roundGames, scoredTactics)
+    : null;
+  const busiestTacticRound = tacticLevels?.rounds.reduce<(typeof tacticLevels.rounds)[number] | null>(
+    (best, row) => (best === null || row.levels > best.levels ? row : best),
+    null,
+  );
   const objectives = objectivesInsight(game, points, roundGames);
   const levels = pointsLevelInsight(game, points, games);
   const rules = compareRulesSources(game, points, games);
@@ -448,7 +456,8 @@ export default async function InsightsPage({
                 </table>
               </div>
               <p className="mt-1 text-xs text-muted">
-                Each scored tactic is worth {VP_PER_TACTIC} VP, and a card can score in more than one round.
+                Each level of a tactic is worth {VP_PER_TACTIC} VP. A card has {TACTIC_LEVELS} levels,
+                scored in order and at most one a round.
               </p>
             </Split>
             <Split title="Common pairs">
@@ -465,10 +474,98 @@ export default async function InsightsPage({
           </InsightCard>
         )}
 
+        {tacticLevels && (
+          <InsightCard
+            admin={admin}
+            id="tactic-levels"
+            title="Tactic levels"
+            headline={
+              tacticLevels.averageLevels !== null && busiestTacticRound
+                ? `Players scored ${formatAverage(tacticLevels.averageLevels)} of ${TACTIC_LEVELS * 2} tactic levels a game, most often in round ${busiestTacticRound.round}.`
+                : `Tactic levels are named for ${gameCount(tacticLevels.named?.games ?? 0)}.`
+            }
+            n={tacticLevels.splitGames}
+            method={
+              <>
+                Each battle tactic card has {TACTIC_LEVELS} levels worth {VP_PER_TACTIC} VP each. Levels are
+                scored in order, and a card can score only one level a round, so a round is worth at most{" "}
+                {VP_PER_TACTIC * 2} tactic VP and a game at most {VP_PER_TACTIC * TACTIC_LEVELS * 2}. Levels
+                per round come from each round&apos;s tactic VP divided by {VP_PER_TACTIC}. Where a game names
+                which card scored, a card&apos;s first round is level 1, its second level 2 and its third level 3.
+              </>
+            }
+            adminNote={
+              <>
+                Uses the {gameCount(tacticLevels.splitGames)} with an objective and tactic split. Which card
+                scored is named for {gameCount(tacticLevels.named?.games ?? 0)}.
+              </>
+            }
+          >
+            {tacticLevels.rounds.length > 0 && (
+              <>
+                <Split title="Levels scored by round">
+                  <ValueBars
+                    rows={tacticLevels.rounds.map((row) => ({
+                      key: `Round ${row.round}`,
+                      value: row.average,
+                      max: 2,
+                      display: `${formatAverage(row.average)} a player`,
+                    }))}
+                  />
+                  <p className="mt-1 text-xs text-muted" data-testid="both-tactics">
+                    Both tactics scored in the same round:{" "}
+                    {tacticLevels.rounds.map((row) => `round ${row.round} ${row.both}`).join(", ")}{" "}
+                    (out of {tacticLevels.playerGames} player-games).
+                  </p>
+                </Split>
+                <Split title="Levels a game">
+                  <ValueBars
+                    rows={tacticLevels.levelCounts.map((row) => ({
+                      key: `${row.levels} of ${TACTIC_LEVELS * 2}`,
+                      value: row.count,
+                      max: Math.max(1, ...tacticLevels.levelCounts.map((item) => item.count)),
+                      display: `${row.count} ${row.count === 1 ? "time" : "times"}`,
+                    }))}
+                  />
+                </Split>
+              </>
+            )}
+            {tacticLevels.named && tacticLevels.named.levels.length > 0 && (
+              <Split title="How far cards got">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tactic levels reached" data-testid="tactic-levels-table">
+                  <table className="w-full text-xs">
+                    <thead className="border-b border-line-strong">
+                      <tr>
+                        <th scope="col" className={stickyHead}>Level</th>
+                        <th scope="col" className={th}>Cards reaching it</th>
+                        <th scope="col" className={th}>Average round</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tacticLevels.named.levels.map((row) => (
+                        <tr key={row.level} className="border-b border-line">
+                          <th scope="row" className={stickyCell}>Level {row.level}</th>
+                          <td className={td}>{row.reached} of {tacticLevels.named!.cards}</td>
+                          <td className={td}>{formatAverage(row.averageRound)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  Counts each card that scored at least once, one per player per game, in{" "}
+                  {gameCount(tacticLevels.named.games)} that name which card scored.
+                </p>
+              </Split>
+            )}
+          </InsightCard>
+        )}
+
         {isStandard && (
           <InsightCard
             admin={admin}
             id="objectives"
+
             title="Objectives versus tactics"
             headline={
               objectives.decisive === 0

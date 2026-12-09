@@ -1,3 +1,4 @@
+import { MAJOR_VICTORY_MARGIN } from "./config";
 import { forGame, gamePath, type LeagueGame } from "./game-scope";
 import {
   filterGamesByRules,
@@ -18,6 +19,8 @@ export const SORT_KEYS = [
 export type SortKey = (typeof SORT_KEYS)[number];
 export type SortDirection = "asc" | "desc";
 type YesNo = "yes" | "no" | null;
+export type VictoryType = "major" | "minor" | "draw";
+const VICTORY_TYPES: readonly string[] = ["major", "minor", "draw"];
 
 export interface GameFilters {
   q: string;
@@ -34,6 +37,8 @@ export interface GameFilters {
   lists: YesNo;
   rounds: YesNo;
   rules: RulesFilter;
+  /** Age of Sigmar only. */
+  victory: VictoryType | null;
   sort: SortKey;
   dir: SortDirection;
 }
@@ -66,6 +71,9 @@ export function parseGameFilters(params: RawSearchParams): GameFilters {
     lists: yesNo(one(params.lists)),
     rounds: yesNo(one(params.rounds)),
     rules: parseRulesFilter(one(params.rules)),
+    victory: VICTORY_TYPES.includes(one(params.victory))
+      ? (one(params.victory) as VictoryType)
+      : null,
     sort: SORT_KEYS.includes(sort) ? sort : "date",
     dir: one(params.dir) === "asc" ? "asc" : "desc",
   };
@@ -91,6 +99,7 @@ export function filtersToQuery(filters: GameFilters): string {
   add("lists", filters.lists);
   add("rounds", filters.rounds);
   add("rules", filters.rules === "all" ? null : filters.rules);
+  add("victory", filters.victory);
   add("sort", filters.sort === "date" ? null : filters.sort);
   add("dir", filters.dir === "desc" ? null : filters.dir);
   return query.toString();
@@ -112,6 +121,7 @@ export function activeFilterCount(filters: GameFilters): number {
     filters.lists,
     filters.rounds,
     filters.rules === "all" ? null : filters.rules,
+    filters.victory,
   ].filter(Boolean).length;
 }
 
@@ -187,6 +197,7 @@ export function applyGameFilters(
     if (filters.rounds && game.hasRounds !== (filters.rounds === "yes")) {
       return false;
     }
+    if (filters.victory && victoryType(game) !== filters.victory) return false;
     if (terms.length > 0) {
       const text = buildSearchText(game, listText, includeNotes);
       if (!terms.every((term) => text.includes(term))) return false;
@@ -201,6 +212,25 @@ export function gameMargin(game: GameView): number | null {
   if (scores.length !== 2 || scores.some((score) => score === null)) return null;
   return Math.abs(scores[0]! - scores[1]!);
 }
+
+/**
+ * Age of Sigmar only: a win by MAJOR_VICTORY_MARGIN or more VP is a major
+ * victory and a smaller win is a minor victory. Null for Spearhead and for
+ * games without both scores.
+ */
+export function victoryType(game: GameView): VictoryType | null {
+  if (game.mode !== "standard") return null;
+  const margin = gameMargin(game);
+  if (margin === null) return null;
+  if (margin === 0) return "draw";
+  return margin >= MAJOR_VICTORY_MARGIN ? "major" : "minor";
+}
+
+export const VICTORY_LABELS: Record<VictoryType, string> = {
+  major: "Major victory",
+  minor: "Minor victory",
+  draw: "Tie",
+};
 
 function sortValue(game: GameView, key: SortKey): string | number | null {
   switch (key) {

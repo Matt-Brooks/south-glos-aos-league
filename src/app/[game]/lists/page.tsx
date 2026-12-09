@@ -6,6 +6,7 @@ import { FactionName } from "@/components/ui/badge";
 import { FirstAppearanceBadge } from "@/components/units/first-appearance-badge";
 import { publicData } from "@/lib/public-data";
 import { listMatchesQuery, listSearchText } from "@/lib/armies/search";
+import { dropsOf } from "@/lib/armies/drops";
 import { formatDate } from "@/lib/format";
 import { requireAos, type GameParams } from "@/lib/game-route";
 import { gamePath } from "@/lib/game-scope";
@@ -126,6 +127,12 @@ export default async function ListsPage({
                   <span>{list.player ?? "Unknown player"}</span>
                   <FactionName faction={list.faction} />
                   {list.battleFormation && <span data-testid="battle-formation">{list.battleFormation}</span>}
+                  {dropsOf(list) !== null && (
+                    <span data-testid="list-drops">
+                      {dropsOf(list)} {dropsOf(list) === 1 ? "drop" : "drops"}
+                    </span>
+                  )}
+
                 </p>
                 {played.length > 0 && (
                   <p className="text-xs text-muted">

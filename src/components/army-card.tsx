@@ -8,10 +8,23 @@ import { FirstAppearanceBadge } from "@/components/units/first-appearance-badge"
 import { UnitLabel } from "@/components/units/unit-label";
 import { factionColour } from "@/lib/design/factions";
 import type { Army, ArmyUnit, SeatView } from "@/lib/games";
+import { dropsOf } from "@/lib/armies/drops";
 import type { TacticCardView } from "@/lib/reference/queries";
 import type { UnitIndex } from "@/lib/unit-data/matching";
 
+/** Each regiment, auxiliary unit and Regiment of Renown is one drop, unless the list states its drops. */
+function armyDrops(army: Army): string | null {
+  const drops = dropsOf({
+    drops: army.drops,
+    units: army.regiments.flatMap((regiment) =>
+      regiment.units.map((unit) => ({ kind: unit.kind, regimentIndex: regiment.index, regimentName: regiment.name })),
+    ),
+  });
+  return drops === null ? null : String(drops);
+}
+
 const withPoints = (name: string, points: number | null) =>
+
   points === null ? name : `${name} (${points})`;
 
 function Fact({ label, value }: { label: string; value: string | null }) {
@@ -120,6 +133,7 @@ export function ArmyDetails({
               : null
           }
         />
+        <Fact label="Drops" value={armyDrops(army)} />
         <Fact label="Army of Renown" value={army.armyOfRenown} />
         <Fact label="Spell lore" value={army.spellLore} />
         <Fact label="Prayer lore" value={army.prayerLore} />

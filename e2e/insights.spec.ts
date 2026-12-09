@@ -58,6 +58,9 @@ test("insights show values computed from the league data", async ({ page }) => {
   await expect(page.getByTestId("points-table")).toContainText("2000");
   await expect(page.getByTestId("headline-battleplans")).toContainText("from 1 game");
   await expect(page.getByTestId("admin-note-objectives")).toContainText("Leaves out 1 game with round totals only");
+  await expect(page.getByTestId("headline-tactic-levels")).toContainText("of 6 tactic levels a game");
+  await expect(page.getByTestId("tactic-levels-table")).toContainText("Level 1");
+
 });
 
 test("data notes follow the filtered games", async ({ page }) => {

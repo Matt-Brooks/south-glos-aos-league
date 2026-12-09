@@ -11,6 +11,8 @@ import { FULL_POINTS_LEVEL, type PointsScope } from "../points-scope";
 import { leagueRecords } from "../stats/league";
 import { allPerspectives, statsGames, type PlayerGame } from "../stats/scope";
 import { compareGames } from "../units/first-seen";
+import { dropsOf } from "../armies/analysis";
+import { victoryType } from "../game-filters";
 
 export interface SummaryCard {
   id: string;
@@ -292,7 +294,7 @@ export function listAverages(scope: LeagueGame, points: PointsScope, input: Summ
   const regiments = average(
     uses.map((use) => new Set(use.list.units.filter((u) => u.kind === "unit").map((u) => u.regimentIndex)).size),
   )!;
-  const drops = average(uses.flatMap((use) => (use.list.drops === null ? [] : [use.list.drops])));
+  const drops = average(uses.flatMap((use) => dropsOf(use.list) ?? []));
   return {
     id: "list-averages",
     title: "Average list",
@@ -475,6 +477,72 @@ export function mostPlayedPointsLevel(scope: LeagueGame, points: PointsScope, in
   };
 }
 
+export interface FewerDrops {
+  /** Games where both lists are known and their drops differ. */
+  games: number;
+  wins: number;
+  ties: number;
+  losses: number;
+  /** Of the games with a known first player, how often the fewer-drop army went first. */
+  wentFirst: number;
+  firstKnown: number;
+}
+
+/**
+ * How the army with fewer drops did against the army with more. Uses list
+ * matches of High or Medium confidence, like the other list cards.
+ */
+export function fewerDrops(scope: LeagueGame, points: PointsScope, input: SummaryInput): FewerDrops | null {
+  const byGame = new Map<number, ListUse[]>();
+  for (const use of listUses(scope, points, input)) {
+    byGame.set(use.game.id, [...(byGame.get(use.game.id) ?? []), use]);
+  }
+  const result: FewerDrops = { games: 0, wins: 0, ties: 0, losses: 0, wentFirst: 0, firstKnown: 0 };
+  for (const pair of byGame.values()) {
+    if (pair.length !== 2) continue;
+    const [a, b] = pair.map((use) => ({ use, drops: dropsOf(use.list) }));
+    if (a.drops === null || b.drops === null || a.drops === b.drops) continue;
+    const fewer = a.drops < b.drops ? a.use : b.use;
+    result.games += 1;
+    if (fewer.result === "win") result.wins += 1;
+    else if (fewer.result === "loss") result.losses += 1;
+    else result.ties += 1;
+    if (fewer.game.firstPlayer) {
+      result.firstKnown += 1;
+      if (fewer.game.firstPlayer === fewer.seat.player) result.wentFirst += 1;
+    }
+  }
+  return result.games === 0 ? null : result;
+}
+
+export function fewerDropsCard(scope: LeagueGame, points: PointsScope, input: SummaryInput): SummaryCard | null {
+  const result = fewerDrops(scope, points, input);
+  if (!result) return null;
+  return {
+    id: "fewer-drops",
+    title: "Fewer drops",
+    headline: `Won ${result.wins} of ${result.games}`,
+    subtitle: `Games the army with fewer drops (regiments, auxiliaries and Regiments of Renown) won, out of ${plural(result.games, "game")} where the drops differed`,
+    href: browse(scope, points, "/armies"),
+  };
+}
+
+/** Age of Sigmar only: how many wins were by 5 VP or more. */
+export function victoryTypes(scope: LeagueGame, points: PointsScope, input: SummaryInput): SummaryCard | null {
+  if (scope !== "aos") return null;
+  const types = statsGames(scope, points, input.games).map(victoryType);
+  const major = types.filter((type) => type === "major").length;
+  const minor = types.filter((type) => type === "minor").length;
+  if (major + minor === 0) return null;
+  return {
+    id: "victory-types",
+    title: "Major victories",
+    headline: `${major} of ${plural(major + minor, "win")}`,
+    subtitle: `Won by 5 VP or more. The other ${minor} ${minor === 1 ? "was a minor victory" : "were minor victories"}`,
+    href: browse(scope, points, "/games", { victory: "major" }),
+  };
+}
+
 export interface SummaryGroups {
   units: SummaryCard[];
   lists: SummaryCard[];
@@ -503,6 +571,7 @@ export function summaryCards(
       heroShareCard(scope, points, input),
       reinforcedShareCard(scope, points, input),
       listAverages(scope, points, input),
+      fewerDropsCard(scope, points, input),
       mostCommonTacticCard(scope, points, input),
       mostCommonEnhancement(scope, points, input),
       mostCommonTerrain(scope, points, input),
@@ -517,6 +586,8 @@ export function summaryCards(
       factionVariety(scope, points, input),
       rulesSplit(scope, points, input),
       closestGame(scope, points, input),
+      victoryTypes(scope, points, input),
+
       mostPlayedPointsLevel(scope, points, input),
     ]),
   };
