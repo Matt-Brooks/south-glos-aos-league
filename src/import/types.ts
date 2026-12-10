@@ -127,11 +127,21 @@ export interface RawReferenceTactic {
   condition_paraphrased: string;
 }
 
+/** A per-player counter for the season's mechanic, such as Fury Level. Shown in in-game mode. */
+export interface RawSeasonTracker {
+  key: string;
+  name: string;
+  min: number;
+  /** Null when there's no maximum. */
+  max: number | null;
+}
+
 export interface RawHandbook {
   id: string;
   name: string;
   season: string;
   realm_theme: string | null;
+  season_trackers?: RawSeasonTracker[];
   legal_from: string;
   legal_from_note: string | null;
   battleplan_selection: string | null;

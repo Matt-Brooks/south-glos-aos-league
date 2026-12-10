@@ -30,12 +30,17 @@ export default async function PlannedScoringPage({ params }: { params: Promise<{
   const initial = emptyGameInput(row.draftId, row.scheduledOn, row.handbookYear);
   initial.pointsLevel = row.pointsLevel;
   initial.battleplanId = row.battleplanId;
+  // Scores saved during the game (in-game mode or Save progress) carry on here.
+  initial.scoring = row.scoring;
+  initial.firstPlayerId = row.firstPlayerId;
   row.seats.forEach((seat, index) => {
     initial.seats[index] = {
       ...initial.seats[index],
       playerId: seat.playerId,
       factionId: seat.factionId,
       tacticCardIds: [seat.tacticCard1Id, seat.tacticCard2Id].filter((card): card is number => card !== null),
+      rounds: seat.rounds,
+      tacticsScored: seat.tacticsScored,
     };
   });
 

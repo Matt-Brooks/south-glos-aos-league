@@ -219,6 +219,10 @@
       "name": "General's Handbook 2026-27",
       "season": "2026-27",
       "realm_theme": "Aqshy (fury and rage)",
+      "season_trackers": [
+        { "key": "fury_level", "name": "Fury Level", "min": 0, "max": 7 },
+        { "key": "rage_dice", "name": "Rage Dice", "min": 0, "max": null }
+      ],
       "legal_from": "2026-07-04",
       "legal_from_note": "Shelf date 4 July 2026; pre-order 20 June 2026",
       "battleplan_selection": "Roll a D6: 1-3 use table 1, 4-6 use table 2; roll again on that table",

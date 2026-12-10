@@ -260,6 +260,10 @@ test("in-game mode is a full-screen view of both armies with voice questions", {
   await lockList(page, 2, "Thom", list);
   await page.getByTestId("in-game-mode").click();
   await expect(page).toHaveURL(new RegExp(`${path}/live$`));
+  // The scoreboard comes first. The units are one tap away.
+  await expect(page.getByTestId("scoreboard")).toBeVisible();
+  await page.getByTestId("view-units").click();
+  await expect(page).toHaveURL(new RegExp(`${path}/live\\?view=units$`));
 
   // The view covers the whole screen, site header and footer included.
   const view = page.getByTestId("live-view");
@@ -292,7 +296,7 @@ test("in-game mode is a full-screen view of both armies with voice questions", {
   for (const tier of ["Affray", "Strike", "Domination"]) await expect(tactic).toContainText(tier);
   await page.keyboard.press("Escape");
   await expect(tactic).toBeHidden();
-  await expect(page).toHaveURL(new RegExp(`${path}/live$`));
+  await expect(page).toHaveURL(new RegExp(`${path}/live\\?view=units$`));
 
   // Questions are asked by voice and answers are read aloud.
   await expect(page.getByRole("textbox")).toHaveCount(0);
@@ -320,7 +324,7 @@ test("in-game mode is a full-screen view of both armies with voice questions", {
   const other = await phone(browser);
   await other.context().addCookies([{ name: "whats_new_seen", value: "9999-12-31", domain: "localhost", path: "/" }]);
   await fakeVoice(other);
-  await other.goto(`${path}/live`);
+  await other.goto(`${path}/live?view=units`);
   await expect(other.getByTestId("live-seat-1")).toContainText("Matt");
   await expect(other.getByTestId("live-seat-2")).toBeHidden();
   await other.getByTestId("seat-switch-2").click();
@@ -350,6 +354,111 @@ test("in-game mode is a full-screen view of both armies with voice questions", {
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Cancel game" }).click();
   await expect(page.getByText("This game was cancelled.")).toBeVisible();
+});
+
+test("the in-game scoreboard tracks rounds, scores and counters, and finishes the game", { tag: "@mutates" }, async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await setCode(page);
+  await page.goto("/aos/upcoming/new");
+  // A 2026-27 game, so Fury Level and Rage Dice are tracked too.
+  await page.getByLabel("Date").fill("2026-12-12");
+  await page.getByRole("combobox", { name: "Player 1 (optional)" }).selectOption({ label: "Matt" });
+  await page.getByRole("combobox", { name: "Player 2 (optional)" }).selectOption({ label: "Thom" });
+  await page.getByRole("button", { name: "Plan the game" }).click();
+  await expect(page).toHaveURL(/\/aos\/upcoming\/\d+$/);
+  const path = new URL(page.url()).pathname;
+  const list = LIST.replace("960/1000", "960/2000")
+    .replace("General's Handbook 2025-26", "General's Handbook 2026-27")
+    .replace("Intercept and Recover, Master The Paths", "Blazing Onslaught, Smokescreen");
+  await lockList(page, 1, "Matt", list);
+  await lockList(page, 2, "Thom", list);
+  await page.goto(`${path}/live`);
+
+  const round = page.getByTestId("battle-round");
+  await expect(round).toHaveText("Battle round 1 · Top");
+  const counter = (seat: 1 | 2, key: string) => page.getByTestId(`trackers-${seat}`).getByTestId(`tracker-${key}`);
+  for (const key of ["command_points", "fury_level", "rage_dice"]) await expect(counter(1, key)).toBeVisible();
+
+  // Command Points stop at 5, and every device sees the saved value.
+  const mattCp = counter(1, "command_points");
+  for (let i = 0; i < 6; i++) await mattCp.getByRole("button", { name: /add one/ }).click({ force: i === 5 });
+  await expect(mattCp.locator("output")).toHaveText("5");
+  await expect(mattCp.getByRole("button", { name: /add one/ })).toBeDisabled();
+  await counter(2, "fury_level").getByRole("button", { name: /add one/ }).click();
+  await counter(2, "fury_level").getByRole("button", { name: /add one/ }).click();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(counter(1, "command_points").locator("output")).toHaveText("5");
+  await expect(counter(2, "fury_level").locator("output")).toHaveText("2");
+
+  // Scores wait for the battleplan.
+  await round.click();
+  await expect(page.getByTestId("confirm-first")).toBeVisible();
+  await page.getByTestId("round-sheet").getByRole("button", { name: "Close" }).click();
+  await page.goto(path);
+  await page.getByRole("combobox", { name: "Battleplan" }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Confirm game" }).click();
+  await expect(page.getByTestId("planned-status")).toContainText("Confirmed, ready to score");
+  await page.goto(`${path}/live`);
+
+  // Matt scores round 1: 3 objectives and a tactic. It's now the bottom of the round.
+  await round.click();
+  let sheet = page.getByTestId("round-sheet");
+  await expect(sheet.getByRole("button", { name: "Round 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Score round 1 for Matt" }).click();
+  for (let i = 0; i < 3; i++) await sheet.getByRole("button", { name: "Matt: one more" }).click();
+  await sheet.getByTestId("round-seat").first().getByRole("button", { name: /Blazing Onslaught/ }).click();
+  await sheet.getByTestId("save-round").click();
+  await expect(sheet).toBeHidden();
+  await expect(round).toHaveText("Battle round 1 · Bottom");
+  await expect(page.getByTestId("score-card-1")).toContainText("8");
+
+  // Thom scores 0, which still counts: round 2 starts and Command Points reset.
+  await round.click();
+  sheet = page.getByTestId("round-sheet");
+  await sheet.getByRole("button", { name: "Score round 1 for Thom" }).click();
+  await sheet.getByTestId("save-round").click();
+  await expect(round).toHaveText("Battle round 2 · Top");
+  await expect(page.getByTestId("score-card-2")).toContainText("0");
+  await expect(counter(1, "command_points").locator("output")).toHaveText("0");
+  await expect(counter(2, "fury_level").locator("output")).toHaveText("2");
+
+  // The score page carries on from the same scores, and saves progress back.
+  await page.goto(`${path}/score`);
+  await expect(page.getByLabel("Matt round 1 objectives")).toHaveValue("3");
+  await expect(page.getByLabel("Thom round 1 objectives")).toHaveValue("0");
+  for (const r of [2, 3, 4, 5]) {
+    await page.getByLabel(`Matt round ${r} objectives`).fill(r === 2 ? "4" : "1");
+    await page.getByLabel(`Matt round ${r} tactic VP`).fill("0");
+    await page.getByLabel(`Thom round ${r} objectives`).fill(r === 2 ? "2" : "1");
+    await page.getByLabel(`Thom round ${r} tactic VP`).fill("0");
+  }
+  await page.getByTestId("save-progress").click();
+  await expect(page.getByText("Progress saved.")).toBeVisible();
+
+  await page.goto(`${path}/live`);
+  await expect(round).toHaveText("All five rounds scored");
+  await expect(page.getByTestId("score-card-1")).toContainText("15");
+  await expect(page.getByTestId("score-card-2")).toContainText("5");
+
+  // A phone shows the same scoreboard, one player above the other.
+  const phonePage = await phone(browser);
+  await phonePage.goto(`${path}/live`);
+  await expect(phonePage.getByTestId("battle-round")).toHaveText("All five rounds scored");
+  const [card, counters] = [phonePage.getByTestId("score-card-1"), phonePage.getByTestId("trackers-1")];
+  expect((await card.boundingBox())!.y).toBeLessThan((await counters.boundingBox())!.y);
+  expect((await counters.boundingBox())!.x + (await counters.boundingBox())!.width).toBeLessThanOrEqual(390);
+
+  // Finishing adds the game.
+  await page.getByTestId("finish-button").click();
+  const finish = page.getByTestId("finish-sheet");
+  await expect(finish.getByTestId("finish-scores")).toHaveText("Matt 15 v Thom 5");
+  await finish.getByRole("button", { name: "Matt", exact: true }).click();
+  await finish.getByTestId("finish-game").click();
+  await expect(page).toHaveURL(/\/aos\/games\/\d+$/);
+  await expect(page.getByTestId("seat-Matt")).toContainText("15");
+  await expect(page.getByTestId("seat-Thom")).toContainText("5");
 });
 
 test("planned games are Age of Sigmar only", async ({ request }) => {
