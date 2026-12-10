@@ -38,8 +38,11 @@ test("units with no match are plain text", async ({ page }) => {
 
 test("heat maps have unit cards and an attribution footer", async ({ page }) => {
   await page.goto(sons);
-  await page.getByTestId("unit-heat-map").getByRole("button", { name: "King Brodd" }).click();
-  await expect(page.getByTestId("unit-card")).toContainText(FOOTER);
+  // A click before the page hydrates does nothing, so retry until the card opens.
+  await expect(async () => {
+    await page.getByTestId("unit-heat-map").getByRole("button", { name: "King Brodd" }).click();
+    await expect(page.getByTestId("unit-card")).toContainText(FOOTER, { timeout: 1000 });
+  }).toPass();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("unit-data-attribution")).toContainText("not affiliated");
 });
