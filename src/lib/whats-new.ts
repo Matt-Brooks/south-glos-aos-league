@@ -23,6 +23,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-10-4",
+    title: "Rage Dice follow your Fury",
+    items: [
+      {
+        title: "Rage Dice start each round at your Fury Level",
+        text: "In 2026-27 games, Fury Level now carries over from round to round (up to 7), and at the start of each battle round your Rage Dice are set to your Fury Level.",
+      },
+    ],
+  },
+  {
     id: "2026-12-10-3",
     title: "Command Points that start right",
     items: [

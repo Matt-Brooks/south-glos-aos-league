@@ -95,6 +95,10 @@ function validateReference(reference: RawReference, issues: ValidationIssue[]) {
       ) {
         fail("reference_tracker", h.season, `Season tracker "${tracker.key}" needs a lower-case key, a name and whole-number limits`);
       }
+      const from = tracker.round_start_from;
+      if (from !== undefined && (from === tracker.key || !trackers.some((t) => t.key === from))) {
+        fail("reference_tracker", h.season, `Season tracker "${tracker.key}" starts each round from "${from}", which isn't another of the season's trackers`);
+      }
     }
   }
   const planNames = reference.handbooks.flatMap((h) => h.battleplans.map((p) => p.name));

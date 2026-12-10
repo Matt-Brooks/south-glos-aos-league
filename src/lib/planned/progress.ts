@@ -60,6 +60,8 @@ export interface TrackerDef {
   min: number;
   /** Null when the rules set no maximum. */
   max: number | null;
+  /** At the start of each battle round this counter is set to that counter's value, such as Rage Dice from Fury Level. */
+  roundStartFrom?: string;
 }
 
 export const COMMAND_POINTS: TrackerDef = { key: "command_points", name: "Command Points", min: 0, max: 5 };
@@ -83,6 +85,21 @@ export function startingCommandPoints(listPoints: number | null, pointsLevel: nu
 export const TRACKER_SAFETY_MAX = 99;
 
 export type TrackerValues = Record<string, number>;
+
+/**
+ * A player's counters at the start of a new battle round: Command Points back
+ * to 4, counters with `roundStartFrom` set from that counter (Rage Dice to the
+ * Fury Level), and every other counter, such as Fury Level, kept.
+ */
+export function roundStartTrackers(defs: TrackerDef[], values: TrackerValues): TrackerValues {
+  const next: TrackerValues = { ...values, [COMMAND_POINTS.key]: ROUND_COMMAND_POINTS };
+  for (const def of defs) {
+    if (!def.roundStartFrom) continue;
+    const from = defs.find((d) => d.key === def.roundStartFrom);
+    next[def.key] = clampTracker(def, values[def.roundStartFrom] ?? from?.min ?? def.min);
+  }
+  return next;
+}
 
 export function clampTracker(def: TrackerDef, value: number): number {
   const whole = Number.isFinite(value) ? Math.trunc(value) : def.min;

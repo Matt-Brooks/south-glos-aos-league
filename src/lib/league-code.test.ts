@@ -83,7 +83,12 @@ describe("showing the league code to admins", () => {
     expect(sealLeagueCode("Gitz 4 Life", SECRET)).not.toBe(sealed);
     expect(openLeagueCode(sealed, SECRET)).toBe("Gitz 4 Life");
     expect(openLeagueCode(sealed, "another-secret-that-is-32-characters-long")).toBeNull();
-    expect(openLeagueCode(sealed.replace(/.$/, (c) => (c === "A" ? "B" : "A")), SECRET)).toBeNull();
+    // Flip a whole byte of the encrypted text. (Changing the last base64 character
+    // can land in unused padding bits and change nothing.)
+    const [version, iv, tag, text] = sealed.split(":");
+    const bytes = Buffer.from(text, "base64url");
+    bytes[0] ^= 0xff;
+    expect(openLeagueCode([version, iv, tag, bytes.toString("base64url")].join(":"), SECRET)).toBeNull();
     expect(openLeagueCode(null, SECRET)).toBeNull();
     expect(openLeagueCode("nonsense", SECRET)).toBeNull();
   });

@@ -382,6 +382,11 @@ describe("validation failures", () => {
         s.reference.handbooks[0].season_trackers = [{ key: "command_points", name: "CP", min: 0, max: 5 }];
       }),
     ).toContain("reference_tracker");
+    expect(
+      codesFor((s) => {
+        s.reference.handbooks.find((h) => h.season === "2026-27")!.season_trackers![1].round_start_from = "missing";
+      }),
+    ).toContain("reference_tracker");
   });
 
   it("flags round totals that differ from the final score", () => {

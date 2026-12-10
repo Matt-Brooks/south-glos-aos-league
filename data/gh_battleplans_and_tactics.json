@@ -221,7 +221,7 @@
       "realm_theme": "Aqshy (fury and rage)",
       "season_trackers": [
         { "key": "fury_level", "name": "Fury Level", "min": 0, "max": 7 },
-        { "key": "rage_dice", "name": "Rage Dice", "min": 0, "max": null }
+        { "key": "rage_dice", "name": "Rage Dice", "min": 0, "max": null, "round_start_from": "fury_level" }
       ],
       "legal_from": "2026-07-04",
       "legal_from_note": "Shelf date 4 July 2026; pre-order 20 June 2026",

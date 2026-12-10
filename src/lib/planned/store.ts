@@ -7,7 +7,7 @@ import { AdminInputError, saveGame } from "../admin/game-store";
 import { parseList } from "../list-parser";
 import { fetchReferenceOptions } from "../reference/queries";
 import { defaultHandbookYear } from "../reference/resolve";
-import { ROUND_COMMAND_POINTS, battleRound, cleanTrackers, describeRound, roundAdvanced, type PlannedProgress } from "./progress";
+import { battleRound, cleanTrackers, describeRound, roundAdvanced, roundStartTrackers, type PlannedProgress } from "./progress";
 import { checkSeatList, type SeatCheck } from "./seat-check";
 import { gameTrackers } from "./trackers";
 import {
@@ -435,7 +435,8 @@ export async function clearPlannedLists(db: AppDb, id: number, who: string): Pro
 
 /**
  * Saves the scores entered so far, once the battleplan is confirmed. When the
- * battle round moves on, both players' Command Points go back to 4.
+ * battle round moves on, both players' counters start the new round
+ * (`roundStartTrackers`): Command Points back to 4, Rage Dice to the Fury Level.
  */
 export async function savePlannedProgress(db: AppDb, id: number, progress: PlannedProgress, who: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -458,7 +459,7 @@ export async function savePlannedProgress(db: AppDb, id: number, progress: Plann
         .set({
           rounds: saved.rounds,
           tacticsScored: saved.tacticsScored,
-          ...(resetCommand ? { trackers: { ...seat.trackers, command_points: ROUND_COMMAND_POINTS } } : {}),
+          ...(resetCommand ? { trackers: roundStartTrackers(gameTrackers(row.handbookYear), seatTrackers(row, seat)) } : {}),
         })
         .where(eq(plannedGameSeats.id, seat.id));
     }

@@ -134,6 +134,8 @@ export interface RawSeasonTracker {
   min: number;
   /** Null when there's no maximum. */
   max: number | null;
+  /** Set to this other tracker's value at the start of each battle round, such as Rage Dice from Fury Level. */
+  round_start_from?: string;
 }
 
 export interface RawHandbook {
