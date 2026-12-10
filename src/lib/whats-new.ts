@@ -23,6 +23,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-10",
+    title: "In-game mode, made for the table",
+    items: [
+      {
+        title: "Full screen with big unit cards",
+        text: "In-game mode now fills the screen of your tablet or phone. Each unit card shows its move, health, save, control and any ward at a glance. Tap a card for its weapons, abilities and keywords, or tap a battle tactic card to see its three stages. The cross in the corner takes you back.",
+      },
+      {
+        title: "Ask out loud, hear the answer",
+        text: "Tap the large microphone in the corner and ask something like “What's the save on Matt's Vampire Lord?”. The answer is read out and the unit's card opens. The speaker button next to it mutes spoken answers on that device.",
+      },
+    ],
+  },
+  {
     id: "2026-12-09-2",
     title: "In-game mode",
     items: [

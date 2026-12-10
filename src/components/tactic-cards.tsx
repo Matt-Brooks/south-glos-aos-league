@@ -1,6 +1,6 @@
 import type { TacticCardView } from "@/lib/reference/queries";
 
-const TIER_LABELS = { affray: "Affray", strike: "Strike", domination: "Domination" };
+export const TIER_LABELS = { affray: "Affray", strike: "Strike", domination: "Domination" };
 
 /** A list's chosen cards. Admins see when the list match is uncertain. */
 export function TacticCards({

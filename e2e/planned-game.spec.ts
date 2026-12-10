@@ -197,8 +197,48 @@ test("one phone can lock both lists, and an admin can clear them keeping the dat
   await expect(page.getByText("This game was cancelled.")).toBeVisible();
 });
 
-test("in-game mode shows both lists and answers unit questions", { tag: "@mutates" }, async ({ page, browser }) => {
+/**
+ * Speech recognition can't run in a headless browser, so a fake one "hears"
+ * whatever `say` sets, and spoken answers are recorded instead of played.
+ */
+async function fakeVoice(page: Page) {
+  await page.addInitScript(() => {
+    const scope = window as unknown as Record<string, unknown>;
+    scope.__spoken = [];
+    class FakeRecognition {
+      onresult: ((event: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        const transcript = String(scope.__say ?? "");
+        setTimeout(() => {
+          this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
+          this.onend?.();
+        }, 10);
+      }
+      stop() {
+        this.onend?.();
+      }
+    }
+    scope.SpeechRecognition = FakeRecognition;
+    scope.webkitSpeechRecognition = FakeRecognition;
+    window.speechSynthesis.speak = (utterance) => {
+      (scope.__spoken as string[]).push(utterance.text);
+    };
+  });
+}
+
+async function say(page: Page, question: string) {
+  await page.evaluate((text) => {
+    (window as unknown as Record<string, unknown>).__say = text;
+  }, question);
+  await page.getByTestId("mic-button").click();
+}
+
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: string[] }).__spoken);
+
+test("in-game mode is a full-screen view of both armies with voice questions", { tag: "@mutates" }, async ({ page, browser }) => {
   test.setTimeout(90_000);
+  await fakeVoice(page);
   await signIn(page);
   await setCode(page);
   await page.goto("/aos/upcoming/new");
@@ -220,29 +260,91 @@ test("in-game mode shows both lists and answers unit questions", { tag: "@mutate
   await lockList(page, 2, "Thom", list);
   await page.getByTestId("in-game-mode").click();
   await expect(page).toHaveURL(new RegExp(`${path}/live$`));
-  await expect(page.getByTestId("live-seat-1")).toContainText("Radukar the Beast");
-  await expect(page.getByTestId("live-seat-2")).toContainText("Intercept and Recover");
 
-  const bar = page.getByTestId("ask-bar");
-  await bar.getByRole("textbox", { name: "Question" }).fill("what's the save on the vampire lord");
-  await bar.getByRole("button", { name: "Ask", exact: true }).click();
+  // The view covers the whole screen, site header and footer included.
+  const view = page.getByTestId("live-view");
+  await expect(view).toBeVisible();
+  expect(await view.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
+
+  // Each army shows its player, faction and tactic card names, but not the list name.
+  const seat1 = page.getByTestId("live-seat-1");
+  await expect(seat1).toContainText("Matt");
+  await expect(seat1).toContainText("Soulblight Gravelords");
+  await expect(seat1.getByTestId("live-tactics")).toContainText("Intercept and Recover");
+  await expect(seat1).not.toContainText("Planned Test");
+  await expect(page.getByTestId("live-seat-2")).toContainText("Thom");
+
+  // Unit cards show the figures needed at a glance, and open a full sheet.
+  const lord = seat1.getByTestId("live-unit").filter({ hasText: "Vampire Lord on Nightmare Steed" });
+  for (const label of ["Move", "Health", "Save", "Control"]) await expect(lord).toContainText(label);
+  await expect(lord).toContainText("4+");
+  await expect(seat1.getByTestId("live-unit").filter({ hasText: "Deathrattle Skeletons" })).toContainText("No unit data yet.");
+  await lord.getByRole("button").click();
+  const sheet = page.getByTestId("unit-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("Test Blade");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+
+  // A tactic card opens with its three stages.
+  await seat1.getByRole("button", { name: "Intercept and Recover" }).click();
+  const tactic = page.getByTestId("tactic-sheet");
+  for (const tier of ["Affray", "Strike", "Domination"]) await expect(tactic).toContainText(tier);
+  await page.keyboard.press("Escape");
+  await expect(tactic).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`${path}/live$`));
+
+  // Questions are asked by voice and answers are read aloud.
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await say(page, "what's the save on the vampire lord");
   await expect(page.getByTestId("ask-answer")).toHaveText("Vampire Lord on Nightmare Steed: Save 4+.");
-  const highlighted = page.locator('[data-testid="live-unit"][data-highlighted="true"]');
-  await expect(highlighted).toHaveCount(2);
-  await expect(highlighted.first()).toContainText("Test Blade");
+  await expect(page.locator('[data-testid="live-unit"][data-highlighted="true"]')).toHaveCount(2);
+  expect(await spoken(page)).toEqual(["Vampire Lord on Nightmare Steed: Save 4+."]);
 
-  // No data means no guess.
-  await bar.getByRole("textbox", { name: "Question" }).fill("ward save on matt's deathrattle skellies");
-  await bar.getByRole("button", { name: "Ask", exact: true }).click();
+  // An answer about one unit opens its card.
+  await say(page, "what's the save on matt's vampire lord");
+  await expect(page.getByTestId("unit-sheet")).toContainText("Test Blade");
+  await page.getByTestId("unit-sheet").getByRole("button", { name: "Close" }).click();
+
+  // Muted, the answer is only shown. No data means no guess.
+  await page.getByTestId("read-aloud").click();
+  await say(page, "ward save on matt's deathrattle skellies");
   await expect(page.getByTestId("ask-answer")).toHaveText("There's no unit data for Deathrattle Skeletons yet, so I can't answer that.");
+  expect(await spoken(page)).toHaveLength(2);
 
-  // Anyone can look, but asking needs the league code.
+  // The cross goes back to the game page.
+  await page.getByTestId("live-exit").click();
+  await expect(page).toHaveURL(new RegExp(`${path}$`));
+
+  // Anyone can look, but asking needs the league code. Phones show one army at a time.
   const other = await phone(browser);
+  await other.context().addCookies([{ name: "whats_new_seen", value: "9999-12-31", domain: "localhost", path: "/" }]);
+  await fakeVoice(other);
   await other.goto(`${path}/live`);
-  await expect(other.getByTestId("live-seat-1")).toContainText("Radukar the Beast");
-  await expect(other.getByTestId("ask-bar")).toHaveCount(0);
+  await expect(other.getByTestId("live-seat-1")).toContainText("Matt");
+  await expect(other.getByTestId("live-seat-2")).toBeHidden();
+  await other.getByTestId("seat-switch-2").click();
+  await expect(other.getByTestId("live-seat-2")).toBeVisible();
+  await expect(other.getByTestId("live-seat-1")).toBeHidden();
+  await expect(other.getByTestId("mic-button")).toHaveCount(0);
   await enterCode(other);
-  await expect(other.getByTestId("ask-bar")).toBeVisible();
+  await expect(other.getByTestId("mic-button")).toBeVisible();
+
+  // A voice answer about the other army switches to it.
+  await say(other, "what's the save on matt's vampire lord");
+  await expect(other.getByTestId("unit-sheet")).toBeVisible();
+  await other.getByTestId("unit-sheet").getByRole("button", { name: "Close" }).click();
+  await expect(other.getByTestId("live-seat-1")).toBeVisible();
+
+  // Without speech recognition there's no mic, just a note.
+  const noVoice = await other.context().newPage();
+  await noVoice.addInitScript(() => {
+    Object.defineProperty(window, "SpeechRecognition", { value: undefined });
+    Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined });
+  });
+  await noVoice.goto(`${path}/live`);
+  await expect(noVoice.getByTestId("voice-unsupported")).toContainText("Voice questions need Chrome, Edge or Safari");
+  await expect(noVoice.getByTestId("mic-button")).toHaveCount(0);
 
   await page.goto(path);
   page.once("dialog", (dialog) => dialog.accept());
