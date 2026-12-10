@@ -78,6 +78,17 @@
   --ease-forge: cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-draw: draw 900ms var(--ease-forge) both;
   --animate-grow: grow 500ms var(--ease-forge) both;
+  /* Sheets slide up. Movement only, never opacity, so text keeps its contrast. */
+  --animate-sheet: sheet 220ms var(--ease-forge) both;
+
+  @keyframes sheet {
+    from {
+      transform: translateY(2rem);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
 
   @keyframes draw {
     from {

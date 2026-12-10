@@ -3,8 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveTable } from "@/components/live/live-table";
 import { LeagueCodeForm } from "@/components/planned/controls";
-import { TacticCards } from "@/components/tactic-cards";
-import { FactionName } from "@/components/ui/badge";
 import { UnitDataAttribution } from "@/components/units/unit-data-attribution";
 import { withDb } from "@/db";
 import { loadLiveTable } from "@/lib/ask/context";
@@ -47,62 +45,44 @@ export default async function LiveGamePage({ params }: { params: Promise<{ game:
   const asOf = unitIndex.version ? formatDate(unitIndex.version.commitDate.slice(0, 10)) : "";
   const title = seats.every((seat) => seat.player) ? `${seats[0].player} v ${seats[1].player}` : "In-game mode";
   const canAsk = canChange(access);
+  const summary = [formatDate(view.scheduledOn), `${view.pointsLevel} points`, view.battleplan ?? "Battleplan not chosen yet"].join(" · ");
 
   return (
-    <main className="mx-auto max-w-7xl space-y-4 px-4 py-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-muted uppercase">In-game mode</p>
-          <h1 className="page-title">{title}</h1>
-          <p className="text-sm" data-testid="live-summary">
-            {formatDate(view.scheduledOn)} · {view.pointsLevel} points · {view.battleplan ?? "Battleplan not chosen yet"}
-          </p>
-        </div>
-        <div className="flex gap-2 text-sm">
-          <Link href={pagePath} className="flex min-h-11 items-center rounded-control border border-line-strong px-3">
-            Game page
+    <LiveTable
+      plannedId={id}
+      exitHref={pagePath}
+      title={title}
+      summary={summary}
+      canAsk={canAsk}
+      asOf={asOf}
+      units={table.units}
+      actions={
+        view.status === "confirmed" ? (
+          <Link
+            href={`${pagePath}/score`}
+            className="hidden min-h-12 items-center rounded-control bg-ember px-3 text-sm font-semibold text-on-ember sm:flex"
+          >
+            Submit scores
           </Link>
-          {view.status === "confirmed" && (
-            <Link
-              href={`${pagePath}/score`}
-              className="flex min-h-11 items-center rounded-control bg-ember px-3 font-semibold text-on-ember"
-            >
-              Submit scores
-            </Link>
-          )}
+        ) : null
+      }
+      notice={!canAsk && access !== "unset" ? <LeagueCodeForm reason="to ask about units by voice" /> : null}
+      footer={
+        <div className="space-y-3">
+          <p className="text-sm text-muted">
+            Answers come only from the unit data for each warscroll. Army rules such as battle traits, enhancements and
+            spells aren&apos;t included.
+          </p>
+          <UnitDataAttribution index={unitIndex} />
         </div>
-      </div>
-
-      {!canAsk && access !== "unset" && <LeagueCodeForm reason="to ask about units" />}
-
-      <LiveTable
-        plannedId={id}
-        canAsk={canAsk}
-        asOf={asOf}
-        units={table.units}
-        seats={seats.map((seat) => ({
-          seat: seat.seat,
-          colour: factionColour(seat.faction),
-          header: (
-            <div className="space-y-2">
-              <div>
-                <h2 className="font-display text-heading font-semibold tracking-wide uppercase">{seat.player}</h2>
-                <p className="text-sm text-muted">
-                  <FactionName faction={seat.faction} />
-                  {seat.listName && ` · ${seat.listName}`}
-                </p>
-              </div>
-              <TacticCards cards={seat.cardIds.flatMap((cardId) => cardViews.get(cardId) ?? [])} certain />
-            </div>
-          ),
-        }))}
-      />
-
-      <p className="text-xs text-muted">
-        Answers come only from the unit data for each warscroll. Army rules such as battle traits, enhancements and
-        spells aren&apos;t included.
-      </p>
-      <UnitDataAttribution index={unitIndex} />
-    </main>
+      }
+      seats={seats.map((seat) => ({
+        seat: seat.seat,
+        player: seat.player,
+        faction: seat.faction,
+        colour: factionColour(seat.faction),
+        cards: seat.cardIds.flatMap((cardId) => cardViews.get(cardId) ?? []),
+      }))}
+    />
   );
 }

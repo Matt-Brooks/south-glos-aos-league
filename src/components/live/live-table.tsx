@@ -1,342 +1,267 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { askTableAction } from "@/app/[game]/upcoming/actions";
-import { UnitCardBody } from "@/components/units/unit-card-body";
-import { keywordWard } from "@/lib/ask/rules";
-import { MAX_QUESTION_LENGTH, type AskAnswer, type TableUnit } from "@/lib/ask/types";
+import { useEffect, useState, type ReactNode } from "react";
+import { FactionName } from "@/components/ui/badge";
+import type { AskAnswer, TableUnit } from "@/lib/ask/types";
+import type { TacticCardView } from "@/lib/reference/queries";
+import { TacticSheet, UnitSheet } from "./sheet";
+import { UnitTile } from "./unit-tile";
 import { useWakeLock } from "./use-wake-lock";
+import { VoiceButton } from "./voice-button";
 
 export interface LiveSeatProps {
   seat: 1 | 2;
+  player: string | null;
+  faction: string | null;
   colour: string;
-  /** Player, faction and tactic cards, rendered on the server. */
-  header: ReactNode;
+  cards: TacticCardView[];
 }
 
-interface RecognitionResult {
-  isFinal: boolean;
-  0: { transcript: string };
-}
+type Open = { kind: "unit"; key: string } | { kind: "tactic"; seat: 1 | 2; cardId: number } | null;
 
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  maxAlternatives: number;
-  start(): void;
-  stop(): void;
-  onresult: ((event: { resultIndex: number; results: ArrayLike<RecognitionResult> }) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-}
-
-type RecognitionClass = new () => Recognition;
-
-function recognitionClass(): RecognitionClass | null {
-  const scope = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
-  return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
-}
-
-const READ_ALOUD_KEY = "live_read_aloud";
-
-function speak(text: string) {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-GB";
-  window.speechSynthesis.speak(utterance);
-}
-
-function MicIcon() {
+function CloseIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7">
-      <rect x="8" y="2" width="8" height="13" rx="4" fill="currentColor" />
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7">
+      <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
 
-function AskBar({ plannedId, onAnswer }: { plannedId: number; onAnswer: (answer: AskAnswer) => void }) {
-  const router = useRouter();
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<AskAnswer | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const [canListen, setCanListen] = useState(false);
-  const [readAloud, setReadAloud] = useState(false);
-  const [pending, start] = useTransition();
-  const recognition = useRef<Recognition | null>(null);
+function ExpandIcon({ out }: { out: boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6">
+      <path
+        d={out ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
+/** The browser's own full screen, offered only where it works (not on iPhone). */
+function useFullscreen() {
+  const [supported, setSupported] = useState(false);
+  const [active, setActive] = useState(false);
   useEffect(() => {
-    // Only known in the browser, so read after the first render.
     /* eslint-disable react-hooks/set-state-in-effect */
-    setCanListen(recognitionClass() !== null);
-    setReadAloud(localStorage.getItem(READ_ALOUD_KEY) === "1");
+    setSupported(Boolean(document.fullscreenEnabled));
+    setActive(Boolean(document.fullscreenElement));
     /* eslint-enable react-hooks/set-state-in-effect */
-    return () => recognition.current?.stop();
+    const onChange = () => setActive(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
-
-  const ask = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return;
-    start(async () => {
-      const result = await askTableAction(plannedId, trimmed);
-      if (result.ok) {
-        setError(null);
-        setAnswer(result.answer);
-        onAnswer(result.answer);
-        if (readAloud) speak(result.answer.text);
-      } else {
-        setError(result.error);
-        if (result.needsCode) router.refresh();
-      }
-    });
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void document.documentElement.requestFullscreen().catch(() => {});
   };
+  return { supported, active, toggle };
+}
 
-  const listen = () => {
-    if (listening) {
-      recognition.current?.stop();
-      return;
-    }
-    const Class = recognitionClass();
-    if (!Class) return;
-    const heard = new Class();
-    heard.lang = "en-GB";
-    heard.interimResults = true;
-    heard.continuous = false;
-    heard.maxAlternatives = 1;
-    heard.onresult = (event) => {
-      let text = "";
-      let final = false;
-      for (let i = 0; i < event.results.length; i++) {
-        text += event.results[i][0].transcript;
-        final = event.results[i].isFinal;
-      }
-      setQuestion(text);
-      if (final) ask(text);
-    };
-    heard.onerror = (event) => {
-      setError(
-        event.error === "not-allowed" || event.error === "service-not-allowed"
-          ? "The microphone is blocked. Allow it in the browser, or type the question."
-          : event.error === "no-speech"
-            ? "I didn't hear anything. Try again."
-            : "Listening stopped. Try again, or type the question.",
-      );
-    };
-    heard.onend = () => setListening(false);
-    recognition.current = heard;
-    setError(null);
-    setQuestion("");
-    setListening(true);
-    heard.start();
-  };
+const iconButton =
+  "flex size-14 shrink-0 items-center justify-center rounded-full border border-line-strong bg-raised text-foreground";
 
+function ArmyHeader({ seat, onTactic }: { seat: LiveSeatProps; onTactic: (cardId: number) => void }) {
   return (
-    <section
-      aria-label="Ask about a unit"
-      className="plate sticky top-2 z-10 space-y-3 p-card"
-      data-testid="ask-bar"
-    >
-      <form
-        className="flex items-stretch gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          ask(question);
-        }}
-      >
-        {canListen && (
-          <button
-            type="button"
-            onClick={listen}
-            aria-pressed={listening}
-            aria-label={listening ? "Stop listening" : "Ask by voice"}
-            data-testid="mic-button"
-            className={`flex min-h-14 min-w-14 items-center justify-center rounded-control ${
-              listening ? "animate-pulse bg-loss text-foreground motion-reduce:animate-none" : "bg-ember text-on-ember"
-            }`}
-          >
-            <MicIcon />
-          </button>
-        )}
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Question</span>
-          <input
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            maxLength={MAX_QUESTION_LENGTH}
-            placeholder={listening ? "Listening…" : "What's the save on the Liberators?"}
-            className="h-full min-h-14 w-full rounded-control border border-line-strong bg-raised px-3 text-lg"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-14 rounded-control border border-line-strong px-4 font-semibold disabled:opacity-60"
-        >
-          Ask
-        </button>
-      </form>
-
-      {pending && <p className="text-sm text-muted">Looking that up…</p>}
-      {error && (
-        <p role="alert" className="text-sm text-loss">
-          {error}
+    <div className="space-y-3">
+      <div>
+        <h2 className="font-display text-title leading-none font-bold uppercase">{seat.player ?? `Player ${seat.seat}`}</h2>
+        <p className="mt-1 text-lg">
+          <FactionName faction={seat.faction} />
         </p>
+      </div>
+      {seat.cards.length > 0 ? (
+        <ul className="flex flex-wrap gap-2" aria-label={`${seat.player ?? `Player ${seat.seat}`}'s battle tactics`} data-testid="live-tactics">
+          {seat.cards.map((card) => (
+            <li key={card.id}>
+              <button
+                type="button"
+                onClick={() => onTactic(card.id)}
+                aria-haspopup="dialog"
+                className="flex min-h-12 items-center rounded-control border border-brass/60 bg-brass/15 px-4 text-base font-semibold text-brass"
+              >
+                {card.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-base text-muted">Battle tactics unknown.</p>
       )}
-      {answer && !pending && (
-        <p
-          role="status"
-          data-testid="ask-answer"
-          data-kind={answer.kind}
-          className={`rounded-control border-l-4 bg-raised px-3 py-2 text-lg ${answer.kind === "answer" ? "border-ember" : "border-brass"}`}
-        >
-          {answer.text}
-        </p>
-      )}
-
-      <label className="flex items-center gap-2 text-sm text-muted">
-        <input
-          type="checkbox"
-          checked={readAloud}
-          onChange={(event) => {
-            setReadAloud(event.target.checked);
-            localStorage.setItem(READ_ALOUD_KEY, event.target.checked ? "1" : "0");
-            if (!event.target.checked && "speechSynthesis" in window) window.speechSynthesis.cancel();
-          }}
-        />
-        Read answers aloud
-      </label>
-    </section>
+    </div>
   );
 }
 
-function UnitTile({
-  unit,
-  open,
-  highlighted,
-  asOf,
-  onToggle,
-}: {
-  unit: TableUnit;
-  open: boolean;
-  highlighted: boolean;
-  asOf: string;
-  onToggle: () => void;
-}) {
-  const ward = unit.card ? keywordWard(unit.card) : null;
-  return (
-    <li
-      id={`unit-${unit.key}`}
-      data-testid="live-unit"
-      data-highlighted={highlighted ? "true" : undefined}
-      className={`plate scroll-mt-48 ${highlighted ? "ring-2 ring-ember" : ""}`}
-    >
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left"
-      >
-        <span className="min-w-0 font-semibold">
-          {unit.listName}
-          {unit.reinforced && <span className="ml-2 text-xs font-normal text-muted">Reinforced</span>}
-        </span>
-        {unit.card && (
-          <span className="flex shrink-0 gap-2 text-sm tabular-nums">
-            {unit.card.stats.save && (
-              <span className="rounded-chip bg-raised px-2 py-0.5">
-                <span className="text-muted">Save </span>
-                {unit.card.stats.save}
-              </span>
-            )}
-            {ward && (
-              <span className="rounded-chip bg-raised px-2 py-0.5">
-                <span className="text-muted">Ward </span>
-                {ward}
-              </span>
-            )}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div className="border-t border-line px-3 py-2">
-          {unit.card ? (
-            <UnitCardBody name={unit.listName} data={unit.card} status="ready" asOf={asOf} note={null} />
-          ) : (
-            <p className="text-sm text-muted">There&apos;s no unit data for this unit yet.</p>
-          )}
-        </div>
-      )}
-    </li>
-  );
-}
-
+/**
+ * In-game mode: a full-screen view of both revealed armies for a propped-up tablet
+ * or phone, with large unit cards, tactic cards and voice questions.
+ */
 export function LiveTable({
   plannedId,
+  exitHref,
+  title,
+  summary,
+  actions,
+  notice,
+  footer,
   seats,
   units,
   asOf,
   canAsk,
 }: {
   plannedId: number;
+  exitHref: string;
+  title: string;
+  summary: string;
+  /** Links such as Submit scores, rendered on the server. */
+  actions?: ReactNode;
+  /** Shown above the armies, such as the league code form. */
+  notice?: ReactNode;
+  /** The unit data note and attribution. */
+  footer: ReactNode;
   seats: LiveSeatProps[];
   units: TableUnit[];
   asOf: string;
   canAsk: boolean;
 }) {
   useWakeLock();
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const router = useRouter();
+  const fullscreen = useFullscreen();
+  const [activeSeat, setActiveSeat] = useState<1 | 2>(1);
+  const [open, setOpen] = useState<Open>(null);
   const [highlighted, setHighlighted] = useState<Set<string>>(new Set());
+
+  const exit = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    router.push(exitHref);
+  };
+
+  // The view covers the site, so the page behind it mustn't scroll.
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previous;
+    };
+  }, []);
+
+  // Escape leaves in-game mode when no sheet is open (an open sheet handles it first).
+  useEffect(() => {
+    if (open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.fullscreenElement) router.push(exitHref);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, router, exitHref]);
 
   const onAnswer = (answer: AskAnswer) => {
     setHighlighted(new Set(answer.unitKeys));
-    if (answer.unitKeys.length === 0) return;
-    if (answer.kind !== "ambiguous") setOpen((current) => new Set([...current, ...answer.unitKeys]));
+    const first = units.find((unit) => unit.key === answer.unitKeys[0]);
+    if (!first) return;
+    setActiveSeat(first.seat);
+    if (answer.kind === "answer" && answer.unitKeys.length === 1 && first.card) {
+      setOpen({ kind: "unit", key: first.key });
+      return;
+    }
+    setOpen(null);
     requestAnimationFrame(() =>
-      document.getElementById(`unit-${answer.unitKeys[0]}`)?.scrollIntoView({ block: "start", behavior: "smooth" }),
+      document.getElementById(`unit-${first.key}`)?.scrollIntoView({ block: "start", behavior: "smooth" }),
     );
   };
 
-  const toggle = (key: string) =>
-    setOpen((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const openUnit = open?.kind === "unit" ? units.find((unit) => unit.key === open.key) : undefined;
+  const tacticSeat = open?.kind === "tactic" ? seats.find((seat) => seat.seat === open.seat) : undefined;
+  const openCard = open?.kind === "tactic" ? tacticSeat?.cards.find((card) => card.id === open.cardId) : undefined;
 
   return (
-    <div className="space-y-4">
-      {canAsk && <AskBar plannedId={plannedId} onAnswer={onAnswer} />}
-      <div className="grid gap-4 lg:grid-cols-2 md:landscape:grid-cols-2">
-        {seats.map((seat) => (
-          <section
-            key={seat.seat}
-            className="min-w-0 space-y-3 border-t-3 pt-3"
-            style={{ borderTopColor: seat.colour }}
-            data-testid={`live-seat-${seat.seat}`}
-          >
-            {seat.header}
-            <ul className="space-y-2">
-              {units
-                .filter((unit) => unit.seat === seat.seat)
-                .map((unit) => (
-                  <UnitTile
-                    key={unit.key}
-                    unit={unit}
-                    open={open.has(unit.key)}
-                    highlighted={highlighted.has(unit.key)}
-                    asOf={asOf}
-                    onToggle={() => toggle(unit.key)}
-                  />
-                ))}
-            </ul>
-          </section>
-        ))}
+    <div className="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-background" data-testid="live-view">
+      <div inert={open !== null}>
+        <header className="sticky top-0 z-10 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+          <div className="flex items-center gap-3 px-4 py-2">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-display text-heading font-bold uppercase">{title}</h1>
+              <p className="line-clamp-2 text-sm text-muted" data-testid="live-summary">
+                {summary}
+              </p>
+            </div>
+            {actions}
+            {fullscreen.supported && (
+              <button
+                type="button"
+                onClick={fullscreen.toggle}
+                aria-pressed={fullscreen.active}
+                aria-label={fullscreen.active ? "Leave full screen" : "Full screen"}
+                className={iconButton}
+              >
+                <ExpandIcon out={fullscreen.active} />
+              </button>
+            )}
+            <button type="button" onClick={exit} aria-label="Exit in-game mode" data-testid="live-exit" className={iconButton}>
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 px-4 pb-3 lg:hidden md:landscape:hidden" role="group" aria-label="Show army">
+            {seats.map((seat) => (
+              <button
+                key={seat.seat}
+                type="button"
+                onClick={() => setActiveSeat(seat.seat)}
+                aria-pressed={activeSeat === seat.seat}
+                data-testid={`seat-switch-${seat.seat}`}
+                className={`min-h-14 truncate rounded-control border-2 px-3 text-lg font-semibold ${
+                  activeSeat === seat.seat ? "bg-raised-2 text-foreground" : "border-line bg-surface text-muted"
+                }`}
+                style={activeSeat === seat.seat ? { borderColor: seat.colour } : undefined}
+              >
+                {seat.player ?? `Player ${seat.seat}`}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        <div className="space-y-6 px-4 pt-4 pb-40">
+          {notice}
+          <div className="grid gap-6 lg:grid-cols-2 md:landscape:grid-cols-2">
+            {seats.map((seat) => (
+              <section
+                key={seat.seat}
+                className={`@container min-w-0 space-y-4 border-t-4 pt-4 ${
+                  activeSeat === seat.seat ? "" : "hidden lg:block md:landscape:block"
+                }`}
+                style={{ borderTopColor: seat.colour }}
+                aria-label={seat.player ?? `Player ${seat.seat}`}
+                data-testid={`live-seat-${seat.seat}`}
+              >
+                <ArmyHeader seat={seat} onTactic={(cardId) => setOpen({ kind: "tactic", seat: seat.seat, cardId })} />
+                <ul className="grid gap-3 @xl:grid-cols-2">
+                  {units
+                    .filter((unit) => unit.seat === seat.seat)
+                    .map((unit) => (
+                      <UnitTile
+                        key={unit.key}
+                        unit={unit}
+                        highlighted={highlighted.has(unit.key)}
+                        onOpen={() => setOpen({ kind: "unit", key: unit.key })}
+                      />
+                    ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+          {footer}
+        </div>
       </div>
+
+      {openUnit && <UnitSheet unit={openUnit} asOf={asOf} onClose={() => setOpen(null)} />}
+      {openCard && <TacticSheet card={openCard} player={tacticSeat?.player ?? null} onClose={() => setOpen(null)} />}
+      {canAsk && <VoiceButton plannedId={plannedId} onAnswer={onAnswer} />}
     </div>
   );
 }
