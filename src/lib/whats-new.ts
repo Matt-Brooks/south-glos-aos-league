@@ -23,6 +23,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-10-3",
+    title: "Command Points that start right",
+    items: [
+      {
+        title: "4 Command Points each round",
+        text: "In In-game mode, Command Points now go back to 4 at the start of each battle round, not 0. In the first round, a player whose list leaves 50 points or more spare (1950 or less in a 2000-point game) starts on 5.",
+      },
+    ],
+  },
+  {
     id: "2026-12-10-2",
     title: "Keep score at the table",
     items: [

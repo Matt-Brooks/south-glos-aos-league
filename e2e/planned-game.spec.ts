@@ -372,7 +372,8 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
     .replace("General's Handbook 2025-26", "General's Handbook 2026-27")
     .replace("Intercept and Recover, Master The Paths", "Blazing Onslaught, Smokescreen");
   await lockList(page, 1, "Matt", list);
-  await lockList(page, 2, "Thom", list);
+  // Thom's list leaves only 40 points spare, so he starts on 4 Command Points, not 5.
+  await lockList(page, 2, "Thom", list.replace("960/2000", "1960/2000").replace("Vengorian Lord (220)", "Vengorian Lord (1220)"));
   await page.goto(`${path}/live`);
 
   const round = page.getByTestId("battle-round");
@@ -380,16 +381,21 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   const counter = (seat: 1 | 2, key: string) => page.getByTestId(`trackers-${seat}`).getByTestId(`tracker-${key}`);
   for (const key of ["command_points", "fury_level", "rage_dice"]) await expect(counter(1, key)).toBeVisible();
 
-  // Command Points stop at 5, and every device sees the saved value.
+  // Command Points start at 5 for Matt (960 of 2000 points) and 4 for Thom, and stop at 5.
   const mattCp = counter(1, "command_points");
-  for (let i = 0; i < 6; i++) await mattCp.getByRole("button", { name: /add one/ }).click({ force: i === 5 });
   await expect(mattCp.locator("output")).toHaveText("5");
+  await expect(counter(2, "command_points").locator("output")).toHaveText("4");
   await expect(mattCp.getByRole("button", { name: /add one/ })).toBeDisabled();
+  // Every device sees the saved value.
+  await mattCp.getByRole("button", { name: /take one/ }).click();
+  await mattCp.getByRole("button", { name: /take one/ }).click();
+  await expect(mattCp.locator("output")).toHaveText("3");
   await counter(2, "fury_level").getByRole("button", { name: /add one/ }).click();
   await counter(2, "fury_level").getByRole("button", { name: /add one/ }).click();
   await page.waitForTimeout(1500);
   await page.reload();
-  await expect(counter(1, "command_points").locator("output")).toHaveText("5");
+  await expect(counter(1, "command_points").locator("output")).toHaveText("3");
+  await expect(counter(2, "command_points").locator("output")).toHaveText("4");
   await expect(counter(2, "fury_level").locator("output")).toHaveText("2");
 
   // Scores wait for the battleplan.
@@ -414,14 +420,15 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   await expect(round).toHaveText("Battle round 1 · Bottom");
   await expect(page.getByTestId("score-card-1")).toContainText("8");
 
-  // Thom scores 0, which still counts: round 2 starts and Command Points reset.
+  // Thom scores 0, which still counts: round 2 starts and both players have 4 Command Points.
   await round.click();
   sheet = page.getByTestId("round-sheet");
   await sheet.getByRole("button", { name: "Score round 1 for Thom" }).click();
   await sheet.getByTestId("save-round").click();
   await expect(round).toHaveText("Battle round 2 · Top");
   await expect(page.getByTestId("score-card-2")).toContainText("0");
-  await expect(counter(1, "command_points").locator("output")).toHaveText("0");
+  await expect(counter(1, "command_points").locator("output")).toHaveText("4");
+  await expect(counter(2, "command_points").locator("output")).toHaveText("4");
   await expect(counter(2, "fury_level").locator("output")).toHaveText("2");
 
   // The score page carries on from the same scores, and saves progress back.

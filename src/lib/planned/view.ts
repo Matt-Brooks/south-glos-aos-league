@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { RoundInput, ScoringMode } from "../admin/game-input";
+import { parseList } from "../list-parser";
+import { COMMAND_POINTS, startingCommandPoints } from "./progress";
 
 export type PlannedStatus = "open" | "confirmed" | "completed" | "cancelled";
 
@@ -139,8 +141,19 @@ export function plannedProgress(row: PlannedGameRow): PlannedProgressView {
     firstPlayerId: row.firstPlayerId,
     seats: [...row.seats]
       .sort((a, b) => a.seat - b.seat)
-      .map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored, trackers: seat.trackers })),
+      .map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored, trackers: seatTrackers(row, seat) })),
   };
+}
+
+/**
+ * A seat's saved counters, with Command Points at their starting value until
+ * someone changes them: 4, or 5 when the list leaves at least 50 points spare.
+ */
+export function seatTrackers(row: Pick<PlannedGameRow, "pointsLevel">, seat: Pick<PlannedSeatRow, "listText" | "trackers">) {
+  if (seat.trackers[COMMAND_POINTS.key] !== undefined) return seat.trackers;
+  const parsed = seat.listText ? parseList(seat.listText) : null;
+  const listPoints = parsed?.ok ? parsed.list.points : null;
+  return { [COMMAND_POINTS.key]: startingCommandPoints(listPoints, row.pointsLevel), ...seat.trackers };
 }
 
 /** Planned games still to be played or scored, for the home banner. */

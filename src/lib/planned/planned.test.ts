@@ -308,7 +308,7 @@ describe("planned games", () => {
     expect((await fetchUncheckedPlannedGames(db)).map((g) => g.id)).toContain(gameId);
   });
 
-  it("saves scores during the game once confirmed, resetting Command Points when the round moves on", async () => {
+  it("saves scores during the game once confirmed, putting Command Points back to 4 when the round moves on", async () => {
     const id = await plan2();
     await lockBoth(id);
     const progress = (matt: (number | null)[], kurt: (number | null)[]): PlannedProgress => {
@@ -321,19 +321,19 @@ describe("planned games", () => {
     await expect(savePlannedProgress(db, id, progress([6], []), "league")).rejects.toThrow(/can't be changed/);
     await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
 
-    await setPlannedTrackers(db, id, 1, { command_points: 4 }, "league");
+    await setPlannedTrackers(db, id, 1, { command_points: 1 }, "league");
     await setPlannedTrackers(db, id, 2, { command_points: 3 }, "league");
     await savePlannedProgress(db, id, progress([6], []), "league");
     let row = (await fetchPlannedGame(db, id))!;
     expect(battleRound(plannedProgress(row))).toEqual({ complete: false, round: 1, half: "bottom" });
-    expect(row.seats.map((s) => s.trackers.command_points)).toEqual([4, 3]);
+    expect(row.seats.map((s) => s.trackers.command_points)).toEqual([1, 3]);
 
     // Kurt scores 0, which completes the round.
     await savePlannedProgress(db, id, progress([6], [0]), "league");
     row = (await fetchPlannedGame(db, id))!;
     expect(row.seats[1].rounds[0].objectives).toBe(0);
     expect(battleRound(plannedProgress(row))).toEqual({ complete: false, round: 2, half: "top" });
-    expect(row.seats.map((s) => s.trackers.command_points)).toEqual([0, 0]);
+    expect(row.seats.map((s) => s.trackers.command_points)).toEqual([4, 4]);
 
     await expect(savePlannedProgress(db, id, { ...progress([6], [0]), firstPlayerId: 999999 }, "league")).rejects.toThrow(/first player/);
     const audits = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `planned_game:${id}`));
@@ -346,6 +346,10 @@ describe("planned games", () => {
     const id = await plan2();
     await expect(setPlannedTrackers(db, id, 1, { command_points: 2 }, "league")).rejects.toThrow(/locked first/);
     await lockBoth(id);
+    // A 960-point list in a 1000-point game has 40 spare, so it starts on 4.
+    const start = plannedGameView((await fetchPlannedGame(db, id))!, new Map());
+    expect(start.progress?.seats.map((s) => s.trackers)).toEqual([{ command_points: 4 }, { command_points: 4 }]);
+    expect(await setPlannedTrackers(db, id, 1, { fury_level: 3 }, "league")).toEqual({ command_points: 4 });
     expect(await setPlannedTrackers(db, id, 1, { command_points: 9, fury_level: 3 }, "league")).toEqual({ command_points: 5 });
     expect(await setPlannedTrackers(db, id, 2, { command_points: -2 }, "league")).toEqual({ command_points: 0 });
     // Before the reveal nothing is shown, after it the counters are.
@@ -355,6 +359,14 @@ describe("planned games", () => {
     const cleared = (await fetchPlannedGame(db, id))!;
     expect(cleared.seats.every((s) => Object.keys(s.trackers).length === 0 && s.rounds.every((r) => r.objectives === null))).toBe(true);
     expect(plannedGameView(cleared, new Map()).progress).toBeNull();
+  });
+
+  it("starts Command Points at 5 when a list leaves 50 points or more spare", async () => {
+    const id = await plan2(2000);
+    await lockSeat(db, id, 1, { listText: LIST.replace("960/1000", "960/2000"), cardIds: [] }, "league");
+    await lockSeat(db, id, 2, { listText: LIST.replace("960/1000", "1960/2000").replace("Vengorian Lord (220)", "Vengorian Lord (1220)"), cardIds: [] }, "league");
+    const view = plannedGameView((await fetchPlannedGame(db, id))!, new Map());
+    expect(view.progress?.seats.map((s) => s.trackers.command_points)).toEqual([5, 4]);
   });
 
   it("cancels, and an admin can clear the lists and players keeping only the date", async () => {
