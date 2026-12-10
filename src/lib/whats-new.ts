@@ -23,6 +23,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-09-2",
+    title: "In-game mode",
+    items: [
+      {
+        title: "Both lists on one screen",
+        text: "Once both lists are locked, open In-game mode from the planned game. It shows both armies with their tactics, and keeps the screen awake for a propped-up tablet or phone.",
+      },
+      {
+        title: "Ask about a unit",
+        text: "Tap the microphone and ask something like \u201cWhat's the ward save on the Deathrattle Skeletons?\u201d, or type it. Answers come from each unit's warscroll data, and the unit is highlighted. Ask with the league code.",
+      },
+    ],
+  },
+  {
     id: "2026-12-09",
     title: "Victories, tactic levels and drops",
     items: [

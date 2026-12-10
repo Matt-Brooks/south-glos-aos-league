@@ -197,6 +197,59 @@ test("one phone can lock both lists, and an admin can clear them keeping the dat
   await expect(page.getByText("This game was cancelled.")).toBeVisible();
 });
 
+test("in-game mode shows both lists and answers unit questions", { tag: "@mutates" }, async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await signIn(page);
+  await setCode(page);
+  await page.goto("/aos/upcoming/new");
+  await page.getByLabel("Date").fill("2026-03-10");
+  await page.getByRole("combobox", { name: "Player 1 (optional)" }).selectOption({ label: "Matt" });
+  await page.getByRole("combobox", { name: "Player 2 (optional)" }).selectOption({ label: "Thom" });
+  await page.getByRole("button", { name: "Plan the game" }).click();
+  await expect(page).toHaveURL(/\/aos\/upcoming\/\d+$/);
+  const path = new URL(page.url()).pathname;
+
+  // Before the reveal there's nothing to show.
+  await page.goto(`${path}/live`);
+  await expect(page.getByTestId("live-waiting")).toBeVisible();
+  await page.goto(path);
+
+  // The test unit data has the Vampire Lord, but not Deathrattle Skeletons.
+  const list = LIST.replace("960/1000", "960/2000").replace("Vengorian Lord (220)", "Vampire Lord on Nightmare Steed (190)");
+  await lockList(page, 1, "Matt", list);
+  await lockList(page, 2, "Thom", list);
+  await page.getByTestId("in-game-mode").click();
+  await expect(page).toHaveURL(new RegExp(`${path}/live$`));
+  await expect(page.getByTestId("live-seat-1")).toContainText("Radukar the Beast");
+  await expect(page.getByTestId("live-seat-2")).toContainText("Intercept and Recover");
+
+  const bar = page.getByTestId("ask-bar");
+  await bar.getByRole("textbox", { name: "Question" }).fill("what's the save on the vampire lord");
+  await bar.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByTestId("ask-answer")).toHaveText("Vampire Lord on Nightmare Steed: Save 4+.");
+  const highlighted = page.locator('[data-testid="live-unit"][data-highlighted="true"]');
+  await expect(highlighted).toHaveCount(2);
+  await expect(highlighted.first()).toContainText("Test Blade");
+
+  // No data means no guess.
+  await bar.getByRole("textbox", { name: "Question" }).fill("ward save on matt's deathrattle skellies");
+  await bar.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByTestId("ask-answer")).toHaveText("There's no unit data for Deathrattle Skeletons yet, so I can't answer that.");
+
+  // Anyone can look, but asking needs the league code.
+  const other = await phone(browser);
+  await other.goto(`${path}/live`);
+  await expect(other.getByTestId("live-seat-1")).toContainText("Radukar the Beast");
+  await expect(other.getByTestId("ask-bar")).toHaveCount(0);
+  await enterCode(other);
+  await expect(other.getByTestId("ask-bar")).toBeVisible();
+
+  await page.goto(path);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Cancel game" }).click();
+  await expect(page.getByText("This game was cancelled.")).toBeVisible();
+});
+
 test("planned games are Age of Sigmar only", async ({ request }) => {
   expect((await request.get("/spearhead/upcoming/new")).status()).toBe(404);
   expect((await request.get("/aos/upcoming/999999")).status()).toBe(404);

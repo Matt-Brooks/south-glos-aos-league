@@ -16,6 +16,8 @@ import { isAdmin } from "./session";
 export const CODE_ATTEMPTS = 8;
 /** League-code changes allowed per client in 15 minutes. */
 export const WRITES_PER_WINDOW = 60;
+/** In-game questions allowed per client in 15 minutes. */
+export const ASKS_PER_WINDOW = 60;
 
 export class LeagueAccessError extends Error {}
 
@@ -44,6 +46,21 @@ export async function requireLeagueAccess(): Promise<LeagueAccess> {
   const ip = await clientIp();
   const allowed = await withDb((db) => allowWithinLimit(db, purposeKey("write", ip, secret), WRITES_PER_WINDOW));
   if (!allowed) throw new LeagueAccessError("Too many changes. Try again in 15 minutes.");
+  return access;
+}
+
+/**
+ * In-game questions need the league code too, with their own limit, so an
+ * answerer that costs money per question can replace the free one safely.
+ */
+export async function requireLeagueAsk(): Promise<LeagueAccess> {
+  await assertSameOrigin();
+  const access = await leagueAccess();
+  if (!canChange(access)) throw new LeagueAccessError("Enter the league code first.");
+  const secret = process.env.SESSION_SECRET ?? "";
+  const ip = await clientIp();
+  const allowed = await withDb((db) => allowWithinLimit(db, purposeKey("ask", ip, secret), ASKS_PER_WINDOW));
+  if (!allowed) throw new LeagueAccessError("Too many questions. Try again in 15 minutes.");
   return access;
 }
 

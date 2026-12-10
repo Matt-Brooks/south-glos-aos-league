@@ -188,6 +188,22 @@ export default async function PlannedGamePage({ params }: { params: Promise<{ ga
 
       {revealed && (
         <>
+          {live && (
+            <Link
+              href={`${pagePath}/live`}
+              data-testid="in-game-mode"
+              className="plate plate-hover flex min-h-14 items-center justify-between gap-3 p-card"
+            >
+              <span>
+                <span className="block font-display text-heading font-semibold">In-game mode</span>
+                <span className="block text-sm text-muted">
+                  Both lists on one screen for a propped-up tablet. Ask about any unit by voice or by typing.
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-heading">→</span>
+            </Link>
+          )}
+
           <section className="space-y-3" data-testid="planned-tactics">
             <h2 className="section-title">Battle tactics</h2>
             <div className="grid gap-4 md:grid-cols-2">

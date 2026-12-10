@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { withDb } from "@/db";
 import { ROUND_NUMBERS, type RoundInput, type ScoringMode } from "@/lib/admin/game-input";
-import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, leagueAccess } from "@/lib/league-access";
+import { MAX_QUESTION_LENGTH, answerer, type AskAnswer } from "@/lib/ask";
+import { loadLiveTable } from "@/lib/ask/context";
+import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, requireLeagueAsk, leagueAccess } from "@/lib/league-access";
 import type { SeatCheck } from "@/lib/planned/seat-check";
 import {
   PlannedError,
@@ -218,4 +220,28 @@ export async function completePlannedAction(id: unknown, scores: unknown): Promi
   const result = await guarded(async () => ({ gameId: await withDb((db) => completePlannedGame(db, plannedId, parsed, WHO)) }), plannedId);
   if (result.ok) revalidatePath("/", "layout");
   return result;
+}
+
+/**
+ * Answers an in-game question from the units on a revealed table. It changes
+ * nothing, so there's no audit row, and neither the question nor a list is logged.
+ */
+export async function askTableAction(id: unknown, question: unknown): Promise<PlannedResult<{ answer: AskAnswer }>> {
+  const plannedId = positive(id);
+  const asked = typeof question === "string" ? question.trim() : null;
+  if (!plannedId || asked === null) return { ok: false, error: "That question couldn't be read." };
+  if (asked.length > MAX_QUESTION_LENGTH) return { ok: false, error: "That question is too long." };
+  try {
+    await requireLeagueAsk();
+    const live = await loadLiveTable(plannedId);
+    if (!live) return { ok: false, error: "Both lists need to be locked first." };
+    return { ok: true, answer: await answerer().answer(asked, live.table) };
+  } catch (error) {
+    if (error instanceof LeagueAccessError) {
+      const access = await leagueAccess();
+      return { ok: false, error: error.message, needsCode: access === "none" };
+    }
+    console.error("In-game question failed");
+    return { ok: false, error: "That didn't work. Try again." };
+  }
 }
