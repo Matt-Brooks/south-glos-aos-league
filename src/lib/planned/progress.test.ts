@@ -11,6 +11,7 @@ import {
   roundAdvanced,
   roundScored,
   seatScore,
+  roundStartTrackers,
   startingCommandPoints,
   type PlannedProgress,
 } from "./progress";
@@ -90,7 +91,19 @@ describe("roundAdvanced", () => {
 
 describe("trackers", () => {
   const fury = { key: "fury_level", name: "Fury Level", min: 0, max: 7 };
-  const rage = { key: "rage_dice", name: "Rage Dice", min: 0, max: null };
+  const rage = { key: "rage_dice", name: "Rage Dice", min: 0, max: null, roundStartFrom: "fury_level" };
+
+  it("starts a new round with 4 Command Points, Fury kept and Rage Dice equal to the Fury Level", () => {
+    const defs = gameTrackers("2026-27");
+    expect(roundStartTrackers(defs, { command_points: 1, fury_level: 6, rage_dice: 11 })).toEqual({
+      command_points: 4,
+      fury_level: 6,
+      rage_dice: 6,
+    });
+    expect(roundStartTrackers(defs, { command_points: 0 })).toEqual({ command_points: 4, rage_dice: 0 });
+    // 2025-26 has no Fury or Rage, so only Command Points change.
+    expect(roundStartTrackers(gameTrackers("2025-26"), { command_points: 2 })).toEqual({ command_points: 4 });
+  });
 
   it("starts Command Points at 4, or 5 with at least 50 points spare", () => {
     expect(startingCommandPoints(2000, 2000)).toBe(4);

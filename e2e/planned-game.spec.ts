@@ -420,7 +420,8 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   await expect(round).toHaveText("Battle round 1 · Bottom");
   await expect(page.getByTestId("score-card-1")).toContainText("8");
 
-  // Thom scores 0, which still counts: round 2 starts and both players have 4 Command Points.
+  // Thom scores 0, which still counts: round 2 starts, both players have 4 Command Points,
+  // Fury Level carries over and Rage Dice start the round equal to it.
   await round.click();
   sheet = page.getByTestId("round-sheet");
   await sheet.getByRole("button", { name: "Score round 1 for Thom" }).click();
@@ -430,6 +431,8 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   await expect(counter(1, "command_points").locator("output")).toHaveText("4");
   await expect(counter(2, "command_points").locator("output")).toHaveText("4");
   await expect(counter(2, "fury_level").locator("output")).toHaveText("2");
+  await expect(counter(2, "rage_dice").locator("output")).toHaveText("2");
+  await expect(counter(1, "rage_dice").locator("output")).toHaveText("0");
 
   // The score page carries on from the same scores, and saves progress back.
   await page.goto(`${path}/score`);
