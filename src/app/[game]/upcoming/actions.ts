@@ -6,7 +6,7 @@ import { withDb } from "@/db";
 import { ROUND_NUMBERS, type RoundInput, type ScoringMode } from "@/lib/admin/game-input";
 import { MAX_QUESTION_LENGTH, answerer, type AskAnswer } from "@/lib/ask";
 import { loadLiveTable } from "@/lib/ask/context";
-import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, requireLeagueAsk, leagueAccess } from "@/lib/league-access";
+import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, requireLeagueAsk, requireLeagueTrack, leagueAccess } from "@/lib/league-access";
 import type { SeatCheck } from "@/lib/planned/seat-check";
 import {
   PlannedError,
@@ -16,13 +16,17 @@ import {
   completePlannedGame,
   confirmPlannedGame,
   createPlannedGame,
+  fetchPlannedGame,
   lockSeat,
+  savePlannedProgress,
+  setPlannedTrackers,
   setSeatPlayer,
   unlockSeat,
   updatePlannedDetails,
   type PlannedScores,
 } from "@/lib/planned/store";
-import { seatCookie } from "@/lib/planned/view";
+import type { PlannedProgress } from "@/lib/planned/progress";
+import { plannedGameView, seatCookie, type PlannedProgressView } from "@/lib/planned/view";
 import { refreshPublicData } from "@/lib/public-data";
 
 export type PlannedResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; needsCode?: boolean };
@@ -220,6 +224,62 @@ export async function completePlannedAction(id: unknown, scores: unknown): Promi
   const result = await guarded(async () => ({ gameId: await withDb((db) => completePlannedGame(db, plannedId, parsed, WHO)) }), plannedId);
   if (result.ok) revalidatePath("/", "layout");
   return result;
+}
+
+/** Saves the scores entered so far, from in-game mode or the score page. */
+export async function saveProgressAction(id: unknown, progress: unknown): Promise<PlannedResult> {
+  const plannedId = positive(id);
+  const parsed = parseScores(progress);
+  if (!plannedId || !parsed || parsed.scoring === "manual") return { ok: false, error: "Those scores couldn't be read." };
+  const saved: PlannedProgress = {
+    scoring: parsed.scoring,
+    firstPlayerId: parsed.firstPlayerId,
+    seats: parsed.seats.map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored })) as PlannedProgress["seats"],
+  };
+  return guarded(async () => {
+    await withDb((db) => savePlannedProgress(db, plannedId, saved, WHO));
+    return {};
+  }, plannedId);
+}
+
+/** Sets one player's in-game counters. Values are absolute, so repeating a save is harmless. */
+export async function setTrackersAction(
+  id: unknown,
+  seat: unknown,
+  values: unknown,
+): Promise<PlannedResult<{ trackers: Record<string, number> }>> {
+  const plannedId = positive(id);
+  const seatNumber = seat === 1 || seat === 2 ? seat : null;
+  const raw = values && typeof values === "object" && !Array.isArray(values) ? (values as Record<string, unknown>) : null;
+  if (!plannedId || !seatNumber || !raw || Object.keys(raw).length > 10) return { ok: false, error: "That change couldn't be read." };
+  const clean = Object.fromEntries(Object.entries(raw).filter(([, value]) => typeof value === "number" && Number.isFinite(value)));
+  try {
+    await requireLeagueTrack();
+    const trackers = await withDb((db) => setPlannedTrackers(db, plannedId, seatNumber, clean, WHO));
+    refreshPublicData();
+    return { ok: true, trackers };
+  } catch (error) {
+    if (error instanceof LeagueAccessError) {
+      const access = await leagueAccess();
+      return { ok: false, error: error.message, needsCode: access === "none" };
+    }
+    if (error instanceof PlannedError) return { ok: false, error: error.message };
+    console.error("Counter change failed");
+    return { ok: false, error: "That didn't save. Try again." };
+  }
+}
+
+/**
+ * The scores and counters saved so far, for in-game mode to stay in step with
+ * other devices. Read-only, open like the page, and empty until the reveal.
+ */
+export async function liveProgressAction(id: unknown): Promise<PlannedResult<{ progress: PlannedProgressView; status: string }>> {
+  const plannedId = positive(id);
+  if (!plannedId) return { ok: false, error: "That game couldn't be found." };
+  const row = await withDb((db) => fetchPlannedGame(db, plannedId));
+  const view = row ? plannedGameView(row, new Map()) : null;
+  if (!view?.progress) return { ok: false, error: "Both lists need to be locked first." };
+  return { ok: true, progress: view.progress, status: view.status };
 }
 
 /**

@@ -4,21 +4,34 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { FactionName } from "@/components/ui/badge";
 import type { AskAnswer, TableUnit } from "@/lib/ask/types";
+import { battleRound, type TrackerDef } from "@/lib/planned/progress";
+import type { PlannedProgressView } from "@/lib/planned/view";
 import type { TacticCardView } from "@/lib/reference/queries";
+import { FinishSheet, RoundSheet, type ScoreSeat } from "./round-sheet";
+import { Scoreboard } from "./scoreboard";
 import { TacticSheet, UnitSheet } from "./sheet";
+import { useLiveProgress } from "./use-live-progress";
 import { UnitTile } from "./unit-tile";
 import { useWakeLock } from "./use-wake-lock";
 import { VoiceButton } from "./voice-button";
 
 export interface LiveSeatProps {
   seat: 1 | 2;
+  playerId: number | null;
   player: string | null;
   faction: string | null;
   colour: string;
   cards: TacticCardView[];
 }
 
-type Open = { kind: "unit"; key: string } | { kind: "tactic"; seat: 1 | 2; cardId: number } | null;
+type Open =
+  | { kind: "unit"; key: string }
+  | { kind: "tactic"; seat: 1 | 2; cardId: number }
+  | { kind: "scores" }
+  | { kind: "finish" }
+  | null;
+
+export type LiveView = "scores" | "units";
 
 function CloseIcon() {
   return (
@@ -113,6 +126,10 @@ export function LiveTable({
   units,
   asOf,
   canAsk,
+  initialView,
+  initialProgress,
+  status: initialStatus,
+  trackers: trackerDefs,
 }: {
   plannedId: number;
   exitHref: string;
@@ -127,9 +144,30 @@ export function LiveTable({
   seats: LiveSeatProps[];
   units: TableUnit[];
   asOf: string;
+  /** The league code (or an admin session) is present, so scores and counters can change. */
   canAsk: boolean;
+  initialView: LiveView;
+  initialProgress: PlannedProgressView;
+  status: string;
+  trackers: TrackerDef[];
 }) {
   useWakeLock();
+  const [view, setViewState] = useState<LiveView>(initialView);
+  const live = useLiveProgress(plannedId, initialProgress, initialStatus, trackerDefs);
+  const setView = (next: LiveView) => {
+    setViewState(next);
+    // Kept in the address, so a reload stays on the same view.
+    const url = new URL(window.location.href);
+    if (next === "units") url.searchParams.set("view", "units");
+    else url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const scoreSeats: ScoreSeat[] = seats.map((seat) => ({
+    name: seat.player ?? `Player ${seat.seat}`,
+    playerId: seat.playerId,
+    colour: seat.colour,
+    cards: seat.cards.map((card) => card.name),
+  }));
   const router = useRouter();
   const fullscreen = useFullscreen();
   const [activeSeat, setActiveSeat] = useState<1 | 2>(1);
@@ -165,6 +203,7 @@ export function LiveTable({
     setHighlighted(new Set(answer.unitKeys));
     const first = units.find((unit) => unit.key === answer.unitKeys[0]);
     if (!first) return;
+    setView("units");
     setActiveSeat(first.seat);
     if (answer.kind === "answer" && answer.unitKeys.length === 1 && first.card) {
       setOpen({ kind: "unit", key: first.key });
@@ -207,7 +246,27 @@ export function LiveTable({
               <CloseIcon />
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2 px-4 pb-3 lg:hidden md:landscape:hidden" role="group" aria-label="Show army">
+          <div className="grid grid-cols-2 gap-2 px-4 pb-3 sm:mx-auto sm:max-w-md" role="group" aria-label="Show">
+            {(["scores", "units"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setView(option)}
+                aria-pressed={view === option}
+                data-testid={`view-${option}`}
+                className={`min-h-14 rounded-control border-2 px-3 text-lg font-semibold ${
+                  view === option ? "border-ember bg-raised-2 text-foreground" : "border-line bg-surface text-muted"
+                }`}
+              >
+                {option === "scores" ? "Scores" : "Units"}
+              </button>
+            ))}
+          </div>
+          <div
+            className={`grid grid-cols-2 gap-2 px-4 pb-3 lg:hidden md:landscape:hidden ${view === "units" ? "" : "hidden"}`}
+            role="group"
+            aria-label="Show army"
+          >
             {seats.map((seat) => (
               <button
                 key={seat.seat}
@@ -228,7 +287,21 @@ export function LiveTable({
 
         <div className="space-y-6 px-4 pt-4 pb-40">
           {notice}
-          <div className="grid gap-6 lg:grid-cols-2 md:landscape:grid-cols-2">
+          {view === "scores" && (
+            <Scoreboard
+              progress={live.progress}
+              status={live.status}
+              seats={scoreSeats}
+              defs={trackerDefs}
+              canChange={canAsk}
+              onTracker={live.setTracker}
+              onOpenScores={() => setOpen({ kind: "scores" })}
+              onFinish={() => setOpen({ kind: "finish" })}
+              onSeeLists={() => setView("units")}
+              error={live.error}
+            />
+          )}
+          <div className={`grid gap-6 lg:grid-cols-2 md:landscape:grid-cols-2 ${view === "units" ? "" : "hidden"}`}>
             {seats.map((seat) => (
               <section
                 key={seat.seat}
@@ -261,6 +334,27 @@ export function LiveTable({
 
       {openUnit && <UnitSheet unit={openUnit} asOf={asOf} onClose={() => setOpen(null)} />}
       {openCard && <TacticSheet card={openCard} player={tacticSeat?.player ?? null} onClose={() => setOpen(null)} />}
+      {open?.kind === "scores" && (
+        <RoundSheet
+          plannedId={plannedId}
+          gamePath={exitHref}
+          status={live.status}
+          progress={live.progress}
+          seats={scoreSeats}
+          startRound={(() => {
+            const round = battleRound(live.progress);
+            return round.complete ? 5 : round.round;
+          })()}
+          onSaved={(progress) => {
+            live.setProgress(progress);
+            void live.refresh();
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open?.kind === "finish" && (
+        <FinishSheet plannedId={plannedId} progress={live.progress} seats={scoreSeats} onClose={() => setOpen(null)} />
+      )}
       {canAsk && <VoiceButton plannedId={plannedId} onAnswer={onAnswer} />}
     </div>
   );

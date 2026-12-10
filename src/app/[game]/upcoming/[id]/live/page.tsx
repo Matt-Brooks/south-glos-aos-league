@@ -11,12 +11,19 @@ import { formatDate } from "@/lib/format";
 import { requireAos } from "@/lib/game-route";
 import { canChange, leagueAccess } from "@/lib/league-access";
 import { fetchPlannedGame } from "@/lib/planned/store";
+import { gameTrackers } from "@/lib/planned/trackers";
 import { fetchCardViews } from "@/lib/reference/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "In-game mode", robots: { index: false } };
 
-export default async function LiveGamePage({ params }: { params: Promise<{ game: string; id: string }> }) {
+export default async function LiveGamePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ game: string; id: string }>;
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
   await requireAos(params);
   const { id: rawId } = await params;
   if (!/^\d{1,9}$/.test(rawId)) notFound();
@@ -51,6 +58,10 @@ export default async function LiveGamePage({ params }: { params: Promise<{ game:
     <LiveTable
       plannedId={id}
       exitHref={pagePath}
+      initialView={(await searchParams).view === "units" ? "units" : "scores"}
+      initialProgress={view.progress!}
+      status={view.status}
+      trackers={gameTrackers(view.handbookYear)}
       title={title}
       summary={summary}
       canAsk={canAsk}
@@ -78,6 +89,7 @@ export default async function LiveGamePage({ params }: { params: Promise<{ game:
       }
       seats={seats.map((seat) => ({
         seat: seat.seat,
+        playerId: view.seats.find((s) => s.seat === seat.seat)?.playerId ?? null,
         player: seat.player,
         faction: seat.faction,
         colour: factionColour(seat.faction),

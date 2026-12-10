@@ -27,12 +27,15 @@ import {
   fetchPlannedGame,
   fetchPlannerPlayers,
   lockSeat,
+  savePlannedProgress,
+  setPlannedTrackers,
   unlockSeat,
   updatePlannedDetails,
   type PlannedScores,
 } from "./store";
+import { battleRound, type PlannedProgress } from "./progress";
 import { plannedShareText, whatsAppHref } from "./share";
-import { hashToken, plannedGameView, tokenMatches } from "./view";
+import { hashToken, plannedGameView, plannedProgress, tokenMatches } from "./view";
 
 const LIST = `Planned Test 960/1000 pts
 Soulblight Gravelords
@@ -303,6 +306,55 @@ describe("planned games", () => {
     expect((await fetchPlannedGame(db, id))!).toMatchObject({ status: "completed", gameId });
     expect(await fetchActivePlannedId(db)).toBeNull();
     expect((await fetchUncheckedPlannedGames(db)).map((g) => g.id)).toContain(gameId);
+  });
+
+  it("saves scores during the game once confirmed, resetting Command Points when the round moves on", async () => {
+    const id = await plan2();
+    await lockBoth(id);
+    const progress = (matt: (number | null)[], kurt: (number | null)[]): PlannedProgress => {
+      const seat = (values: (number | null)[]) => ({
+        rounds: emptyRounds().map((round, i) => ({ ...round, objectives: values[i] ?? null })),
+        tacticsScored: [],
+      });
+      return { scoring: "split", firstPlayerId: null, seats: [seat(matt), seat(kurt)] };
+    };
+    await expect(savePlannedProgress(db, id, progress([6], []), "league")).rejects.toThrow(/can't be changed/);
+    await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
+
+    await setPlannedTrackers(db, id, 1, { command_points: 4 }, "league");
+    await setPlannedTrackers(db, id, 2, { command_points: 3 }, "league");
+    await savePlannedProgress(db, id, progress([6], []), "league");
+    let row = (await fetchPlannedGame(db, id))!;
+    expect(battleRound(plannedProgress(row))).toEqual({ complete: false, round: 1, half: "bottom" });
+    expect(row.seats.map((s) => s.trackers.command_points)).toEqual([4, 3]);
+
+    // Kurt scores 0, which completes the round.
+    await savePlannedProgress(db, id, progress([6], [0]), "league");
+    row = (await fetchPlannedGame(db, id))!;
+    expect(row.seats[1].rounds[0].objectives).toBe(0);
+    expect(battleRound(plannedProgress(row))).toEqual({ complete: false, round: 2, half: "top" });
+    expect(row.seats.map((s) => s.trackers.command_points)).toEqual([0, 0]);
+
+    await expect(savePlannedProgress(db, id, { ...progress([6], [0]), firstPlayerId: 999999 }, "league")).rejects.toThrow(/first player/);
+    const audits = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `planned_game:${id}`));
+    const saves = audits.filter((a) => a.action === "save_planned_progress");
+    expect(saves.map((a) => (a.after as { round: string }).round)).toEqual(["Battle round 1 · Bottom", "Battle round 2 · Top"]);
+    expect(JSON.stringify(audits)).not.toContain("Radukar");
+  });
+
+  it("keeps counters within their limits, only for the game's handbook, from the reveal", async () => {
+    const id = await plan2();
+    await expect(setPlannedTrackers(db, id, 1, { command_points: 2 }, "league")).rejects.toThrow(/locked first/);
+    await lockBoth(id);
+    expect(await setPlannedTrackers(db, id, 1, { command_points: 9, fury_level: 3 }, "league")).toEqual({ command_points: 5 });
+    expect(await setPlannedTrackers(db, id, 2, { command_points: -2 }, "league")).toEqual({ command_points: 0 });
+    // Before the reveal nothing is shown, after it the counters are.
+    const view = plannedGameView((await fetchPlannedGame(db, id))!, new Map());
+    expect(view.progress?.seats.map((s) => s.trackers)).toEqual([{ command_points: 5 }, { command_points: 0 }]);
+    await clearPlannedLists(db, id, "admin");
+    const cleared = (await fetchPlannedGame(db, id))!;
+    expect(cleared.seats.every((s) => Object.keys(s.trackers).length === 0 && s.rounds.every((r) => r.objectives === null))).toBe(true);
+    expect(plannedGameView(cleared, new Map()).progress).toBeNull();
   });
 
   it("cancels, and an admin can clear the lists and players keeping only the date", async () => {

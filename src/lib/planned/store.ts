@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import type { AppDb } from "../../db";
 import * as schema from "../../db/schema";
-import { POINTS_LEVELS, isRealDate, type GameInput, type RoundInput, type ScoringMode } from "../admin/game-input";
+import { POINTS_LEVELS, emptyRounds, isRealDate, type GameInput, type RoundInput, type ScoringMode } from "../admin/game-input";
 import { AdminInputError, saveGame } from "../admin/game-store";
 import { parseList } from "../list-parser";
 import { fetchReferenceOptions } from "../reference/queries";
 import { defaultHandbookYear } from "../reference/resolve";
+import { battleRound, cleanTrackers, describeRound, roundAdvanced, type PlannedProgress } from "./progress";
 import { checkSeatList, type SeatCheck } from "./seat-check";
+import { gameTrackers } from "./trackers";
 import {
   hashToken,
   isActive,
@@ -43,6 +45,8 @@ async function loadRow(db: Tx | AppDb, id: number, lock = false): Promise<Planne
       status: plannedGames.status,
       gameId: plannedGames.gameId,
       draftId: plannedGames.draftId,
+      scoring: plannedGames.scoring,
+      firstPlayerId: plannedGames.firstPlayerId,
     })
     .from(plannedGames)
     .leftJoin(battleplans, eq(plannedGames.battleplanId, battleplans.id))
@@ -62,13 +66,16 @@ async function loadRow(db: Tx | AppDb, id: number, lock = false): Promise<Planne
       tacticCard2Id: plannedGameSeats.tacticCard2Id,
       lockTokenHash: plannedGameSeats.lockTokenHash,
       lockedAt: plannedGameSeats.lockedAt,
+      rounds: plannedGameSeats.rounds,
+      tacticsScored: plannedGameSeats.tacticsScored,
+      trackers: plannedGameSeats.trackers,
     })
     .from(plannedGameSeats)
     .leftJoin(players, eq(plannedGameSeats.playerId, players.id))
     .leftJoin(factions, eq(plannedGameSeats.factionId, factions.id))
     .where(eq(plannedGameSeats.plannedGameId, id))
     .orderBy(asc(plannedGameSeats.seat));
-  return { ...game, status: game.status as PlannedStatus, seats };
+  return { ...game, status: game.status as PlannedStatus, scoring: game.scoring as ScoringMode, seats };
 }
 
 /** The whole row, list text included. Pages must pass it through `plannedGameView`. */
@@ -369,8 +376,12 @@ const clearSeat = (tx: Tx, seatId: number, withPlayer = true) =>
       tacticCard2Id: null,
       lockTokenHash: null,
       lockedAt: null,
+      ...emptySeatScores(),
     })
     .where(eq(plannedGameSeats.id, seatId));
+
+/** A seat's saved scores and counters, emptied. */
+const emptySeatScores = () => ({ rounds: emptyRounds(), tacticsScored: [], trackers: {} });
 
 /** Chooses the battleplan and confirms the game, once both lists are revealed. */
 export async function confirmPlannedGame(db: AppDb, id: number, battleplanId: number, who: string): Promise<void> {
@@ -410,7 +421,7 @@ export async function clearPlannedLists(db: AppDb, id: number, who: string): Pro
     for (const seat of row.seats) await clearSeat(tx, seat.id);
     await tx
       .update(plannedGames)
-      .set({ battleplanId: null, pointsLevel: DEFAULT_POINTS, status: "open", updatedAt: new Date() })
+      .set({ battleplanId: null, pointsLevel: DEFAULT_POINTS, status: "open", scoring: "split", firstPlayerId: null, updatedAt: new Date() })
       .where(eq(plannedGames.id, id));
     await audit(tx, who, "clear_planned_lists", id, { status: "open", pointsLevel: DEFAULT_POINTS }, {
       status: row.status,
@@ -418,6 +429,67 @@ export async function clearPlannedLists(db: AppDb, id: number, who: string): Pro
       players: row.seats.map((seat) => seat.player),
       battleplan: row.battleplan,
     });
+  });
+}
+
+/**
+ * Saves the scores entered so far, once the battleplan is confirmed. When the
+ * battle round moves on, both players' Command Points go back to 0.
+ */
+export async function savePlannedProgress(db: AppDb, id: number, progress: PlannedProgress, who: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const row = await forChange(tx, id, ["confirmed"]);
+    const playerIds = row.seats.map((seat) => seat.playerId);
+    if (progress.firstPlayerId !== null && !playerIds.includes(progress.firstPlayerId)) {
+      throw new PlannedError("The first player must be one of this game's players.");
+    }
+    const before = battleRound({ scoring: row.scoring, seats: row.seats });
+    const after = battleRound(progress);
+    const resetCommand = roundAdvanced(before, after);
+    await tx
+      .update(plannedGames)
+      .set({ scoring: progress.scoring, firstPlayerId: progress.firstPlayerId, updatedAt: new Date() })
+      .where(eq(plannedGames.id, id));
+    for (const [index, seat] of row.seats.entries()) {
+      const saved = progress.seats[index];
+      await tx
+        .update(plannedGameSeats)
+        .set({
+          rounds: saved.rounds,
+          tacticsScored: saved.tacticsScored,
+          ...(resetCommand ? { trackers: { ...seat.trackers, command_points: 0 } } : {}),
+        })
+        .where(eq(plannedGameSeats.id, seat.id));
+    }
+    await audit(tx, who, "save_planned_progress", id, {
+      round: describeRound(after),
+      scoring: progress.scoring,
+      ...(resetCommand ? { commandPointsReset: true } : {}),
+    }, { round: describeRound(before) });
+  });
+}
+
+/**
+ * Sets one player's in-game counters, such as Command Points, from the reveal
+ * until the game is scored. Values are kept within each counter's limits, and
+ * counters the game's handbook doesn't have are dropped.
+ */
+export async function setPlannedTrackers(
+  db: AppDb,
+  id: number,
+  seatNumber: number,
+  values: Record<string, unknown>,
+  who: string,
+): Promise<Record<string, number>> {
+  return db.transaction(async (tx) => {
+    const row = await forChange(tx, id, ["open", "confirmed"]);
+    if (!isRevealed(row)) throw new PlannedError("Both lists need to be locked first.");
+    const seat = row.seats.find((s) => s.seat === seatNumber);
+    if (!seat) throw new PlannedError("That seat doesn't exist.");
+    const trackers = cleanTrackers(gameTrackers(row.handbookYear), { ...seat.trackers, ...values });
+    await tx.update(plannedGameSeats).set({ trackers }).where(eq(plannedGameSeats.id, seat.id));
+    await audit(tx, who, "set_planned_trackers", id, { seat: seatNumber, trackers }, { seat: seatNumber, trackers: seat.trackers });
+    return trackers;
   });
 }
 

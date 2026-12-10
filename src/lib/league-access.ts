@@ -18,6 +18,8 @@ export const CODE_ATTEMPTS = 8;
 export const WRITES_PER_WINDOW = 60;
 /** In-game questions allowed per client in 15 minutes. */
 export const ASKS_PER_WINDOW = 60;
+/** In-game counter saves (Command Points and the like) allowed per client in 15 minutes. */
+export const TRACKS_PER_WINDOW = 300;
 
 export class LeagueAccessError extends Error {}
 
@@ -61,6 +63,21 @@ export async function requireLeagueAsk(): Promise<LeagueAccess> {
   const ip = await clientIp();
   const allowed = await withDb((db) => allowWithinLimit(db, purposeKey("ask", ip, secret), ASKS_PER_WINDOW));
   if (!allowed) throw new LeagueAccessError("Too many questions. Try again in 15 minutes.");
+  return access;
+}
+
+/**
+ * In-game counters change many times a game, so they have their own, larger
+ * limit and don't use up the one for planning changes.
+ */
+export async function requireLeagueTrack(): Promise<LeagueAccess> {
+  await assertSameOrigin();
+  const access = await leagueAccess();
+  if (!canChange(access)) throw new LeagueAccessError("Enter the league code first.");
+  const secret = process.env.SESSION_SECRET ?? "";
+  const ip = await clientIp();
+  const allowed = await withDb((db) => allowWithinLimit(db, purposeKey("track", ip, secret), TRACKS_PER_WINDOW));
+  if (!allowed) throw new LeagueAccessError("Too many changes. Try again in 15 minutes.");
   return access;
 }
 

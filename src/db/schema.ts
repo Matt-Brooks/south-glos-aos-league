@@ -532,6 +532,9 @@ export const plannedGames = pgTable("planned_games", {
   gameId: integer("game_id").references(() => games.id),
   /** Passed to saveGame, so scoring the same planned game twice creates one game. */
   draftId: text("draft_id").notNull().unique(),
+  /** How the scores saved during the game are recorded: split, totals or manual. */
+  scoring: text("scoring").notNull().default("split"),
+  firstPlayerId: integer("first_player_id").references(() => players.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -558,6 +561,14 @@ export const plannedGameSeats = pgTable(
     /** SHA-256 of the token in the locking phone's cookie. Only that phone can unlock. */
     lockTokenHash: text("lock_token_hash"),
     lockedAt: timestamp("locked_at", { withTimezone: true }),
+    /** Scores saved as the game is played. A blank round is unscored, 0 is scored. */
+    rounds: jsonb("rounds")
+      .$type<{ objectives: number | null; tactics: number | null; total: number | null }[]>()
+      .notNull()
+      .default(sql`'[{"objectives":null,"tactics":null,"total":null},{"objectives":null,"tactics":null,"total":null},{"objectives":null,"tactics":null,"total":null},{"objectives":null,"tactics":null,"total":null},{"objectives":null,"tactics":null,"total":null}]'::jsonb`),
+    tacticsScored: jsonb("tactics_scored").$type<{ tactic: string; round: number }[]>().notNull().default(sql`'[]'::jsonb`),
+    /** In-game counters by key, such as command_points and fury_level. */
+    trackers: jsonb("trackers").$type<Record<string, number>>().notNull().default(sql`'{}'::jsonb`),
   },
   (t) => [
     unique("planned_game_seats_seat_unique").on(t.plannedGameId, t.seat),

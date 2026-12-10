@@ -23,6 +23,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-10-2",
+    title: "Keep score at the table",
+    items: [
+      {
+        title: "A scoreboard in In-game mode",
+        text: "In-game mode now opens on a scoreboard with the battle round and both players' scores. Switch to Units to see the lists. Tap the round or a score to enter that round: objectives with large \u2212 and + buttons, and a tap for each battle tactic scored. A round scored as 0 still counts, so the battle round moves on once both players have scored it.",
+      },
+      {
+        title: "Command Points, Fury and Rage",
+        text: "Each player has large \u2212 and + buttons for their Command Points (0 to 5, back to 0 each new round). In 2026-27 games there are Fury Level (0 to 7) and Rage Dice too. Every phone and tablet at the table sees the same numbers.",
+      },
+      {
+        title: "Pick up where you left off",
+        text: "Scores are saved round by round. The Submit scores page shows them too, and has a Save progress button, so a game can be scored at the table, on the page, or both.",
+      },
+    ],
+  },
+  {
     id: "2026-12-10",
     title: "In-game mode, made for the table",
     items: [

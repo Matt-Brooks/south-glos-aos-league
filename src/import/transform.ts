@@ -80,6 +80,22 @@ function validateReference(reference: RawReference, issues: ValidationIssue[]) {
         fail("reference_tiers", h.season, `Tactic card "${card.name}" needs one Affray, Strike and Domination tactic`);
       }
     }
+    const trackers = h.season_trackers ?? [];
+    for (const key of repeats(trackers.map((t) => t.key))) {
+      fail("reference_duplicate", h.season, `Season tracker "${key}" appears twice`);
+    }
+    for (const tracker of trackers) {
+      const whole = (value: unknown) => typeof value === "number" && Number.isInteger(value) && value >= 0;
+      if (
+        !/^[a-z_]+$/.test(tracker.key) ||
+        tracker.key === "command_points" ||
+        !tracker.name?.trim() ||
+        !whole(tracker.min) ||
+        (tracker.max !== null && (!whole(tracker.max) || tracker.max < tracker.min))
+      ) {
+        fail("reference_tracker", h.season, `Season tracker "${tracker.key}" needs a lower-case key, a name and whole-number limits`);
+      }
+    }
   }
   const planNames = reference.handbooks.flatMap((h) => h.battleplans.map((p) => p.name));
   const cardNames = reference.handbooks.flatMap((h) => h.battle_tactic_cards.map((c) => c.name));

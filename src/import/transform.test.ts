@@ -361,6 +361,29 @@ describe("validation failures", () => {
       .map((i) => i.code);
   };
 
+  it("reads season trackers, which are optional, and flags bad ones", () => {
+    const sources = readSources();
+    const season = (year: string) => sources.reference.handbooks.find((h) => h.season === year)!;
+    expect(season("2026-27").season_trackers?.map((t) => t.key)).toEqual(["fury_level", "rage_dice"]);
+    expect(season("2025-26").season_trackers).toBeUndefined();
+    expect(hasErrors(buildImport(sources))).toBe(false);
+    expect(
+      codesFor((s) => {
+        s.reference.handbooks.find((h) => h.season === "2026-27")!.season_trackers!.push({ key: "fury_level", name: "Again", min: 0, max: 7 });
+      }),
+    ).toContain("reference_duplicate");
+    expect(
+      codesFor((s) => {
+        s.reference.handbooks.find((h) => h.season === "2026-27")!.season_trackers![0].max = -1;
+      }),
+    ).toContain("reference_tracker");
+    expect(
+      codesFor((s) => {
+        s.reference.handbooks[0].season_trackers = [{ key: "command_points", name: "CP", min: 0, max: 5 }];
+      }),
+    ).toContain("reference_tracker");
+  });
+
   it("flags round totals that differ from the final score", () => {
     expect(
       codesFor((s) => {

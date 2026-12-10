@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import type { RoundInput, ScoringMode } from "../admin/game-input";
 
 export type PlannedStatus = "open" | "confirmed" | "completed" | "cancelled";
 
@@ -15,6 +16,9 @@ export interface PlannedSeatRow {
   tacticCard2Id: number | null;
   lockTokenHash: string | null;
   lockedAt: Date | null;
+  rounds: RoundInput[];
+  tacticsScored: { tactic: string; round: number }[];
+  trackers: Record<string, number>;
 }
 
 export interface PlannedGameRow {
@@ -27,7 +31,16 @@ export interface PlannedGameRow {
   status: PlannedStatus;
   gameId: number | null;
   draftId: string;
+  scoring: ScoringMode;
+  firstPlayerId: number | null;
   seats: PlannedSeatRow[];
+}
+
+/** Scores and counters saved during the game. Shown only once both lists are revealed. */
+export interface PlannedProgressView {
+  scoring: ScoringMode;
+  firstPlayerId: number | null;
+  seats: { rounds: RoundInput[]; tacticsScored: { tactic: string; round: number }[]; trackers: Record<string, number> }[];
 }
 
 /** What a page may see of a seat. */
@@ -60,6 +73,8 @@ export interface PlannedGameView {
   revealed: boolean;
   lockedCount: number;
   seats: PlannedSeatView[];
+  /** Null until both lists are revealed. */
+  progress: PlannedProgressView | null;
 }
 
 export const seatCookie = (seatId: number) => `planned_seat_${seatId}`;
@@ -114,6 +129,17 @@ export function plannedGameView(row: PlannedGameRow, tokens: Map<number, string 
               }
             : null,
       })),
+    progress: revealed ? plannedProgress(row) : null,
+  };
+}
+
+export function plannedProgress(row: PlannedGameRow): PlannedProgressView {
+  return {
+    scoring: row.scoring,
+    firstPlayerId: row.firstPlayerId,
+    seats: [...row.seats]
+      .sort((a, b) => a.seat - b.seat)
+      .map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored, trackers: seat.trackers })),
   };
 }
 
