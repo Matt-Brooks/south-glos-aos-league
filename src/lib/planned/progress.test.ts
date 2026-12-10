@@ -11,6 +11,7 @@ import {
   roundAdvanced,
   roundScored,
   seatScore,
+  startingCommandPoints,
   type PlannedProgress,
 } from "./progress";
 import { gameTrackers, seasonTrackers } from "./trackers";
@@ -90,6 +91,14 @@ describe("roundAdvanced", () => {
 describe("trackers", () => {
   const fury = { key: "fury_level", name: "Fury Level", min: 0, max: 7 };
   const rage = { key: "rage_dice", name: "Rage Dice", min: 0, max: null };
+
+  it("starts Command Points at 4, or 5 with at least 50 points spare", () => {
+    expect(startingCommandPoints(2000, 2000)).toBe(4);
+    expect(startingCommandPoints(1951, 2000)).toBe(4);
+    expect(startingCommandPoints(1950, 2000)).toBe(5);
+    expect(startingCommandPoints(960, 1000)).toBe(4);
+    expect(startingCommandPoints(null, 2000)).toBe(4);
+  });
 
   it("keeps Command Points between 0 and 5", () => {
     expect(clampTracker(COMMAND_POINTS, 6)).toBe(5);

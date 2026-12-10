@@ -64,6 +64,21 @@ export interface TrackerDef {
 
 export const COMMAND_POINTS: TrackerDef = { key: "command_points", name: "Command Points", min: 0, max: 5 };
 
+/** Command Points each player has at the start of every battle round. */
+export const ROUND_COMMAND_POINTS = 4;
+/** A list this many points or more under the game's points starts the game with one extra Command Point. */
+export const SPARE_POINTS_FOR_EXTRA_COMMAND_POINT = 50;
+
+/**
+ * Command Points at the start of the game: 4, or 5 when the list leaves at
+ * least 50 points spare (1950 or less in a 2000-point game). A list whose
+ * points can't be read starts at 4.
+ */
+export function startingCommandPoints(listPoints: number | null, pointsLevel: number): number {
+  const spare = listPoints === null ? 0 : pointsLevel - listPoints;
+  return spare >= SPARE_POINTS_FOR_EXTRA_COMMAND_POINT ? ROUND_COMMAND_POINTS + 1 : ROUND_COMMAND_POINTS;
+}
+
 /** A ceiling for counters with no maximum, so a stuck button can't run away. */
 export const TRACKER_SAFETY_MAX = 99;
 

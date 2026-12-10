@@ -7,7 +7,7 @@ import { AdminInputError, saveGame } from "../admin/game-store";
 import { parseList } from "../list-parser";
 import { fetchReferenceOptions } from "../reference/queries";
 import { defaultHandbookYear } from "../reference/resolve";
-import { battleRound, cleanTrackers, describeRound, roundAdvanced, type PlannedProgress } from "./progress";
+import { ROUND_COMMAND_POINTS, battleRound, cleanTrackers, describeRound, roundAdvanced, type PlannedProgress } from "./progress";
 import { checkSeatList, type SeatCheck } from "./seat-check";
 import { gameTrackers } from "./trackers";
 import {
@@ -15,6 +15,7 @@ import {
   isActive,
   isRevealed,
   newLockToken,
+  seatTrackers,
   tokenMatches,
   type PlannedGameRow,
   type PlannedStatus,
@@ -434,7 +435,7 @@ export async function clearPlannedLists(db: AppDb, id: number, who: string): Pro
 
 /**
  * Saves the scores entered so far, once the battleplan is confirmed. When the
- * battle round moves on, both players' Command Points go back to 0.
+ * battle round moves on, both players' Command Points go back to 4.
  */
 export async function savePlannedProgress(db: AppDb, id: number, progress: PlannedProgress, who: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -457,7 +458,7 @@ export async function savePlannedProgress(db: AppDb, id: number, progress: Plann
         .set({
           rounds: saved.rounds,
           tacticsScored: saved.tacticsScored,
-          ...(resetCommand ? { trackers: { ...seat.trackers, command_points: 0 } } : {}),
+          ...(resetCommand ? { trackers: { ...seat.trackers, command_points: ROUND_COMMAND_POINTS } } : {}),
         })
         .where(eq(plannedGameSeats.id, seat.id));
     }
@@ -486,7 +487,7 @@ export async function setPlannedTrackers(
     if (!isRevealed(row)) throw new PlannedError("Both lists need to be locked first.");
     const seat = row.seats.find((s) => s.seat === seatNumber);
     if (!seat) throw new PlannedError("That seat doesn't exist.");
-    const trackers = cleanTrackers(gameTrackers(row.handbookYear), { ...seat.trackers, ...values });
+    const trackers = cleanTrackers(gameTrackers(row.handbookYear), { ...seatTrackers(row, seat), ...values });
     await tx.update(plannedGameSeats).set({ trackers }).where(eq(plannedGameSeats.id, seat.id));
     await audit(tx, who, "set_planned_trackers", id, { seat: seatNumber, trackers }, { seat: seatNumber, trackers: seat.trackers });
     return trackers;
