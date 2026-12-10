@@ -242,7 +242,8 @@ describe("editing imported games", () => {
         [...(await db.select().from(schema.rounds).where(eq(schema.rounds.gameId, game.id)))].sort((a, b) => key(a) - key(b)),
       ).toEqual([...beforeRounds].sort((a, b) => key(a) - key(b)));
     }
-  });
+    // Saves all 99 imported games, which can pass 5 seconds on a CI runner.
+  }, 30_000);
 
   it("keeps game 16's totals-only rounds", async () => {
     const game = await byNumber(16);
