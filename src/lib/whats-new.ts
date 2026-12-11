@@ -23,6 +23,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-11-2",
+    title: "A league logo",
+    items: [
+      {
+        title: "The Prince of Wales Bridge, forged",
+        text: "The league has its own logo: the Severn crossing that lands in South Gloucestershire, with its cables drawn as ember blades and a beacon on the tower. You'll see it in the header, on your browser tab, on your home screen if you add the site to it, and on link previews in WhatsApp.",
+      },
+    ],
+  },
+  {
     id: "2026-12-11",
     title: "The mic understands unit names better",
     items: [
