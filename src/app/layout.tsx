@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Barlow_Condensed, Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import { SiteHeader } from "@/components/site-header";
 import { WhatsNew } from "@/components/whats-new";
@@ -8,18 +7,8 @@ import { WHATS_NEW_COOKIE, unseenRelease } from "@/lib/whats-new";
 import { publicData } from "@/lib/public-data";
 import { isAdmin } from "@/lib/session";
 import { SITE_NAME } from "@/lib/site";
+import { fontVariables } from "./fonts";
 import "./globals.css";
-
-const display = Barlow_Condensed({
-  variable: "--font-barlow-condensed",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
-
-const body = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: {
@@ -46,7 +35,7 @@ export default async function RootLayout({
   // Decided on the server, so a visitor who has seen the latest release gets no flash of it.
   const release = unseenRelease(cookieStore.get(WHATS_NEW_COOKIE)?.value);
   return (
-    <html lang="en-GB" className={`${display.variable} ${body.variable}`}>
+    <html lang="en-GB" className={fontVariables}>
       <body
         className="antialiased"
       >

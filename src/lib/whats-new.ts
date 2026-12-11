@@ -23,6 +23,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-11-3",
+    title: "Games keep going when the signal drops",
+    items: [
+      {
+        title: "Counters wait for the connection",
+        text: "If the tablet loses signal during a game, counter taps stay on screen and a banner says they'll save when the connection is back. They then save by themselves. Round scores that can't be sent stay in the sheet with a message, ready to save again.",
+      },
+      {
+        title: "Clearer missing pages",
+        text: "A link to a game, list, player, faction or planned game that doesn't exist now says which one is missing and where to look instead.",
+      },
+    ],
+  },
+  {
     id: "2026-12-11-2",
     title: "A league logo",
     items: [

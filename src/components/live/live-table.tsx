@@ -283,6 +283,13 @@ export function LiveTable({
               </button>
             ))}
           </div>
+          {live.connection !== "ok" && (
+            <p role="status" data-testid="live-connection" className="border-t border-line bg-raised-2 px-4 py-2 text-center text-sm font-medium text-ember-soft">
+              {live.connection === "unsaved"
+                ? "No connection. Your counter changes are kept on this device and will save when it's back."
+                : "No connection. Changes from other devices will show when it's back."}
+            </p>
+          )}
         </header>
 
         <div className="space-y-6 px-4 pt-4 pb-40">

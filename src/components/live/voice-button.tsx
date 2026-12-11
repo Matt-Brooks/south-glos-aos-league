@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { askTableAction } from "@/app/[game]/upcoming/actions";
 import type { AskAnswer } from "@/lib/ask/types";
 import { READ_ALOUD_KEY, RECOGNITION_GUESSES, guessesFrom, recognitionClass, speak, stopSpeaking, type Recognition } from "./speech";
+import { reach } from "@/lib/planned/reach";
 
 function MicIcon() {
   return (
@@ -70,7 +71,7 @@ export function VoiceButton({ plannedId, onAnswer }: { plannedId: number; onAnsw
     if (!question) return;
     setBubble({ kind: "pending", text: question });
     start(async () => {
-      const result = await askTableAction(plannedId, guesses);
+      const result = await reach(() => askTableAction(plannedId, guesses));
       if (result.ok) {
         setBubble({ kind: "answer", answer: result.answer });
         onAnswer(result.answer);
