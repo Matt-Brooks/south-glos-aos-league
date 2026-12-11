@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { addPlayerAction } from "@/app/[game]/upcoming/actions";
 import { ErrorText, LeagueCodeForm, field, secondary } from "./controls";
+import { reach } from "@/lib/planned/reach";
 
 const NEW_PLAYER = "new";
 
@@ -41,7 +42,7 @@ export function PlayerPicker({
 
   const add = () =>
     start(async () => {
-      const result = await addPlayerAction(name);
+      const result = await reach(() => addPlayerAction(name));
       if (!result.ok) {
         setError(result.error);
         setNeedsCode(!!result.needsCode);

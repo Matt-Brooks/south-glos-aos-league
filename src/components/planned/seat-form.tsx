@@ -8,6 +8,7 @@ import type { SeatCheck } from "@/lib/planned/seat-check";
 import type { ReferenceCard } from "@/lib/reference/resolve";
 import { ErrorText, LeagueCodeForm, field, primary, secondary } from "./controls";
 import { PlayerPicker, type PlannerPlayer } from "./player-picker";
+import { reach } from "@/lib/planned/reach";
 
 interface Draft {
   listText: string;
@@ -88,7 +89,7 @@ export function SeatForm({
 
   const runCheck = () =>
     start(async () => {
-      const result = await checkListAction(plannedId, draft.listText, draft.cards);
+      const result = await reach(() => checkListAction(plannedId, draft.listText, draft.cards));
       if (!result.ok) {
         setError(result.error);
         setNeedsCode(!!result.needsCode);

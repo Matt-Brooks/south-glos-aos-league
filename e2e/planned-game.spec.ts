@@ -405,6 +405,17 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   await expect(counter(2, "command_points").locator("output")).toHaveText("4");
   await expect(counter(2, "fury_level").locator("output")).toHaveText("2");
 
+  // With no signal, a tap stays on screen, a banner says so, and it saves once the connection is back.
+  const connection = page.getByTestId("live-connection");
+  await page.context().setOffline(true);
+  await mattCp.getByRole("button", { name: /take one/ }).click();
+  await expect(connection).toContainText("will save when it's back");
+  await expect(mattCp.locator("output")).toHaveText("2");
+  await page.context().setOffline(false);
+  await expect(connection).toBeHidden({ timeout: 15_000 });
+  await page.reload();
+  await expect(counter(1, "command_points").locator("output")).toHaveText("2");
+
   // Scores wait for the battleplan.
   await round.click();
   await expect(page.getByTestId("confirm-first")).toBeVisible();
@@ -422,6 +433,11 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   await sheet.getByRole("button", { name: "Score round 1 for Matt" }).click();
   for (let i = 0; i < 3; i++) await sheet.getByRole("button", { name: "Matt: one more" }).click();
   await sheet.getByTestId("round-seat").first().getByRole("button", { name: /Blazing Onslaught/ }).click();
+  // Saving with no signal keeps the sheet and its scores open, with a message.
+  await page.context().setOffline(true);
+  await sheet.getByTestId("save-round").click();
+  await expect(sheet.getByRole("alert")).toContainText("Couldn't reach the league site");
+  await page.context().setOffline(false);
   await sheet.getByTestId("save-round").click();
   await expect(sheet).toBeHidden();
   await expect(round).toHaveText("Battle round 1 · Bottom");

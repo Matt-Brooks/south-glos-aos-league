@@ -9,6 +9,7 @@ import { roundScored, seatScore, type SeatProgress } from "@/lib/planned/progres
 import type { PlannedProgressView } from "@/lib/planned/view";
 import { TACTIC_LEVELS, tacticRuleProblems } from "@/lib/tactics/levels";
 import { Sheet } from "./sheet";
+import { reach } from "@/lib/planned/reach";
 
 export interface ScoreSeat {
   name: string;
@@ -202,7 +203,7 @@ export function RoundSheet({
 
   const save = () =>
     start(async () => {
-      const result = await saveProgressAction(plannedId, toSaved(progress, draft));
+      const result = await reach(() => saveProgressAction(plannedId, toSaved(progress, draft)));
       if (!result.ok) {
         setError(result.error);
         if (result.needsCode) router.refresh();
@@ -285,7 +286,7 @@ export function FinishSheet({
 
   const finish = () =>
     start(async () => {
-      const result = await completePlannedAction(plannedId, { ...toSaved(progress, progress.seats), firstPlayerId: first });
+      const result = await reach(() => completePlannedAction(plannedId, { ...toSaved(progress, progress.seats), firstPlayerId: first }));
       if (!result.ok) {
         setError(result.error);
         return;

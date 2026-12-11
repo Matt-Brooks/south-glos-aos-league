@@ -123,9 +123,24 @@ test("sticky first columns stay put when a table scrolls on a phone", async ({ p
 test("the friendly 404 offers a way back", async ({ page }) => {
   const response = await page.goto("/aos/games/999999");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Lost in the Mortal Realms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Game not found" })).toBeVisible();
   await page.getByRole("link", { name: "All games" }).click();
-  await expect(page).toHaveURL(/\/games$/);
+  await expect(page).toHaveURL(/\/aos\/games$/);
+});
+
+test("each kind of missing page says what's missing", async ({ page }) => {
+  const cases: [string, string][] = [
+    ["/aos/not-a-page", "Lost in the Mortal Realms"],
+    ["/aos/players/Nobody%20Here", "Player not found"],
+    ["/spearhead/games/999999", "Game not found"],
+    ["/aos/lists/999999", "List not found"],
+    ["/aos/upcoming/999999", "Planned game not found"],
+  ];
+  for (const [path, heading] of cases) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await expect(page.getByRole("heading", { name: heading }), path).toBeVisible();
+  }
 });
 
 test("the nightly backup route refuses requests without the secret", async ({ request }) => {

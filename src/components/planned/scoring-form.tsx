@@ -7,6 +7,7 @@ import { ScoreEntry, numberOrNull } from "@/components/scoring/score-entry";
 import type { GameInput } from "@/lib/admin/game-input";
 import type { ReferenceOptions } from "@/lib/reference/resolve";
 import { ErrorText, LeagueCodeForm, field, primary, secondary } from "./controls";
+import { reach } from "@/lib/planned/reach";
 
 /** Scores for a confirmed planned game, in the same format as the admin wizard. */
 export function ScoringForm({
@@ -30,11 +31,11 @@ export function ScoringForm({
 
   const saveProgress = () =>
     start(async () => {
-      const result = await saveProgressAction(plannedId, {
+      const result = await reach(() => saveProgressAction(plannedId, {
         firstPlayerId: game.firstPlayerId,
         scoring: game.scoring,
         seats: game.seats.map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored, manualScore: null })),
-      });
+      }));
       if (!result.ok) {
         setErrors(result.error);
         setNeedsCode(!!result.needsCode);
@@ -47,7 +48,7 @@ export function ScoringForm({
 
   const save = () =>
     start(async () => {
-      const result = await completePlannedAction(plannedId, {
+      const result = await reach(() => completePlannedAction(plannedId, {
         firstPlayerId: game.firstPlayerId,
         scoring: game.scoring,
         seats: game.seats.map((seat) => ({
@@ -55,7 +56,7 @@ export function ScoringForm({
           tacticsScored: seat.tacticsScored,
           manualScore: seat.manualScore,
         })),
-      });
+      }));
       if (!result.ok) {
         setErrors(result.error);
         setNeedsCode(!!result.needsCode);

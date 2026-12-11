@@ -13,6 +13,7 @@ import {
 import { POINTS_LEVELS } from "@/lib/admin/game-input";
 import { pickIndex } from "@/lib/fun/plan-roller";
 import type { ReferencePlan } from "@/lib/reference/resolve";
+import { reach } from "@/lib/planned/reach";
 
 export const field = "w-full rounded-control border border-line-strong bg-surface px-2 py-2 text-base";
 export const primary = "min-h-11 rounded-control bg-ember px-4 text-sm font-semibold text-on-ember disabled:opacity-50";
@@ -39,7 +40,7 @@ export function LeagueCodeForm({ reason = "to plan games, lock lists and enter s
       onSubmit={(event) => {
         event.preventDefault();
         start(async () => {
-          const result = await enterLeagueCodeAction(code);
+          const result = await reach(() => enterLeagueCodeAction(code));
           if (result.ok) {
             setError(null);
             router.refresh();
@@ -74,7 +75,7 @@ export function useAction() {
   const [pending, start] = useTransition();
   const run = <T extends object>(action: () => Promise<PlannedResult<T>>, then?: (result: T) => void) =>
     start(async () => {
-      const result = await action();
+      const result = await reach(action);
       if (result.ok) {
         setError(null);
         if (then) then(result);
