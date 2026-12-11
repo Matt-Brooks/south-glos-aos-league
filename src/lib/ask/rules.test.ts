@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UnitCardData } from "../unit-data/queries";
-import { answerQuestion, figureAsked, keywordWard, normalise } from "./rules";
+import { answerQuestion, answerQuestions, figureAsked, keywordWard, normalise, soundKey } from "./rules";
 import type { TableContext, TableUnit } from "./types";
 
 let nextId = 1;
@@ -111,6 +111,44 @@ describe("finding the unit", () => {
     const answer = ask("what's the ward save on the unit of death rattle skellies");
     expect(answer.kind).toBe("answer");
     expect(answer.unitKeys).toEqual(["1-1", "1-2"]);
+  });
+
+  describe("names speech recognition spells as ordinary words", () => {
+    const army: TableContext = {
+      units: [
+        unit("1-0", 1, "Askurgan Trueblades", card("Askurgan Trueblades")),
+        unit("1-1", 1, "Vengorian Lord", card("Vengorian Lord")),
+        unit("1-2", 1, "Dire Wolves", card("Dire Wolves")),
+        unit("2-0", 2, "Liberators", liberators),
+        unit("2-1", 2, "Judicators", judicators),
+      ],
+    };
+    it.each([
+      ["what's the save on the ask her gun true blades", "1-0"],
+      ["how far do ask organ trueblades move", "1-0"],
+      ["what's the health of the veng orian lord", "1-1"],
+      ["what's the save on the vengeance lord", "1-1"],
+      ["how far do the dire walves move", "1-2"],
+      ["what's the control of the liber rate ears", "2-0"],
+    ])("%s", (question, key) => {
+      expect(answerQuestion(question, army)).toMatchObject({ kind: "answer", unitKeys: [key] });
+    });
+
+    it("still finds nothing in unrelated words", () => {
+      expect(answerQuestion("what's the save on the gargant", army)).toMatchObject({ kind: "not_found", unitKeys: [] });
+      expect(answerQuestion("is it my turn now", army)).toMatchObject({ kind: "not_found", unitKeys: [] });
+    });
+
+    it("tries each guess in turn, keeping the first that finds a unit", () => {
+      const answer = answerQuestions(["what's the save on the gargant", "what's the save on the dire wolves"], army);
+      expect(answer).toMatchObject({ kind: "answer", unitKeys: ["1-2"] });
+      expect(answerQuestions(["what's the save on the gargant"], army)).toMatchObject({ kind: "not_found" });
+    });
+
+    it("spells similar sounds alike", () => {
+      expect(soundKey("askurgan")).toBe(soundKey("askergun"));
+      expect(soundKey("phalanx")).toBe(soundKey("falanks"));
+    });
   });
 
   it("matches part of a long name", () => {

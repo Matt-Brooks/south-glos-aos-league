@@ -20,9 +20,11 @@
     "seed": "tsx scripts/seed.ts",
     "db:migrate": "drizzle-kit migrate",
     "units:refresh": "tsx scripts/units-refresh.ts",
-    "units:sync": "tsx scripts/units-sync.ts"
+    "units:sync": "tsx scripts/units-sync.ts",
+    "ask:try": "tsx scripts/try-ask.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@neondatabase/serverless": "^1.2.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.11.3",

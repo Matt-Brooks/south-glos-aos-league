@@ -31,8 +31,12 @@ export interface AskAnswer {
 }
 
 export interface Answerer {
-  answer(question: string, table: TableContext): Promise<AskAnswer>;
+  /** `questions` are the speech recogniser's guesses at one question, best first. */
+  answer(questions: string[], table: TableContext): Promise<AskAnswer>;
 }
+
+/** The most guesses at one question an answerer is given. */
+export const MAX_GUESSES = 5;
 
 /** The longest question accepted. */
 export const MAX_QUESTION_LENGTH = 200;

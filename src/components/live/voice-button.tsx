@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { askTableAction } from "@/app/[game]/upcoming/actions";
 import type { AskAnswer } from "@/lib/ask/types";
-import { READ_ALOUD_KEY, recognitionClass, speak, stopSpeaking, type Recognition } from "./speech";
+import { READ_ALOUD_KEY, RECOGNITION_GUESSES, guessesFrom, recognitionClass, speak, stopSpeaking, type Recognition } from "./speech";
 
 function MicIcon() {
   return (
@@ -64,12 +64,13 @@ export function VoiceButton({ plannedId, onAnswer }: { plannedId: number; onAnsw
     };
   }, []);
 
-  const ask = (text: string) => {
-    const question = text.trim();
+  /** `guesses` are the recogniser's guesses at one question, best first. */
+  const ask = (guesses: string[]) => {
+    const [question] = guesses;
     if (!question) return;
     setBubble({ kind: "pending", text: question });
     start(async () => {
-      const result = await askTableAction(plannedId, question);
+      const result = await askTableAction(plannedId, guesses);
       if (result.ok) {
         setBubble({ kind: "answer", answer: result.answer });
         onAnswer(result.answer);
@@ -94,16 +95,12 @@ export function VoiceButton({ plannedId, onAnswer }: { plannedId: number; onAnsw
     heard.lang = "en-GB";
     heard.interimResults = true;
     heard.continuous = false;
-    heard.maxAlternatives = 1;
+    heard.maxAlternatives = RECOGNITION_GUESSES;
     heard.onresult = (event) => {
-      let text = "";
-      let final = false;
-      for (let i = 0; i < event.results.length; i++) {
-        text += event.results[i][0].transcript;
-        final = event.results[i].isFinal;
-      }
-      if (final) ask(text);
-      else setBubble({ kind: "heard", text });
+      const guesses = guessesFrom(event.results);
+      const final = event.results.length > 0 && event.results[event.results.length - 1].isFinal;
+      if (final) ask(guesses);
+      else setBubble({ kind: "heard", text: guesses[0] ?? "" });
     };
     heard.onerror = (event) => {
       setBubble({

@@ -49,6 +49,31 @@ function editDistance(a: string, b: string): number {
   return row[b.length];
 }
 
+const similarity = (a: string, b: string) => 1 - editDistance(a, b) / Math.max(a.length, b.length, 1);
+
+/**
+ * A rough "sounds like" spelling: similar sounds folded together, doubled
+ * letters single, and vowels dropped after the first letter. Speech
+ * recognition spells made-up names as ordinary words, so "ask her gun" and
+ * "askurgan" end up close.
+ */
+export function soundKey(text: string): string {
+  const folded = text
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .replace(/ph/g, "f")
+    .replace(/wh/g, "w")
+    .replace(/gh/g, "g")
+    .replace(/ck/g, "k")
+    .replace(/q/g, "k")
+    .replace(/c(?=[eiy])/g, "s")
+    .replace(/c/g, "k")
+    .replace(/x/g, "ks")
+    .replace(/z/g, "s")
+    .replace(/(.)\1+/g, "$1");
+  return folded.slice(0, 1) + folded.slice(1).replace(/[aeiouyhw]/g, "");
+}
+
 const sharedPrefix = (a: string, b: string) => {
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
@@ -59,11 +84,14 @@ const sharedPrefix = (a: string, b: string) => {
 export interface QuestionWords {
   tokens: string[];
   compact: string;
+  /** Every word but figure words, filler included, for names heard as several small words ("ask her gun"). */
+  spoken: string[];
 }
 
 function questionWords(tokens: string[]): QuestionWords {
-  const kept = tokens.filter((token) => !FILLER.has(token) && !FIGURE_WORDS.has(token));
-  return { tokens: kept, compact: kept.join("") };
+  const spoken = tokens.filter((token) => !FIGURE_WORDS.has(token));
+  const kept = spoken.filter((token) => !FILLER.has(token));
+  return { tokens: kept, compact: kept.join(""), spoken };
 }
 
 /** How well one word of a name was heard, from 0 to 1. */
@@ -73,8 +101,10 @@ function wordMatch(word: string, question: QuestionWords): number {
   if (word.length >= 5 && question.compact.includes(word)) return 1;
   let best = 0;
   for (const heard of question.tokens) {
-    const similarity = 1 - editDistance(word, heard) / Math.max(word.length, heard.length);
-    if (similarity >= 0.7) best = Math.max(best, similarity);
+    const close = similarity(word, heard);
+    if (close >= 0.7) best = Math.max(best, close);
+    // "walves" for "wolves".
+    if (Math.min(word.length, heard.length) >= 4 && soundKey(word) === soundKey(heard)) best = Math.max(best, 0.8);
     // "skellies" for "skeletons".
     if (Math.min(word.length, heard.length) >= 5 && sharedPrefix(word, heard) >= 4) best = Math.max(best, 0.7);
   }
@@ -90,7 +120,34 @@ function nameMatch(name: string, question: QuestionWords): NameMatch {
   const nameWords = words(name).filter((word) => word.length >= 3 && !FILLER.has(word));
   if (nameWords.length === 0) return { score: 0, total: 0 };
   const total = nameWords.reduce((sum, word) => sum + wordMatch(word, question), 0);
-  return { score: total / nameWords.length, total };
+  const byWord = { score: total / nameWords.length, total };
+  const joined = joinedMatch(nameWords.join(""), question);
+  return joined > byWord.score ? { score: joined, total: joined * nameWords.length } : byWord;
+}
+
+/** The lowest similarity at which a name heard with different spacing counts. */
+const JOINED_MATCH = 0.75;
+
+/**
+ * How well the name, spaces removed, matches a run of the question's words run
+ * together: "ask her gun true blades" for "Askurgan Trueblades". Spelling and
+ * sound both count, a sound match a little behind. 0 below `JOINED_MATCH`.
+ */
+function joinedMatch(name: string, question: QuestionWords): number {
+  if (name.length < 6) return 0;
+  const target = soundKey(name);
+  let best = 0;
+  for (const tokens of [question.tokens, question.spoken]) {
+    for (let start = 0; start < tokens.length; start++) {
+      let run = "";
+      for (let end = start; end < tokens.length && run.length < name.length + 4; end++) {
+        run += tokens[end];
+        if (run.length < name.length * 0.6) continue;
+        best = Math.max(best, similarity(name, run), similarity(target, soundKey(run)) * 0.95);
+      }
+    }
+  }
+  return best >= JOINED_MATCH ? best : 0;
 }
 
 /** Enough of the name was heard: half its words, or two strong ones. */
@@ -327,9 +384,17 @@ export function answerQuestion(question: string, table: TableContext): AskAnswer
     };
   }
 
-  const [unit] = found.units;
-  const unitKeys = found.units.map((item) => item.key);
-  const seats = new Set(found.units.map((item) => item.player));
+  return answerForUnits(found.units, question);
+}
+
+/**
+ * Answers about units already chosen (all with the same name), such as one
+ * picked by another answerer. The figure still comes from the unit data.
+ */
+export function answerForUnits(units: TableUnit[], question: string): AskAnswer {
+  const [unit] = units;
+  const unitKeys = units.map((item) => item.key);
+  const seats = new Set(units.map((item) => item.player));
   const label = seats.size === 1 && unit.player ? `${unit.card?.name ?? unit.listName} (${unit.player})` : unit.card?.name ?? unit.listName;
   if (!unit.card) {
     return { kind: "not_found", text: `There's no unit data for ${unit.listName} yet, so I can't answer that.`, unitKeys };
@@ -340,6 +405,19 @@ export function answerQuestion(question: string, table: TableContext): AskAnswer
     : { kind: "not_found", text: `The unit data doesn't say that for ${label}.`, unitKeys };
 }
 
+/** Whether an answer found its unit, rather than not hearing one or asking which. */
+export const unitHeard = (answer: AskAnswer) => answer.kind !== "ambiguous" && answer.unitKeys.length > 0;
+
+/**
+ * Answers from the speech recogniser's guesses, best first: the first guess
+ * that finds its unit wins, then the first that narrowed it down, then the
+ * best guess's answer.
+ */
+export function answerQuestions(questions: string[], table: TableContext): AskAnswer {
+  const answers = (questions.length > 0 ? questions : [""]).map((question) => answerQuestion(question, table));
+  return answers.find(unitHeard) ?? answers.find((answer) => answer.kind === "ambiguous") ?? answers[0];
+}
+
 export const rulesAnswerer: Answerer = {
-  answer: async (question, table) => answerQuestion(question, table),
+  answer: async (questions, table) => answerQuestions(questions, table),
 };

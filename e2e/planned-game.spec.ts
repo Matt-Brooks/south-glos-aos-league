@@ -209,9 +209,11 @@ async function fakeVoice(page: Page) {
       onresult: ((event: unknown) => void) | null = null;
       onend: (() => void) | null = null;
       start() {
-        const transcript = String(scope.__say ?? "");
+        // One question, or several guesses at it, best first.
+        const said = scope.__say;
+        const guesses = (Array.isArray(said) ? said : [said ?? ""]).map((transcript) => ({ transcript: String(transcript) }));
         setTimeout(() => {
-          this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript } }] });
+          this.onresult?.({ resultIndex: 0, results: [Object.assign(guesses, { isFinal: true })] });
           this.onend?.();
         }, 10);
       }
@@ -227,7 +229,7 @@ async function fakeVoice(page: Page) {
   });
 }
 
-async function say(page: Page, question: string) {
+async function say(page: Page, question: string | string[]) {
   await page.evaluate((text) => {
     (window as unknown as Record<string, unknown>).__say = text;
   }, question);
@@ -305,6 +307,11 @@ test("in-game mode is a full-screen view of both armies with voice questions", {
   await expect(page.locator('[data-testid="live-unit"][data-highlighted="true"]')).toHaveCount(2);
   expect(await spoken(page)).toEqual(["Vampire Lord on Nightmare Steed: Save 4+."]);
 
+  // When the best guess names no unit, a later guess can.
+  await say(page, ["what's the save on the bus stop", "what's the save on the vampire lord"]);
+  await expect.poll(() => spoken(page)).toHaveLength(2);
+  await expect(page.getByTestId("ask-answer")).toHaveText("Vampire Lord on Nightmare Steed: Save 4+.");
+
   // An answer about one unit opens its card.
   await say(page, "what's the save on matt's vampire lord");
   await expect(page.getByTestId("unit-sheet")).toContainText("Test Blade");
@@ -314,7 +321,7 @@ test("in-game mode is a full-screen view of both armies with voice questions", {
   await page.getByTestId("read-aloud").click();
   await say(page, "ward save on matt's deathrattle skellies");
   await expect(page.getByTestId("ask-answer")).toHaveText("There's no unit data for Deathrattle Skeletons yet, so I can't answer that.");
-  expect(await spoken(page)).toHaveLength(2);
+  expect(await spoken(page)).toHaveLength(3);
 
   // The cross goes back to the game page.
   await page.getByTestId("live-exit").click();
