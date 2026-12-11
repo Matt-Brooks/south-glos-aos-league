@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { withDb } from "@/db";
 import { ROUND_NUMBERS, type RoundInput, type ScoringMode } from "@/lib/admin/game-input";
-import { MAX_QUESTION_LENGTH, answerer, type AskAnswer } from "@/lib/ask";
+import { MAX_GUESSES, MAX_QUESTION_LENGTH, answerer, type AskAnswer } from "@/lib/ask";
 import { loadLiveTable } from "@/lib/ask/context";
 import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, requireLeagueAsk, requireLeagueTrack, leagueAccess } from "@/lib/league-access";
 import type { SeatCheck } from "@/lib/planned/seat-check";
@@ -286,16 +286,21 @@ export async function liveProgressAction(id: unknown): Promise<PlannedResult<{ p
  * Answers an in-game question from the units on a revealed table. It changes
  * nothing, so there's no audit row, and neither the question nor a list is logged.
  */
+/** `question` is one question, or the speech recogniser's guesses at one (best first, up to `MAX_GUESSES`). */
 export async function askTableAction(id: unknown, question: unknown): Promise<PlannedResult<{ answer: AskAnswer }>> {
   const plannedId = positive(id);
-  const asked = typeof question === "string" ? question.trim() : null;
-  if (!plannedId || asked === null) return { ok: false, error: "That question couldn't be read." };
-  if (asked.length > MAX_QUESTION_LENGTH) return { ok: false, error: "That question is too long." };
+  const raw = typeof question === "string" ? [question] : Array.isArray(question) ? question : null;
+  if (!plannedId || !raw || raw.length === 0 || raw.length > MAX_GUESSES || raw.some((item) => typeof item !== "string")) {
+    return { ok: false, error: "That question couldn't be read." };
+  }
+  const guesses = [...new Set((raw as string[]).map((item) => item.trim()))];
+  if (guesses.some((item) => item.length > MAX_QUESTION_LENGTH)) return { ok: false, error: "That question is too long." };
+  const asked = guesses.filter(Boolean);
   try {
     await requireLeagueAsk();
     const live = await loadLiveTable(plannedId);
     if (!live) return { ok: false, error: "Both lists need to be locked first." };
-    return { ok: true, answer: await answerer().answer(asked, live.table) };
+    return { ok: true, answer: await answerer().answer(asked.length > 0 ? asked : [""], live.table) };
   } catch (error) {
     if (error instanceof LeagueAccessError) {
       const access = await leagueAccess();

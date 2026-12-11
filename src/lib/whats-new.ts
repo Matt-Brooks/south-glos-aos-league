@@ -23,6 +23,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-11",
+    title: "The mic understands unit names better",
+    items: [
+      {
+        title: "Misheard names still find their unit",
+        text: "Speech recognition often writes made-up unit names as ordinary words, like \u201cask her gun true blades\u201d. In-game mode now checks several of its guesses and matches names by how they sound, so it finds the right unit far more often. When it still can't tell, it asks Claude to work out which unit on the table you meant. The answer itself still comes from the unit data.",
+      },
+    ],
+  },
+  {
     id: "2026-12-10-4",
     title: "Rage Dice follow your Fury",
     items: [
