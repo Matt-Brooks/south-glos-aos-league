@@ -23,6 +23,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-14",
+    title: "League data for AI assistants",
+    items: [
+      {
+        title: "Ask an assistant about the league",
+        text: "The league's games, scores, army lists, players and factions are now published as open data. Point Claude or another AI assistant at the Data API link in the footer, and it can answer questions such as who has played the most Skaven, or how a game went round by round. Planned lists stay secret until both are revealed.",
+        href: "/llms.txt",
+      },
+    ],
+  },
+  {
     id: "2026-12-11-3",
     title: "Games keep going when the signal drops",
     items: [

@@ -128,6 +128,13 @@ A website for a four-player Warhammer Age of Sigmar (4th edition) friends league
 - Each build gets a fresh cache (`DATA_CACHE_VERSION` in `next.config.ts`). Changes made outside the site, such as `pnpm seed` against live, show after **Refresh site data** in /admin, or within the hour.
 - We're on Next 16 without `cacheComponents`. Turning it on would mean removing every `export const dynamic` and adding Suspense boundaries, so treat it as its own project.
 
+## Public API
+- `/api/v1` is a read-only JSON API with no sign-in, for AI assistants and anyone else: `/api/v1/feed.json` (everything), `/api/v1/<game>/games[/<id>]`, `players`, `factions`, `/api/v1/aos/lists[/<id>]` and `/api/v1/upcoming`. `/llms.txt` explains it and is linked from the footer as **Data API**. Routes and the guide text live in `src/lib/public-api/about.ts`, so add any new route there.
+- Responses are built only by the allowlist serialisers in `src/lib/public-api/serialise.ts`. Never spread a `GameView`, `SeatView` or list into a response: they carry admin-only fields. A new field is a deliberate addition, with the exact-keys tests in `serialise.test.ts` updated.
+- The same rules as the pages apply: only public games, Age of Sigmar and Spearhead kept apart, canonical faction names, public Low-match notes only, no Elo, win rates or result ordering (players and factions in name order), and no unit warscroll data.
+- The upcoming game comes from `publicData.publicPlannedGame`, which goes through `plannedGameView` with no seat cookies, so lists, factions and cards appear only after the reveal.
+- Data comes from `publicData`. Responses send `Access-Control-Allow-Origin: *` and five-minute CDN caching (`src/lib/public-api/respond.ts`), and failures answer 503 JSON.
+
 ## Error pages
 - `src/app/error.tsx` handles a page that fails inside the site layout. `src/app/global-error.tsx` handles the root layout failing (such as the database being unreachable) with its own html, fonts and logo.
 - Every 404 uses `NotFoundPanel` (`src/components/not-found-panel.tsx`). Pages that call `notFound()` for a missing record have their own `not-found.tsx` beside them saying what's missing (games, lists, players, factions, planned games, Wrapped). Links to Age of Sigmar-only pages use a fixed `href`, others a game-relative `path`.

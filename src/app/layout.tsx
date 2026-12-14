@@ -55,6 +55,9 @@ export default async function RootLayout({
             <Link href="/whats-new" className="underline underline-offset-2 hover:text-foreground">
               What&apos;s new
             </Link>
+            <a href="/llms.txt" className="underline underline-offset-2 hover:text-foreground">
+              Data API
+            </a>
             {/* Admin is only in the main navigation once signed in. */}
             <Link href="/admin" className="underline underline-offset-2 hover:text-foreground">
               {admin ? "Admin" : "Admin sign in"}

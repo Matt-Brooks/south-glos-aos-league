@@ -182,8 +182,15 @@ test("one phone can lock both lists, and an admin can clear them keeping the dat
   const twoThousand = LIST.replace("960/1000", "960/2000");
   await lockList(page, 1, "Matt", twoThousand);
   await expect(page.getByTestId("seat-locked-1")).toContainText("Matt");
+  // The public API shares nothing of a locked list before the reveal.
+  const hidden = await (await page.request.get("/api/v1/upcoming")).text();
+  expect(JSON.parse(hidden).upcoming).toMatchObject({ revealed: false, seats: [{ player: "Matt", locked: true, listText: null, faction: null }, { locked: false }] });
+  expect(hidden).not.toContain("Vengorian");
   await lockList(page, 2, "Thom", twoThousand);
   await expect(page.getByTestId("planned-lists")).toContainText("Thom");
+  const shown = (await (await page.request.get("/api/v1/upcoming")).json()).upcoming;
+  expect(shown.revealed).toBe(true);
+  expect(shown.seats[0].listText).toContain("Vengorian");
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByTestId("planned-admin").getByRole("button", { name: "Clear lists" }).click();
