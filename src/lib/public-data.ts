@@ -14,6 +14,7 @@ import {
   fetchListSearchText,
 } from "./games";
 import { fetchActivePlannedGames } from "./planned/store";
+import { fetchPublicPlannedGame } from "./public-api/queries";
 import { fetchListCardNames } from "./reference/queries";
 import { fetchDefaultPointsScope } from "./site-settings";
 import { fetchUnitCard, fetchUnitIndex } from "./unit-data/queries";
@@ -69,6 +70,8 @@ export const publicData = {
   unitCard: cached("unit-card", fetchUnitCard),
   /** Summaries only, never a list: date, points, locked players and status. */
   plannedGames: cached("planned-games", fetchActivePlannedGames),
+  /** The active planned game for the public API, through the reveal gate: no list until both are locked. */
+  publicPlannedGame: cached("public-planned-game", fetchPublicPlannedGame),
   armies: (listIds: number[]) => armies(ids(listIds)),
   firstSeen: (listIds: number[]) => firstSeen(ids(listIds)),
 };
