@@ -44,10 +44,54 @@ export function battleRound(progress: { scoring: ScoringMode; seats: readonly Se
   return { complete: true };
 }
 
-const roundNumber = (round: BattleRound) => (round.complete ? ROUND_NUMBERS.length + 1 : round.round);
+/** The round as a number, with 6 once all five are scored. */
+export const roundNumber = (round: BattleRound) => (round.complete ? ROUND_NUMBERS.length + 1 : round.round);
 
-/** True when a save moves the game into a later battle round. */
-export const roundAdvanced = (before: BattleRound, after: BattleRound) => roundNumber(after) > roundNumber(before);
+const roundTactics = (seat: SeatProgress, round: number) =>
+  seat.tacticsScored.filter((t) => t.round === round).map((t) => t.tactic).sort();
+
+/** Whether two versions of a player's scores hold the same thing for one round. */
+function sameRound(a: SeatProgress, b: SeatProgress, round: number): boolean {
+  const [x, y] = [a.rounds[round - 1], b.rounds[round - 1]];
+  return (
+    x.objectives === y.objectives &&
+    x.tactics === y.tactics &&
+    x.total === y.total &&
+    JSON.stringify(roundTactics(a, round)) === JSON.stringify(roundTactics(b, round))
+  );
+}
+
+type Scores = { scoring: ScoringMode; seats: readonly SeatProgress[] };
+
+/** Whether two versions of a game hold the same scores, recorded the same way. */
+export const sameScores = (a: Scores, b: Scores) =>
+  a.scoring === b.scoring && a.seats.every((seat, index) => ROUND_NUMBERS.every((round) => sameRound(seat, b.seats[index], round)));
+
+/**
+ * Adds one device's changes to the saved scores. `base` is what the device
+ * started from and `next` is what it has now, so only the rounds it changed are
+ * written, and rounds another device saved meanwhile are kept. If both changed
+ * the same player's round, `next` wins. Null when another device changed how
+ * the game is scored, because the two can't be combined.
+ */
+export function mergeProgress(
+  saved: Scores & { firstPlayerId: number | null },
+  base: PlannedProgress,
+  next: PlannedProgress,
+): PlannedProgress | null {
+  if (saved.scoring !== base.scoring && saved.scoring !== next.scoring) return null;
+  return {
+    scoring: next.scoring,
+    firstPlayerId: next.firstPlayerId === base.firstPlayerId ? saved.firstPlayerId : next.firstPlayerId,
+    seats: next.seats.map((seat, index) => {
+      const from = (round: number) => (sameRound(base.seats[index], seat, round) ? saved.seats[index] : seat);
+      return {
+        rounds: ROUND_NUMBERS.map((round) => from(round).rounds[round - 1]),
+        tacticsScored: ROUND_NUMBERS.flatMap((round) => from(round).tacticsScored.filter((t) => t.round === round)),
+      };
+    }) as PlannedProgress["seats"],
+  };
+}
 
 export function describeRound(round: BattleRound): string {
   return round.complete ? "All five rounds scored" : `Battle round ${round.round} · ${round.half === "top" ? "Top" : "Bottom"}`;

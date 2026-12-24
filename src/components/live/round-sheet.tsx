@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { completePlannedAction, saveProgressAction } from "@/app/[game]/upcoming/actions";
 import { ROUND_NUMBERS, TACTIC_VP, type RoundInput } from "@/lib/admin/game-input";
-import { roundScored, seatScore, type SeatProgress } from "@/lib/planned/progress";
+import { roundScored, seatScore, type PlannedProgress, type SeatProgress } from "@/lib/planned/progress";
 import type { PlannedProgressView } from "@/lib/planned/view";
 import { TACTIC_LEVELS, tacticRuleProblems } from "@/lib/tactics/levels";
 import { Sheet } from "./sheet";
@@ -22,7 +22,7 @@ export interface ScoreSeat {
 const bigButton = "flex size-16 shrink-0 items-center justify-center rounded-full border border-line-strong bg-raised text-4xl leading-none font-semibold";
 const primary = "min-h-14 w-full rounded-control bg-ember px-4 text-lg font-semibold text-on-ember disabled:opacity-50";
 
-const toSaved = (progress: PlannedProgressView, seats: SeatProgress[]) => ({
+const toSaved = (progress: PlannedProgressView, seats: SeatProgress[] = progress.seats) => ({
   scoring: progress.scoring,
   firstPlayerId: progress.firstPlayerId,
   seats: seats.map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored, manualScore: null })),
@@ -169,7 +169,7 @@ export function RoundSheet({
   plannedId,
   gamePath,
   status,
-  progress,
+  progress: latest,
   seats,
   startRound,
   onSaved,
@@ -181,10 +181,12 @@ export function RoundSheet({
   progress: PlannedProgressView;
   seats: ScoreSeat[];
   startRound: number;
-  onSaved: (progress: PlannedProgressView) => void;
+  onSaved: (progress: PlannedProgress) => void;
   onClose: () => void;
 }) {
   const router = useRouter();
+  // What the sheet opened with. Polls carry on behind it, and only changes from here are saved.
+  const [progress] = useState(latest);
   const [round, setRound] = useState(startRound);
   const [draft, setDraft] = useState<SeatProgress[]>(progress.seats.map(({ rounds, tacticsScored }) => ({ rounds, tacticsScored })));
   const [error, setError] = useState<string | null>(null);
@@ -203,13 +205,13 @@ export function RoundSheet({
 
   const save = () =>
     start(async () => {
-      const result = await reach(() => saveProgressAction(plannedId, toSaved(progress, draft)));
+      const result = await reach(() => saveProgressAction(plannedId, toSaved(progress, draft), toSaved(progress)));
       if (!result.ok) {
         setError(result.error);
         if (result.needsCode) router.refresh();
         return;
       }
-      onSaved({ ...progress, seats: progress.seats.map((seat, index) => ({ ...seat, ...draft[index] })) });
+      onSaved(result.progress);
       onClose();
     });
 
@@ -272,11 +274,14 @@ export function FinishSheet({
   plannedId,
   progress,
   seats,
+  onConflict,
   onClose,
 }: {
   plannedId: number;
   progress: PlannedProgressView;
   seats: ScoreSeat[];
+  /** Another device changed the scores, so load them. */
+  onConflict: () => Promise<void>;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -286,8 +291,9 @@ export function FinishSheet({
 
   const finish = () =>
     start(async () => {
-      const result = await reach(() => completePlannedAction(plannedId, { ...toSaved(progress, progress.seats), firstPlayerId: first }));
+      const result = await reach(() => completePlannedAction(plannedId, { ...toSaved(progress), firstPlayerId: first }, toSaved(progress)));
       if (!result.ok) {
+        if ("conflict" in result && result.conflict) await onConflict();
         setError(result.error);
         return;
       }

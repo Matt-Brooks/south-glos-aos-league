@@ -64,6 +64,13 @@
       "when": 1796916766486,
       "tag": "0008_planned_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798101928575,
+      "tag": "0009_planned_highest_round",
+      "breakpoints": true
     }
   ]
 }

@@ -35,6 +35,7 @@ export interface PlannedGameRow {
   draftId: string;
   scoring: ScoringMode;
   firstPlayerId: number | null;
+  highestRound: number;
   seats: PlannedSeatRow[];
 }
 
@@ -84,6 +85,9 @@ export const seatCookie = (seatId: number) => `planned_seat_${seatId}`;
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export const newLockToken = () => randomBytes(32).toString("base64url");
+
+/** Whether a cookie value has the shape of a token from `newLockToken`. */
+export const isLockToken = (token: string) => /^[\w-]{43}$/.test(token);
 
 export function tokenMatches(token: string | undefined, hash: string | null): boolean {
   if (!token || !hash) return false;

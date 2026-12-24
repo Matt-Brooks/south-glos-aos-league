@@ -9,7 +9,9 @@ import { readImportSources } from "../../import/read-sources";
 import { buildImport } from "../../import/transform";
 import { fetchArmyLists } from "../armies/data";
 import { fetchAllRounds, fetchGameById } from "../games";
-import { exportAllJson, exportTableCsv, toCsv } from "./export";
+import { getTableName, is } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
+import { EXPORT_TABLES, UNEXPORTED_TABLES, exportAllJson, exportTableCsv, toCsv } from "./export";
 import {
   emptyGameInput,
   finalScore,
@@ -384,5 +386,23 @@ describe("export", () => {
     const csv = await exportTableCsv(db, "games");
     expect(csv.split("\r\n")[0]).toContain("playedOn");
     expect(csv).toContain("deletedAt");
+  });
+});
+
+describe("what exports and backups cover", () => {
+  it("includes every table, or names it as left out on purpose", () => {
+    const all = Object.values(schema).flatMap((value) => (is(value, PgTable) ? [getTableName(value)] : []));
+    expect([...Object.keys(EXPORT_TABLES), ...UNEXPORTED_TABLES].sort()).toEqual(all.sort());
+    for (const [name, table] of Object.entries(EXPORT_TABLES)) expect(getTableName(table)).toBe(name);
+  });
+
+  it("includes every unit and spelling that list entries point at", async () => {
+    const { tables } = await exportAllJson(db);
+    const ids = new Set((tables.units as { id: number }[]).map((unit) => unit.id));
+    const entries = (tables.list_units as { unitId: number | null }[]).filter((entry) => entry.unitId !== null);
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.every((entry) => ids.has(entry.unitId!))).toBe(true);
+    expect((tables.unit_name_aliases as { unitId: number }[]).every((alias) => ids.has(alias.unitId))).toBe(true);
+    expect(tables.planned_game_seats).toBeUndefined();
   });
 });

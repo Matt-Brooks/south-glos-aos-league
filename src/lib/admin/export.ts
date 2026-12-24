@@ -4,7 +4,14 @@ import * as schema from "../../db/schema";
 import { SECRET_SETTINGS } from "../secret-settings";
 import { auditEntityGame, fetchGameLookup, type GameLookup } from "./game-column";
 
-/** Everything except login counters, which are short-lived security state. */
+/**
+ * Tables left out of every export and backup, on purpose. Login counters are
+ * short-lived security state. Planned games hold secret lists and unlock hashes,
+ * and become ordinary games once scored. A test fails if a table is in neither place.
+ */
+export const UNEXPORTED_TABLES = ["login_attempts", "planned_games", "planned_game_seats"];
+
+/** Every table except `UNEXPORTED_TABLES`. */
 export const EXPORT_TABLES = {
   players: schema.players,
   factions: schema.factions,
@@ -22,6 +29,8 @@ export const EXPORT_TABLES = {
   rounds: schema.rounds,
   tactics_scored: schema.tacticsScored,
   screenshots: schema.screenshots,
+  units: schema.units,
+  unit_name_aliases: schema.unitNameAliases,
   unit_stats: schema.unitStats,
   unit_aliases: schema.unitAliases,
   unit_data_versions: schema.unitDataVersions,

@@ -2,12 +2,31 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { completePlannedAction, saveProgressAction } from "@/app/[game]/upcoming/actions";
+import { completePlannedAction, liveProgressAction, saveProgressAction } from "@/app/[game]/upcoming/actions";
 import { ScoreEntry, numberOrNull } from "@/components/scoring/score-entry";
 import type { GameInput } from "@/lib/admin/game-input";
+import { mergeProgress, type PlannedProgress } from "@/lib/planned/progress";
 import type { ReferenceOptions } from "@/lib/reference/resolve";
 import { ErrorText, LeagueCodeForm, field, primary, secondary } from "./controls";
 import { reach } from "@/lib/planned/reach";
+
+const progressOf = (game: GameInput): PlannedProgress => ({
+  scoring: game.scoring,
+  firstPlayerId: game.firstPlayerId,
+  seats: game.seats.map(({ rounds, tacticsScored }) => ({ rounds, tacticsScored })) as PlannedProgress["seats"],
+});
+
+const withProgress = (game: GameInput, progress: PlannedProgress): GameInput => ({
+  ...game,
+  scoring: progress.scoring,
+  firstPlayerId: progress.firstPlayerId,
+  seats: game.seats.map((seat, index) => ({ ...seat, ...progress.seats[index] })) as GameInput["seats"],
+});
+
+const toSent = (progress: PlannedProgress) => ({
+  ...progress,
+  seats: progress.seats.map((seat) => ({ ...seat, manualScore: null })),
+});
 
 /** Scores for a confirmed planned game, in the same format as the admin wizard. */
 export function ScoringForm({
@@ -23,25 +42,34 @@ export function ScoringForm({
 }) {
   const router = useRouter();
   const [game, setGame] = useState(initial);
+  // The saved scores this page last loaded. Only changes from here are saved.
+  const [base, setBase] = useState(() => progressOf(initial));
   const [errors, setErrors] = useState<string | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
   const playerName = (id: number | null) => players.find((p) => p.id === id)?.name ?? "Player";
 
+  /** Takes in what is saved now, keeping anything entered here since `from`. */
+  const catchUp = (saved: PlannedProgress, from: PlannedProgress) => {
+    setBase(saved);
+    setGame((current) => {
+      const merged = mergeProgress(saved, from, progressOf(current));
+      return merged ? withProgress(current, merged) : current;
+    });
+  };
+
   const saveProgress = () =>
     start(async () => {
-      const result = await reach(() => saveProgressAction(plannedId, {
-        firstPlayerId: game.firstPlayerId,
-        scoring: game.scoring,
-        seats: game.seats.map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored, manualScore: null })),
-      }));
+      const sent = progressOf(game);
+      const result = await reach(() => saveProgressAction(plannedId, toSent(sent), toSent(base)));
       if (!result.ok) {
         setErrors(result.error);
         setNeedsCode(!!result.needsCode);
         setSaved(false);
         return;
       }
+      catchUp(result.progress, sent);
       setErrors(null);
       setSaved(true);
     });
@@ -56,8 +84,17 @@ export function ScoringForm({
           tacticsScored: seat.tacticsScored,
           manualScore: seat.manualScore,
         })),
-      }));
+      }, toSent(base)));
       if (!result.ok) {
+        if ("conflict" in result && result.conflict) {
+          const latest = await reach(() => liveProgressAction(plannedId));
+          if (!latest.ok) {
+            setErrors(latest.error);
+            return;
+          }
+          const { scoring, firstPlayerId, seats } = latest.progress;
+          catchUp({ scoring, firstPlayerId, seats: seats.map(({ rounds, tacticsScored }) => ({ rounds, tacticsScored })) as PlannedProgress["seats"] }, base);
+        }
         setErrors(result.error);
         setNeedsCode(!!result.needsCode);
         return;

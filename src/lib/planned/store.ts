@@ -7,12 +7,13 @@ import { AdminInputError, saveGame } from "../admin/game-store";
 import { parseList } from "../list-parser";
 import { fetchReferenceOptions } from "../reference/queries";
 import { defaultHandbookYear } from "../reference/resolve";
-import { battleRound, cleanTrackers, describeRound, roundAdvanced, roundStartTrackers, type PlannedProgress } from "./progress";
+import { battleRound, cleanTrackers, describeRound, mergeProgress, roundNumber, roundStartTrackers, sameScores, type PlannedProgress } from "./progress";
 import { checkSeatList, type SeatCheck } from "./seat-check";
 import { gameTrackers } from "./trackers";
 import {
   hashToken,
   isActive,
+  isLockToken,
   isRevealed,
   newLockToken,
   seatTrackers,
@@ -28,6 +29,11 @@ export const MAX_PLAYER_NAME = 40;
 
 /** A reason a planned-game change can't happen, worded for the person trying it. */
 export class PlannedError extends Error {}
+
+/** Another device saved different scores since this one last loaded them. */
+export class PlannedConflictError extends PlannedError {}
+
+const SCORING_CHANGED = "Another phone changed how this game is scored. Reload the page, then enter your scores again.";
 
 type Tx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
 
@@ -48,6 +54,7 @@ async function loadRow(db: Tx | AppDb, id: number, lock = false): Promise<Planne
       draftId: plannedGames.draftId,
       scoring: plannedGames.scoring,
       firstPlayerId: plannedGames.firstPlayerId,
+      highestRound: plannedGames.highestRound,
     })
     .from(plannedGames)
     .leftJoin(battleplans, eq(plannedGames.battleplanId, battleplans.id))
@@ -302,22 +309,38 @@ export async function checkPlannedList(db: AppDb, id: number, text: string, chos
   return checkSeatList(text, chosenCards, { handbookYear: row.handbookYear, pointsLevel: row.pointsLevel, reference });
 }
 
+/** A seat's id, for its cookie name. Null when there's no such seat. */
+export async function fetchSeatId(db: AppDb, id: number, seatNumber: number): Promise<number | null> {
+  const [row] = await db
+    .select({ id: plannedGameSeats.id })
+    .from(plannedGameSeats)
+    .where(and(eq(plannedGameSeats.plannedGameId, id), eq(plannedGameSeats.seat, seatNumber)));
+  return row?.id ?? null;
+}
+
 /**
  * Locks a list into a seat and returns the token for this phone's cookie. Only
- * a hash of the token is stored.
+ * a hash of the token is stored. `token` is the one the phone was given when it
+ * checked the list, so it can still unlock if the reply to the lock is lost.
+ * Locking the same list again with the same token succeeds, so a retry is safe.
  */
 export async function lockSeat(
   db: AppDb,
   id: number,
   seatNumber: number,
-  entry: { listText: string; cardIds: number[] },
+  entry: { listText: string; cardIds: number[]; token?: string },
   who: string,
 ): Promise<{ seatId: number; token: string }> {
   return db.transaction(async (tx) => {
     const row = await forChange(tx, id, ["open"]);
     const seat = row.seats.find((s) => s.seat === seatNumber);
     if (!seat) throw new PlannedError("That seat doesn't exist.");
-    if (seat.lockedAt) throw new PlannedError("That list is already locked.");
+    if (seat.lockedAt) {
+      if (entry.token && tokenMatches(entry.token, seat.lockTokenHash) && seat.listText === entry.listText) {
+        return { seatId: seat.id, token: entry.token };
+      }
+      throw new PlannedError("That list is already locked.");
+    }
     if (seat.playerId === null) throw new PlannedError("Choose the player first.");
     const player = { id: seat.playerId, name: seat.player };
 
@@ -331,7 +354,7 @@ export async function lockSeat(
     const [faction] = await tx.select({ id: factions.id }).from(factions).where(eq(factions.name, check.faction!));
     if (!faction) throw new PlannedError(`The faction "${check.faction}" isn't recognised.`);
 
-    const token = newLockToken();
+    const token = entry.token && isLockToken(entry.token) ? entry.token : newLockToken();
     await tx
       .update(plannedGameSeats)
       .set({
@@ -422,7 +445,7 @@ export async function clearPlannedLists(db: AppDb, id: number, who: string): Pro
     for (const seat of row.seats) await clearSeat(tx, seat.id);
     await tx
       .update(plannedGames)
-      .set({ battleplanId: null, pointsLevel: DEFAULT_POINTS, status: "open", scoring: "split", firstPlayerId: null, updatedAt: new Date() })
+      .set({ battleplanId: null, pointsLevel: DEFAULT_POINTS, status: "open", scoring: "split", firstPlayerId: null, highestRound: 1, updatedAt: new Date() })
       .where(eq(plannedGames.id, id));
     await audit(tx, who, "clear_planned_lists", id, { status: "open", pointsLevel: DEFAULT_POINTS }, {
       status: row.status,
@@ -434,23 +457,34 @@ export async function clearPlannedLists(db: AppDb, id: number, who: string): Pro
 }
 
 /**
- * Saves the scores entered so far, once the battleplan is confirmed. When the
- * battle round moves on, both players' counters start the new round
- * (`roundStartTrackers`): Command Points back to 4, Rage Dice to the Fury Level.
+ * Saves the scores entered so far, once the battleplan is confirmed, and returns
+ * what is now saved. Only the rounds changed since `base` are written, so two
+ * devices can score at once (`mergeProgress`). The first time the game reaches a
+ * battle round, both players' counters start it (`roundStartTrackers`): Command
+ * Points back to 4, Rage Dice to the Fury Level.
  */
-export async function savePlannedProgress(db: AppDb, id: number, progress: PlannedProgress, who: string): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function savePlannedProgress(
+  db: AppDb,
+  id: number,
+  next: PlannedProgress,
+  base: PlannedProgress,
+  who: string,
+): Promise<PlannedProgress> {
+  return db.transaction(async (tx) => {
     const row = await forChange(tx, id, ["confirmed"]);
     const playerIds = row.seats.map((seat) => seat.playerId);
+    const progress = mergeProgress(row, base, next);
+    if (!progress) throw new PlannedError(SCORING_CHANGED);
     if (progress.firstPlayerId !== null && !playerIds.includes(progress.firstPlayerId)) {
       throw new PlannedError("The first player must be one of this game's players.");
     }
     const before = battleRound({ scoring: row.scoring, seats: row.seats });
     const after = battleRound(progress);
-    const resetCommand = roundAdvanced(before, after);
+    const reached = Math.max(row.highestRound, roundNumber(before));
+    const resetCommand = roundNumber(after) > reached;
     await tx
       .update(plannedGames)
-      .set({ scoring: progress.scoring, firstPlayerId: progress.firstPlayerId, updatedAt: new Date() })
+      .set({ scoring: progress.scoring, firstPlayerId: progress.firstPlayerId, highestRound: Math.max(reached, roundNumber(after)), updatedAt: new Date() })
       .where(eq(plannedGames.id, id));
     for (const [index, seat] of row.seats.entries()) {
       const saved = progress.seats[index];
@@ -468,6 +502,7 @@ export async function savePlannedProgress(db: AppDb, id: number, progress: Plann
       scoring: progress.scoring,
       ...(resetCommand ? { commandPointsReset: true } : {}),
     }, { round: describeRound(before) });
+    return progress;
   });
 }
 
@@ -510,14 +545,25 @@ export interface PlannedScores {
  * Records the scored game through the admin save path, so it gets lists, units
  * and first appearances like any other, and marks the planned game completed.
  * Scoring the same planned game twice returns the game it already created.
+ * `base` is the saved scores the device last loaded. If another device has saved
+ * different ones since, nothing is recorded until they've been checked.
  */
-export async function completePlannedGame(db: AppDb, id: number, scores: PlannedScores, who: string): Promise<number> {
+export async function completePlannedGame(
+  db: AppDb,
+  id: number,
+  scores: PlannedScores,
+  base: PlannedProgress,
+  who: string,
+): Promise<number> {
   return db.transaction(async (tx) => {
     const row = await loadRow(tx, id, true);
     if (!row) throw new PlannedError("That planned game doesn't exist.");
     if (row.status === "completed" && row.gameId !== null) return row.gameId;
     if (row.status !== "confirmed" || row.battleplanId === null) {
       throw new PlannedError("Confirm the game and its battleplan before entering scores.");
+    }
+    if (!sameScores(row, base)) {
+      throw new PlannedConflictError("Another phone changed the scores. They're up to date here now, so check them and try again.");
     }
     if (scores.seats.length !== 2) throw new PlannedError("Enter scores for both players.");
     const input: GameInput = {

@@ -353,14 +353,24 @@ export function LiveTable({
             return round.complete ? 5 : round.round;
           })()}
           onSaved={(progress) => {
-            live.setProgress(progress);
+            live.setProgress((current) => ({
+              ...current,
+              ...progress,
+              seats: progress.seats.map((seat, index) => ({ ...current.seats[index], ...seat })),
+            }));
             void live.refresh();
           }}
           onClose={() => setOpen(null)}
         />
       )}
       {open?.kind === "finish" && (
-        <FinishSheet plannedId={plannedId} progress={live.progress} seats={scoreSeats} onClose={() => setOpen(null)} />
+        <FinishSheet
+          plannedId={plannedId}
+          progress={live.progress}
+          seats={scoreSeats}
+          onConflict={live.refresh}
+          onClose={() => setOpen(null)}
+        />
       )}
       {canAsk && <VoiceButton plannedId={plannedId} onAnswer={onAnswer} />}
     </div>

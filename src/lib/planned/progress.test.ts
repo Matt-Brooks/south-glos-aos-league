@@ -8,8 +8,10 @@ import {
   cleanTrackers,
   describeRound,
   emptySeatProgress,
-  roundAdvanced,
+  mergeProgress,
+  roundNumber,
   roundScored,
+  sameScores,
   seatScore,
   roundStartTrackers,
   startingCommandPoints,
@@ -79,13 +81,62 @@ describe("seatScore", () => {
   });
 });
 
-describe("roundAdvanced", () => {
-  it("is true only when a save moves to a later round", () => {
-    expect(roundAdvanced(battleRound(game([6], [])), battleRound(game([6], [4])))).toBe(true);
-    expect(roundAdvanced(battleRound(game([], [])), battleRound(game([6], [])))).toBe(false);
-    expect(roundAdvanced(battleRound(game([6, 1, 1, 1, 1], [6, 1, 1, 1])), battleRound(game([6, 1, 1, 1, 1], [6, 1, 1, 1, 1])))).toBe(true);
-    // Clearing a score goes back, which isn't advancing.
-    expect(roundAdvanced(battleRound(game([6], [4])), battleRound(game([6], [])))).toBe(false);
+describe("roundNumber", () => {
+  it("is the round being played, and 6 once every round is scored", () => {
+    expect(roundNumber(battleRound(game([], [])))).toBe(1);
+    expect(roundNumber(battleRound(game([6], [])))).toBe(1);
+    expect(roundNumber(battleRound(game([6], [4])))).toBe(2);
+    expect(roundNumber(battleRound(game([6, 1, 1, 1, 1], [6, 1, 1, 1, 1])))).toBe(6);
+  });
+});
+
+describe("mergeProgress", () => {
+  const objectives = (progress: PlannedProgress | null) => progress?.seats.map((seat) => seat.rounds.map((r) => r.objectives));
+
+  it("keeps rounds another device saved, and adds the ones changed here", () => {
+    const merged = mergeProgress(game([6], []), game([], []), game([], [4]));
+    expect(objectives(merged)).toEqual([[6, null, null, null, null], [4, null, null, null, null]]);
+  });
+
+  it("applies a cleared round, and the later save wins when both changed the same one", () => {
+    expect(objectives(mergeProgress(game([6, 2], [4]), game([6], [4]), game([], [4])))![0]).toEqual([null, 2, null, null, null]);
+    expect(objectives(mergeProgress(game([6], []), game([], []), game([3], [])))![0][0]).toBe(3);
+  });
+
+  it("changes nothing when the same save is sent twice", () => {
+    const once = mergeProgress(game([], []), game([], []), game([6], []))!;
+    expect(mergeProgress(once, game([], []), game([6], []))).toEqual(once);
+  });
+
+  it("merges tactics by round", () => {
+    const saved = game([1, 1], []);
+    saved.seats[0].tacticsScored = [{ tactic: "A", round: 1 }];
+    const next = game([], []);
+    next.seats[0].tacticsScored = [{ tactic: "B", round: 2 }];
+    expect(mergeProgress(saved, game([], []), next)!.seats[0].tacticsScored).toEqual([
+      { tactic: "A", round: 1 },
+      { tactic: "B", round: 2 },
+    ]);
+  });
+
+  it("changes the first player and scoring only when this device did", () => {
+    const saved = { ...game([], []), firstPlayerId: 7 };
+    expect(mergeProgress(saved, game([], []), game([6], []))!.firstPlayerId).toBe(7);
+    expect(mergeProgress(saved, game([], []), { ...game([], []), firstPlayerId: 9 })!.firstPlayerId).toBe(9);
+    expect(mergeProgress(game([], []), game([], []), game([], [], "totals"))!.scoring).toBe("totals");
+    // Another device switched to totals, so split scores can't be added.
+    expect(mergeProgress(game([], [], "totals"), game([], []), game([6], []))).toBeNull();
+  });
+});
+
+describe("sameScores", () => {
+  it("compares every round, the tactics and how they're scored", () => {
+    expect(sameScores(game([6], [4]), game([6], [4]))).toBe(true);
+    expect(sameScores(game([6], [4]), game([6], []))).toBe(false);
+    expect(sameScores(game([], []), game([], [], "totals"))).toBe(false);
+    const ticked = game([6], [4]);
+    ticked.seats[1].tacticsScored = [{ tactic: "A", round: 1 }];
+    expect(sameScores(ticked, game([6], [4]))).toBe(false);
   });
 });
 

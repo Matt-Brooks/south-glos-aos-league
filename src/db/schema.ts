@@ -535,6 +535,8 @@ export const plannedGames = pgTable("planned_games", {
   /** How the scores saved during the game are recorded: split, totals or manual. */
   scoring: text("scoring").notNull().default("split"),
   firstPlayerId: integer("first_player_id").references(() => players.id),
+  /** The latest battle round reached (6 once all are scored), so correcting an old round doesn't restart the counters. */
+  highestRound: integer("highest_round").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
