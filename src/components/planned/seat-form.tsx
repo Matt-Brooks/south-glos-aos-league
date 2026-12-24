@@ -73,7 +73,7 @@ export function SeatForm({
 
   const run = (work: () => Promise<{ ok: true } | { ok: false; error: string; needsCode?: boolean }>, then?: () => void) =>
     start(async () => {
-      const result = await work();
+      const result = await reach(work);
       if (!result.ok) {
         setError(result.error);
         setNeedsCode(!!result.needsCode);
@@ -89,7 +89,7 @@ export function SeatForm({
 
   const runCheck = () =>
     start(async () => {
-      const result = await reach(() => checkListAction(plannedId, draft.listText, draft.cards));
+      const result = await reach(() => checkListAction(plannedId, seat, draft.listText, draft.cards));
       if (!result.ok) {
         setError(result.error);
         setNeedsCode(!!result.needsCode);

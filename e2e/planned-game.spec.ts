@@ -501,6 +501,122 @@ test("the in-game scoreboard tracks rounds, scores and counters, and finishes th
   await expect(page.getByTestId("seat-Thom")).toContainText("5");
 });
 
+/** Plans a 1000-point game between Matt and Thom, and returns its path. */
+async function planGame(page: Page): Promise<string> {
+  await page.goto("/aos/upcoming/new");
+  await page.getByLabel("Points").selectOption("1000");
+  await page.getByLabel("Date").fill("2026-01-15");
+  await page.getByRole("combobox", { name: "Player 1 (optional)" }).selectOption({ label: "Matt" });
+  await page.getByRole("combobox", { name: "Player 2 (optional)" }).selectOption({ label: "Thom" });
+  await page.getByRole("button", { name: "Plan the game" }).click();
+  await expect(page).toHaveURL(/\/aos\/upcoming\/\d+$/);
+  return new URL(page.url()).pathname;
+}
+
+async function cancelGame(page: Page, path: string) {
+  await page.goto(path);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Cancel game" }).click();
+  await expect(page.getByRole("button", { name: "Cancel game" })).toBeHidden();
+}
+
+test("two phones can score at once, and finishing waits for scores not seen yet", { tag: "@mutates" }, async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signIn(page);
+  await setCode(page);
+  const path = await planGame(page);
+  await lockList(page, 1, "Matt", LIST);
+  await expect(page.getByRole("button", { name: "Unlock to edit" })).toBeVisible();
+  await lockList(page, 2, "Thom", LIST);
+  await page.getByRole("combobox", { name: "Battleplan" }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Confirm game" }).click();
+  await expect(page.getByTestId("planned-status")).toContainText("Confirmed, ready to score");
+
+  const other = await phone(browser);
+  await other.context().addCookies([{ name: "whats_new_seen", value: "9999-12-31", domain: "localhost", path: "/" }]);
+  await other.goto(`${path}/live`);
+  await enterCode(other);
+  await expect(other.getByTestId("league-code-form")).toBeHidden();
+  await page.goto(`${path}/live`);
+
+  // Both sheets are open before either saves.
+  await page.getByTestId("battle-round").click();
+  await other.getByTestId("battle-round").click();
+  await page.getByRole("button", { name: "Score round 1 for Matt" }).click();
+  await page.getByRole("button", { name: "Matt: one more" }).click();
+  await other.getByRole("button", { name: "Score round 1 for Thom" }).click();
+  await page.getByTestId("save-round").click();
+  await expect(page.getByTestId("round-sheet")).toBeHidden();
+  await other.getByTestId("save-round").click();
+  await expect(other.getByTestId("round-sheet")).toBeHidden();
+  await expect(other.getByTestId("battle-round")).toHaveText("Battle round 2 · Top");
+  await expect(other.getByTestId("score-card-1")).toContainText("1");
+
+  // The score page is filled in from here, but another phone changes round 1 before it's sent.
+  await page.goto(`${path}/score`);
+  for (const r of [2, 3, 4, 5]) {
+    for (const name of ["Matt", "Thom"]) {
+      await page.getByLabel(`${name} round ${r} objectives`).fill("1");
+      await page.getByLabel(`${name} round ${r} tactic VP`).fill("0");
+    }
+  }
+  await other.goto(`${path}/score`);
+  await other.getByLabel("Thom round 1 objectives").fill("3");
+  await other.getByTestId("save-progress").click();
+  await expect(other.getByText("Progress saved.")).toBeVisible();
+  const add = page.getByRole("button", { name: "Save scores and add the game" });
+  await add.click();
+  await expect(page.getByTestId("planned-scoring").getByRole("alert")).toContainText("Another phone changed the scores");
+  await expect(page.getByLabel("Thom round 1 objectives")).toHaveValue("3");
+  await expect(page.getByLabel("Matt round 5 objectives")).toHaveValue("1");
+  await add.click();
+  await expect(page).toHaveURL(/\/aos\/games\/\d+$/);
+  await expect(page.getByTestId("seat-Matt")).toContainText("5");
+  await expect(page.getByTestId("seat-Thom")).toContainText("7");
+});
+
+test("a lost signal while choosing a player or locking a list keeps the form", { tag: "@mutates" }, async ({ page, playwright }) => {
+  await signIn(page);
+  await setCode(page);
+  const path = await planGame(page);
+  const form = page.getByTestId("seat-form-1");
+  await page.context().setOffline(true);
+  await form.getByRole("combobox").first().selectOption({ label: "Kurt" });
+  await expect(form.getByRole("alert")).toContainText("Couldn't reach the league site");
+  await page.context().setOffline(false);
+
+  await form.getByLabel("Matt's list").fill(LIST);
+  await form.getByRole("button", { name: "Check list" }).click();
+  await expect(page.getByTestId("seat-check-1")).toContainText("Ready to lock");
+  // The lock reaches the server, but its reply (and any cookie in it) never reaches the phone.
+  const server = await playwright.request.newContext();
+  let sent = 0;
+  await page.route(`**${path}`, async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") return route.continue();
+    const headers = await request.allHeaders();
+    const reply = await server.fetch(request.url(), {
+      method: "POST",
+      headers: Object.fromEntries(Object.entries(headers).filter(([name]) => !name.startsWith(":") && name !== "content-length")),
+      data: request.postDataBuffer()!,
+    });
+    expect(reply.status()).toBe(200);
+    sent++;
+    await route.abort();
+  });
+  await form.getByRole("button", { name: "Lock list" }).click();
+  await expect(form.getByRole("alert")).toContainText("Couldn't reach the league site");
+  expect(sent).toBe(1);
+  await page.unroute(`**${path}`);
+  await server.dispose();
+
+  // Trying again works, and this phone can still unlock.
+  await form.getByRole("button", { name: "Lock list" }).click();
+  await page.getByRole("button", { name: "Unlock to edit" }).click();
+  await expect(form.getByLabel("Matt's list")).toHaveValue(LIST);
+  await cancelGame(page, path);
+});
+
 test("planned games are Age of Sigmar only", async ({ request }) => {
   expect((await request.get("/spearhead/upcoming/new")).status()).toBe(404);
   expect((await request.get("/aos/upcoming/999999")).status()).toBe(404);

@@ -23,6 +23,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-24",
+    title: "Steadier scoring during a game",
+    items: [
+      {
+        title: "Two phones can score at once",
+        text: "Saving scores now adds only the rounds you changed, so two phones no longer overwrite each other. If the scores changed on another phone just before you finish the game, you're shown the latest ones to check first.",
+      },
+      {
+        title: "Correcting an old round keeps your counters",
+        text: "Command Points and Rage Dice now reset only the first time a battle round starts, not when you fix an earlier score.",
+      },
+      {
+        title: "Locking a list with a weak signal",
+        text: "If the signal drops while you choose a player or lock a list, the page keeps what you entered and you can try again.",
+      },
+    ],
+  },
+  {
     id: "2026-12-14",
     title: "League data for AI assistants",
     items: [

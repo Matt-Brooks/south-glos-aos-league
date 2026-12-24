@@ -1,0 +1,1 @@
+ALTER TABLE "planned_games" ADD COLUMN "highest_round" integer DEFAULT 1 NOT NULL;

@@ -79,11 +79,11 @@ Handbooks, battleplans and tactic cards change only through `data/gh_battleplans
 
 Vercel Cron calls `/api/cron/backup` at 03:00 UTC. It writes these files to `backups/YYYY-MM-DD/`:
 
-- `all.json`, with every table
+- `all.json`, with every table except those below
 - one CSV per table
 - `manifest.json`, with row counts, written last
 
-A folder with no `manifest.json` is an incomplete backup. Login counters aren't included.
+A folder with no `manifest.json` is an incomplete backup. Login counters, planned games and their lists, and secret settings (the password and league code) aren't included. A planned game is backed up once it's scored, as an ordinary game.
 
 To turn backups on:
 

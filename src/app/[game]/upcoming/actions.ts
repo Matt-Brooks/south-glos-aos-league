@@ -9,6 +9,7 @@ import { loadLiveTable } from "@/lib/ask/context";
 import { LeagueAccessError, enterLeagueCode, requireLeagueAccess, requireLeagueAsk, requireLeagueTrack, leagueAccess } from "@/lib/league-access";
 import type { SeatCheck } from "@/lib/planned/seat-check";
 import {
+  PlannedConflictError,
   PlannedError,
   addPlannerPlayer,
   cancelPlannedGame,
@@ -17,6 +18,7 @@ import {
   confirmPlannedGame,
   createPlannedGame,
   fetchPlannedGame,
+  fetchSeatId,
   lockSeat,
   savePlannedProgress,
   setPlannedTrackers,
@@ -26,10 +28,16 @@ import {
   type PlannedScores,
 } from "@/lib/planned/store";
 import type { PlannedProgress } from "@/lib/planned/progress";
-import { plannedGameView, seatCookie, type PlannedProgressView } from "@/lib/planned/view";
+import { isLockToken, newLockToken, plannedGameView, seatCookie, type PlannedProgressView } from "@/lib/planned/view";
 import { refreshPublicData } from "@/lib/public-data";
 
-export type PlannedResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; needsCode?: boolean };
+export type PlannedResult<T = object> = ({ ok: true } & T) | {
+  ok: false;
+  error: string;
+  needsCode?: boolean;
+  /** Another device saved different scores, so load them before trying again. */
+  conflict?: boolean;
+};
 
 const WHO = "league";
 const SEAT_COOKIE_DAYS = 120;
@@ -52,6 +60,7 @@ async function guarded<T extends object>(work: () => Promise<T>, plannedId?: num
       const access = await leagueAccess();
       return { ok: false, error: error.message, needsCode: access === "none" };
     }
+    if (error instanceof PlannedConflictError) return { ok: false, error: error.message, conflict: true };
     if (error instanceof PlannedError) return { ok: false, error: error.message };
     console.error(error instanceof Error ? error.message : "Planned game change failed");
     return { ok: false, error: "That didn't save. Try again." };
@@ -115,15 +124,47 @@ export async function addPlayerAction(name: unknown): Promise<PlannedResult<{ pl
   });
 }
 
-/** Checks a list without saving it. Needs the code, like locking. */
-export async function checkListAction(id: unknown, listText: unknown, cards: unknown): Promise<PlannedResult<{ check: SeatCheck }>> {
+/** Only this phone holds the token, so only it can unlock the list. */
+async function setSeatToken(seatId: number, token: string): Promise<void> {
+  (await cookies()).set(seatCookie(seatId), token, {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SEAT_COOKIE_DAYS * 24 * 60 * 60,
+  });
+}
+
+/** This phone's token for a seat, if it has one. */
+async function seatToken(seatId: number | null): Promise<string | undefined> {
+  const token = seatId === null ? undefined : (await cookies()).get(seatCookie(seatId))?.value;
+  return token && isLockToken(token) ? token : undefined;
+}
+
+/**
+ * Checks a list without saving it. Needs the code, like locking. A list that
+ * passes gives the phone its unlock token now, so if the reply to the lock is
+ * lost on the way, the phone can still unlock.
+ */
+export async function checkListAction(
+  id: unknown,
+  seat: unknown,
+  listText: unknown,
+  cards: unknown,
+): Promise<PlannedResult<{ check: SeatCheck }>> {
   const plannedId = positive(id);
+  const seatNumber = seat === 1 || seat === 2 ? seat : null;
   const value = text(listText, 20_000);
   const chosen = cardIds(cards);
-  if (!plannedId || value === null || !chosen) return { ok: false, error: "That list couldn't be checked." };
+  if (!plannedId || !seatNumber || value === null || !chosen) return { ok: false, error: "That list couldn't be checked." };
   try {
     await requireLeagueAccess();
-    return { ok: true, check: await withDb((db) => checkPlannedList(db, plannedId, value, chosen)) };
+    const check = await withDb((db) => checkPlannedList(db, plannedId, value, chosen));
+    if (check.ok) {
+      const seatId = await withDb((db) => fetchSeatId(db, plannedId, seatNumber));
+      if (seatId !== null && !(await seatToken(seatId))) await setSeatToken(seatId, newLockToken());
+    }
+    return { ok: true, check };
   } catch (error) {
     if (error instanceof LeagueAccessError) return { ok: false, error: error.message, needsCode: (await leagueAccess()) === "none" };
     if (error instanceof PlannedError) return { ok: false, error: error.message };
@@ -138,15 +179,11 @@ export async function lockSeatAction(id: unknown, seat: unknown, listText: unkno
   const chosen = cardIds(cards);
   if (!plannedId || !seatNumber || value === null || !chosen) return { ok: false, error: "That list couldn't be locked." };
   return guarded(async () => {
-    const { seatId, token } = await withDb((db) => lockSeat(db, plannedId, seatNumber, { listText: value, cardIds: chosen }, WHO));
-    // Only this phone holds the token, so only it can unlock the list.
-    (await cookies()).set(seatCookie(seatId), token, {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: SEAT_COOKIE_DAYS * 24 * 60 * 60,
-    });
+    const held = await seatToken(await withDb((db) => fetchSeatId(db, plannedId, seatNumber)));
+    const { seatId, token } = await withDb((db) =>
+      lockSeat(db, plannedId, seatNumber, { listText: value, cardIds: chosen, token: held }, WHO),
+    );
+    await setSeatToken(seatId, token);
     return {};
   }, plannedId);
 }
@@ -217,29 +254,45 @@ function parseScores(raw: unknown): PlannedScores | null {
   return { firstPlayerId: first, scoring: input.scoring as ScoringMode, seats };
 }
 
-export async function completePlannedAction(id: unknown, scores: unknown): Promise<PlannedResult<{ gameId: number }>> {
-  const plannedId = positive(id);
-  const parsed = parseScores(scores);
-  if (!plannedId || !parsed) return { ok: false, error: "Those scores couldn't be read." };
-  const result = await guarded(async () => ({ gameId: await withDb((db) => completePlannedGame(db, plannedId, parsed, WHO)) }), plannedId);
-  if (result.ok) revalidatePath("/", "layout");
-  return result;
-}
-
-/** Saves the scores entered so far, from in-game mode or the score page. */
-export async function saveProgressAction(id: unknown, progress: unknown): Promise<PlannedResult> {
-  const plannedId = positive(id);
-  const parsed = parseScores(progress);
-  if (!plannedId || !parsed || parsed.scoring === "manual") return { ok: false, error: "Those scores couldn't be read." };
-  const saved: PlannedProgress = {
+/** Scores a device can save during the game. Final scores only are entered at the end. */
+function parseProgress(raw: unknown): PlannedProgress | null {
+  const parsed = parseScores(raw);
+  if (!parsed || parsed.scoring === "manual") return null;
+  return {
     scoring: parsed.scoring,
     firstPlayerId: parsed.firstPlayerId,
     seats: parsed.seats.map((seat) => ({ rounds: seat.rounds, tacticsScored: seat.tacticsScored })) as PlannedProgress["seats"],
   };
-  return guarded(async () => {
-    await withDb((db) => savePlannedProgress(db, plannedId, saved, WHO));
-    return {};
-  }, plannedId);
+}
+
+/** Records the game. `base` is the saved scores this device last loaded. */
+export async function completePlannedAction(id: unknown, scores: unknown, base: unknown): Promise<PlannedResult<{ gameId: number }>> {
+  const plannedId = positive(id);
+  const parsed = parseScores(scores);
+  const from = parseProgress(base);
+  if (!plannedId || !parsed || !from) return { ok: false, error: "Those scores couldn't be read." };
+  const result = await guarded(async () => ({ gameId: await withDb((db) => completePlannedGame(db, plannedId, parsed, from, WHO)) }), plannedId);
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+/**
+ * Saves the scores entered so far, from in-game mode or the score page. `base`
+ * is what the device started from, so only the rounds it changed are saved.
+ */
+export async function saveProgressAction(
+  id: unknown,
+  progress: unknown,
+  base: unknown,
+): Promise<PlannedResult<{ progress: PlannedProgress }>> {
+  const plannedId = positive(id);
+  const next = parseProgress(progress);
+  const from = parseProgress(base);
+  if (!plannedId || !next || !from) return { ok: false, error: "Those scores couldn't be read." };
+  return guarded(
+    async () => ({ progress: await withDb((db) => savePlannedProgress(db, plannedId, next, from, WHO)) }),
+    plannedId,
+  );
 }
 
 /** Sets one player's in-game counters. Values are absolute, so repeating a save is harmless. */

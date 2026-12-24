@@ -12,6 +12,7 @@ import { unitKey } from "../units/normalise";
 import { checkSeatList, parsedListToArmy } from "./seat-check";
 import {
   DEFAULT_POINTS,
+  PlannedConflictError,
   PlannedError,
   addPlannerPlayer,
   cancelPlannedGame,
@@ -33,9 +34,9 @@ import {
   updatePlannedDetails,
   type PlannedScores,
 } from "./store";
-import { battleRound, type PlannedProgress } from "./progress";
+import { battleRound, emptySeatProgress, type PlannedProgress } from "./progress";
 import { plannedShareText, whatsAppHref } from "./share";
-import { hashToken, plannedGameView, plannedProgress, tokenMatches } from "./view";
+import { hashToken, newLockToken, plannedGameView, plannedProgress, tokenMatches } from "./view";
 
 const LIST = `Planned Test 960/1000 pts
 Soulblight Gravelords
@@ -56,6 +57,7 @@ Regiment 1
 Vengorian Lord (220)`;
 
 const NO_CARDS = LIST.replace("Battle Tactic Cards: Intercept and Recover, Master The Paths\n", "");
+const SPACED = `${LIST}\n`;
 const DATE = "2026-01-15";
 
 const db = seededDb() as unknown as AppDb;
@@ -87,6 +89,17 @@ const scores = (a: number, b: number): PlannedScores => ({
     { rounds: emptyRounds(), tacticsScored: [], manualScore: b },
   ],
 });
+
+const noScores = (): PlannedProgress => ({ scoring: "split", firstPlayerId: null, seats: [emptySeatProgress(), emptySeatProgress()] });
+
+/** Objectives per round for each player, null for unscored. */
+const progress = (a: (number | null)[], b: (number | null)[]): PlannedProgress => {
+  const seat = (values: (number | null)[]) => ({
+    rounds: emptyRounds().map((round, i) => ({ ...round, objectives: values[i] ?? null, tactics: values[i] == null ? null : 0 })),
+    tacticsScored: [],
+  });
+  return { scoring: "split", firstPlayerId: null, seats: [seat(a), seat(b)] };
+};
 
 describe("checking a list", () => {
   const context = () => ({ handbookYear: "2025-26", pointsLevel: 1000, reference });
@@ -287,11 +300,11 @@ describe("planned games", () => {
   it("records a scored game in the stats, once, with lists and units", async () => {
     const id = await plan2();
     await lockBoth(id);
-    await expect(completePlannedGame(db, id, scores(60, 40), "league")).rejects.toThrow(/Confirm the game/);
+    await expect(completePlannedGame(db, id, scores(60, 40), noScores(), "league")).rejects.toThrow(/Confirm the game/);
     await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
     const before = (await fetchGames(db, "aos")).length;
-    const gameId = await completePlannedGame(db, id, scores(60, 40), "league");
-    expect(await completePlannedGame(db, id, scores(60, 40), "league")).toBe(gameId);
+    const gameId = await completePlannedGame(db, id, scores(60, 40), noScores(), "league");
+    expect(await completePlannedGame(db, id, scores(60, 40), noScores(), "league")).toBe(gameId);
 
     const all = await fetchGames(db, "aos");
     expect(all).toHaveLength(before + 1);
@@ -311,35 +324,103 @@ describe("planned games", () => {
   it("saves scores during the game once confirmed, putting Command Points back to 4 when the round moves on", async () => {
     const id = await plan2();
     await lockBoth(id);
-    const progress = (matt: (number | null)[], kurt: (number | null)[]): PlannedProgress => {
-      const seat = (values: (number | null)[]) => ({
-        rounds: emptyRounds().map((round, i) => ({ ...round, objectives: values[i] ?? null })),
-        tacticsScored: [],
-      });
-      return { scoring: "split", firstPlayerId: null, seats: [seat(matt), seat(kurt)] };
-    };
-    await expect(savePlannedProgress(db, id, progress([6], []), "league")).rejects.toThrow(/can't be changed/);
+    await expect(savePlannedProgress(db, id, progress([6], []), noScores(), "league")).rejects.toThrow(/can't be changed/);
     await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
 
     await setPlannedTrackers(db, id, 1, { command_points: 1 }, "league");
     await setPlannedTrackers(db, id, 2, { command_points: 3 }, "league");
-    await savePlannedProgress(db, id, progress([6], []), "league");
+    await savePlannedProgress(db, id, progress([6], []), noScores(), "league");
     let row = (await fetchPlannedGame(db, id))!;
     expect(battleRound(plannedProgress(row))).toEqual({ complete: false, round: 1, half: "bottom" });
     expect(row.seats.map((s) => s.trackers.command_points)).toEqual([1, 3]);
 
     // Kurt scores 0, which completes the round.
-    await savePlannedProgress(db, id, progress([6], [0]), "league");
+    await savePlannedProgress(db, id, progress([6], [0]), progress([6], []), "league");
     row = (await fetchPlannedGame(db, id))!;
     expect(row.seats[1].rounds[0].objectives).toBe(0);
     expect(battleRound(plannedProgress(row))).toEqual({ complete: false, round: 2, half: "top" });
     expect(row.seats.map((s) => s.trackers.command_points)).toEqual([4, 4]);
 
-    await expect(savePlannedProgress(db, id, { ...progress([6], [0]), firstPlayerId: 999999 }, "league")).rejects.toThrow(/first player/);
+    await expect(savePlannedProgress(db, id, { ...progress([6], [0]), firstPlayerId: 999999 }, progress([6], [0]), "league")).rejects.toThrow(/first player/);
     const audits = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entity, `planned_game:${id}`));
     const saves = audits.filter((a) => a.action === "save_planned_progress");
     expect(saves.map((a) => (a.after as { round: string }).round)).toEqual(["Battle round 1 · Bottom", "Battle round 2 · Top"]);
     expect(JSON.stringify(audits)).not.toContain("Radukar");
+  });
+
+  const confirmed = async () => {
+    const id = await plan2();
+    await lockBoth(id);
+    await confirmPlannedGame(db, id, plan("Roiling Roots"), "league");
+    return id;
+  };
+
+  it("keeps both players' scores when two phones save from the same starting point", async () => {
+    const id = await confirmed();
+    await savePlannedProgress(db, id, progress([6], []), noScores(), "league");
+    // This phone opened its scores before Matt's were saved.
+    const saved = await savePlannedProgress(db, id, progress([], [4]), noScores(), "league");
+    const row = (await fetchPlannedGame(db, id))!;
+    expect(row.seats.map((s) => s.rounds[0].objectives)).toEqual([6, 4]);
+    expect(saved.seats.map((s) => s.rounds[0].objectives)).toEqual([6, 4]);
+    expect(battleRound(plannedProgress(row))).toMatchObject({ round: 2, half: "top" });
+  });
+
+  it("refuses scores from a phone still using the old way of scoring", async () => {
+    const id = await confirmed();
+    await savePlannedProgress(db, id, { ...noScores(), scoring: "totals" }, noScores(), "league");
+    await expect(savePlannedProgress(db, id, progress([6], []), noScores(), "league")).rejects.toThrow(/how this game is scored/);
+  });
+
+  it("starts a round's counters once, not again when an old round is corrected", async () => {
+    const id = await confirmed();
+    const command = async () => (await fetchPlannedGame(db, id))!.seats.map((s) => s.trackers.command_points);
+    await savePlannedProgress(db, id, progress([6], [4]), noScores(), "league");
+    expect(await command()).toEqual([4, 4]);
+    await setPlannedTrackers(db, id, 1, { command_points: 1 }, "league");
+    await setPlannedTrackers(db, id, 2, { command_points: 2 }, "league");
+    await savePlannedProgress(db, id, progress([], [4]), progress([6], [4]), "league");
+    await savePlannedProgress(db, id, progress([7], [4]), progress([], [4]), "league");
+    expect(await command()).toEqual([1, 2]);
+    // The next round still starts them.
+    await savePlannedProgress(db, id, progress([7, 1], [4, 1]), progress([7], [4]), "league");
+    expect(await command()).toEqual([4, 4]);
+    expect((await fetchPlannedGame(db, id))!.highestRound).toBe(3);
+    await clearPlannedLists(db, id, "admin");
+    expect((await fetchPlannedGame(db, id))!.highestRound).toBe(1);
+  });
+
+  it("doesn't restart counters for a game under way before the highest round was stored", async () => {
+    const id = await confirmed();
+    await savePlannedProgress(db, id, progress([6, 1], [4, 1]), noScores(), "league");
+    await db.update(schema.plannedGames).set({ highestRound: 1 }).where(eq(schema.plannedGames.id, id));
+    await setPlannedTrackers(db, id, 1, { command_points: 0 }, "league");
+    await savePlannedProgress(db, id, progress([6, 2], [4, 1]), progress([6, 1], [4, 1]), "league");
+    expect((await fetchPlannedGame(db, id))!.seats[0].trackers.command_points).toBe(0);
+  });
+
+  it("won't record a game while another phone's scores haven't been seen", async () => {
+    const id = await confirmed();
+    await savePlannedProgress(db, id, progress([6], []), noScores(), "league");
+    await expect(completePlannedGame(db, id, scores(60, 40), noScores(), "league")).rejects.toThrow(PlannedConflictError);
+    expect((await fetchPlannedGame(db, id))!.status).toBe("confirmed");
+    expect(await completePlannedGame(db, id, scores(60, 40), progress([6], []), "league")).toBeGreaterThan(0);
+  });
+
+  it("locks with the phone's own token, and a retry of the same lock succeeds", async () => {
+    const id = await plan2();
+    const token = newLockToken();
+    const entry = { listText: LIST, cardIds: [], token };
+    const first = await lockSeat(db, id, 1, entry, "league");
+    expect(first.token).toBe(token);
+    expect(await lockSeat(db, id, 1, entry, "league")).toEqual(first);
+    // Another phone, another list, or no token is still refused.
+    await expect(lockSeat(db, id, 1, { ...entry, token: newLockToken() }, "league")).rejects.toThrow(/already locked/);
+    await expect(lockSeat(db, id, 1, { ...entry, listText: SPACED }, "league")).rejects.toThrow(/already locked/);
+    await expect(lockSeat(db, id, 1, { listText: LIST, cardIds: [] }, "league")).rejects.toThrow(/already locked/);
+    await unlockSeat(db, id, 1, token, "league");
+    // A value that isn't one of our tokens is replaced.
+    expect((await lockSeat(db, id, 1, { ...entry, token: "x" }, "league")).token).not.toBe("x");
   });
 
   it("keeps counters within their limits, only for the game's handbook, from the reveal", async () => {
